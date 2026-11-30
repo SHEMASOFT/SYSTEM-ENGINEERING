@@ -34,11 +34,21 @@ exclusive; `--dry-run` shows the plan without writing.
 |---|---|---|---|
 | OpenCode | `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode` | `agents/`, `commands/`, `skills/`, `AGENTS.md` | `opencode.jsonc` |
 | Claude Code | `~/` (files land under `~/.claude/`) | `.claude/agents`, `.claude/commands`, `.claude/skills`, `CLAUDE.md` → `~/.claude/CLAUDE.md` | `.mcp.json` (project-scoped) |
+| DeepSeek Harness | `$DSH_HOME` or `~/.dsh` | `skills/`, `AGENTS.md`, `se.patch.yml` | project `AGENTS.local.md` name |
 
-`se adapter all --global` covers both and reports codex, deepseek, pi and hermes
-as **skipped**: their user-level agent discovery is not documented, so they are
-refused instead of guessed. Use `se adapter <harness> --output <dir>` for those.
-User-level MCP registration is a separate step: `se install --global`.
+DeepSeek Harness does not scan an agent or preset directory: its presets are
+Cordis patch entries. The global install therefore merges the generated
+`se.patch.yml` into the managed block of every existing
+`$DSH_HOME/profiles/<profile>/cordis.patch.yml`, which makes the SE roles
+(including `shema-ai-coordinador`) available in the Desktop profile after a
+restart. The block is marker-delimited and re-running is idempotent. A profile
+whose patch is not a YAML list is left untouched; apply `~/.dsh/se.patch.yml`
+manually with `dsh --patch` in that case.
+
+`se adapter all --global` covers the three harnesses above and reports codex, pi
+and hermes as **skipped**: their user-level agent discovery is not documented,
+so they are refused instead of guessed. Use `se adapter <harness> --output <dir>`
+for those. User-level MCP registration is a separate step: `se install --global`.
 
 ## Mapping
 

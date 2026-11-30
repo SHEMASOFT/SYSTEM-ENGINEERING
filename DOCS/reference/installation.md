@@ -155,11 +155,13 @@ level instead of into one repository:
 ```bash
 python3 SCRIPTS/se.py adapter opencode --global      # ~/.config/opencode
 python3 SCRIPTS/se.py adapter claude-code --global   # ~/.claude
+python3 SCRIPTS/se.py adapter deepseek --global      # ~/.dsh (presets vía profile patch)
 ```
 
 Add `--dry-run` to inspect the plan. The per-harness matrix (what is copied and
 why codex/deepseek/pi/hermes are refused) lives in
-[`adapters.md`](adapters.md), section "Global (user-level) install".
+[`adapters.md`](adapters.md), section "Global (user-level) install" (codex, pi and
+hermes are refused because their user-level discovery is not documented).
 
 ---
 
