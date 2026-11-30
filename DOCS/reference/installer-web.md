@@ -17,7 +17,10 @@ bash SE-INSTALLER/install-web.sh
 ```
 
 El script detecta un puerto libre en 8765–8784, abre el navegador automáticamente
-y el puerto queda libre cuando termina el proceso (Ctrl+C). No crea venv ni
+y el puerto queda libre cuando termina el proceso (Ctrl+C). La sonda hace un
+`bind` real sobre el host pedido (no `ss`, que no existe en macOS); si el puerto
+se ocupa entre la sonda y el arranque, el backend reintenta en el siguiente en
+lugar de fallar. `--port 0` deja la elección al backend. No crea venv ni
 registra MCPs: para eso usa `bootstrap.ps1`/`install.sh` o `se install --bootstrap`.
 
 ### Comando directo
