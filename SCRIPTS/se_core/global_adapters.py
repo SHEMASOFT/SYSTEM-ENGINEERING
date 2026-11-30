@@ -150,11 +150,16 @@ def _upsert_managed_block(current: str, block: str) -> str | None:
         while end < len(current) and current[end] in "\r\n":
             end += 1
         return current[:start] + block + current[end:]
-    stripped = current.strip()
-    if stripped and not stripped.startswith(("-", "[")):
+    lines = current.splitlines(keepends=True)
+    meaningful = [
+        line for line in lines if line.strip() and not line.lstrip().startswith("#")
+    ]
+    if meaningful and not meaningful[0].lstrip().startswith(("-", "[")):
         return None
-    if stripped in ("[]", "[ ]"):
-        return block
+    if meaningful and all(line.strip() in ("[]", "[ ]") for line in meaningful):
+        kept = [line for line in lines if line.strip() not in ("[]", "[ ]")]
+        prefix = "".join(kept).rstrip("\r\n") + "\n"
+        return prefix + block
     prefix = current if not current or current.endswith("\n") else current + "\n"
     return prefix + block
 

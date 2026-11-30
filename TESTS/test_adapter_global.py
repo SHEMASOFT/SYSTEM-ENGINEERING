@@ -82,6 +82,20 @@ class DeepSeekGlobalTests(unittest.TestCase):
             # No project-scoped config is written into the harness home.
             self.assertFalse((home / ".mcp.json").exists())
 
+    def test_comment_only_profile_with_empty_list_is_merged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._dsh_home(tmp)
+            web = home / "profiles" / "web"
+            web.mkdir()
+            (web / "cordis.patch.yml").write_text(
+                "# patch layer\n# a top-level YAML array\n[]\n", encoding="utf-8"
+            )
+            global_adapters.install_global("deepseek", support.REPO_ROOT, dest_root=home)
+            patch = (web / "cordis.patch.yml").read_text(encoding="utf-8")
+            self.assertIn("# patch layer", patch)
+            self.assertNotIn("\n[]\n", "\n" + patch)
+            self.assertIn("preset-shema-ai-coordinador", patch)
+
     def test_profile_merge_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = self._dsh_home(tmp)
