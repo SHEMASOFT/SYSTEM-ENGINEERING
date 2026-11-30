@@ -142,7 +142,7 @@ El frontend está en `SCRIPTS/se_installer_web/static/index.html` (vanilla JS/HT
 
 ```bash
 # Con auto-reload
-se-installer-web --dev --reload
+se-installer-web --port 8765 --reload
 # O
 python -m uvicorn se_installer_web.main:app --reload
 ```
@@ -194,3 +194,17 @@ se-installer-web --port 8765
 # Seleccionar modelo (vía CLI)
 se shema-ai model --global nvidia/nemotron-3-ultra-550b-a55b
 ```
+
+---
+
+## 8. Pruebas
+
+```bash
+python -m pip install -e SE-INSTALLER -e SCRIPTS/se_installer_web httpx pytest
+python -m pytest SCRIPTS/se_installer_web/tests -q
+```
+
+Los tests del backend (`test_web_api.py`) sustituyen el orquestador y todos los
+subprocesos por dobles: nunca instalan nada ni abren el navegador. Los de los
+wrappers (`test_web_wrappers.py`) solo parsean el script y piden la ayuda, por lo
+que tampoco arrancan el servidor. CI los ejecuta en Ubuntu y Windows.

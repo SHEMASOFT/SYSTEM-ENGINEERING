@@ -6,9 +6,9 @@
     opens the browser, and handles cleanup on exit.
 .EXAMPLE
     .\install-web.ps1                    # Auto port, open browser
-    .\install-web.ps1 --port 8080       # Specific port
-    .\install-web.ps1 --no-browser      # Don't open browser
-    .\install-web.ps1 --help            # Show help
+    .\install-web.ps1 -Port 8080         # Specific port
+    .\install-web.ps1 -NoBrowser         # Don't open browser
+    .\install-web.ps1 -Help              # Show help
 .NOTES
     Requires Python 3.10+ and the SE repository.
 #>
@@ -18,7 +18,10 @@ param(
     [switch]$NoBrowser,
     [switch]$Help,
     [switch]$Dev,                # Dev mode with --reload
-    [string]$Host = "127.0.0.1"
+    # $Host is a read-only automatic variable in PowerShell; -Host still works
+    # through the alias, and ${BindHost} keeps "http://...:$Port" parseable.
+    [Alias("Host")]
+    [string]$BindHost = "127.0.0.1"
 )
 
 if ($Help) {
@@ -29,16 +32,16 @@ Usage:
   .\install-web.ps1 [options]
 
 Options:
-  --port <n>       Port to use (0 = auto-find free port, default: 0)
-  --host <ip>      Host to bind (default: 127.0.0.1)
-  --no-browser     Don't open browser automatically
-  --dev            Development mode with auto-reload
-  --help           Show this help
+  -Port <n>        Port to use (0 = auto-find free port, default: 0)
+  -Host <ip>       Host to bind (default: 127.0.0.1)
+  -NoBrowser       Don't open browser automatically
+  -Dev             Development mode with auto-reload
+  -Help            Show this help
 
 Examples:
   .\install-web.ps1
-  .\install-web.ps1 --port 8080
-  .\install-web.ps1 --dev --no-browser
+  .\install-web.ps1 -Port 8080
+  .\install-web.ps1 -Dev -NoBrowser
 "@
     exit 0
 }
@@ -91,7 +94,7 @@ function Install-Dependencies {
 }
 
 function Start-Server {
-    param($RepoRoot, $Host, $Port, $Dev, $NoBrowser)
+    param($RepoRoot, $BindHost, $Port, $Dev, $NoBrowser)
 
     $py = "python"
     $scriptPath = Join-Path $RepoRoot "SCRIPTS\se_installer_web\se_installer_web\main.py"
@@ -101,21 +104,21 @@ function Start-Server {
         return $false
     }
 
-    $args = @($scriptPath, "--host", $Host, "--port", $Port)
-    if ($Dev) { $args += "--reload" }
+    $serverArgs = @($scriptPath, "--host", $BindHost, "--port", $Port)
+    if ($Dev) { $serverArgs += "--reload" }
 
-    Write-Host "Iniciando servidor en http://$Host:$Port ..." -ForegroundColor Cyan
+    Write-Host "Iniciando servidor en http://${BindHost}:$Port ..." -ForegroundColor Cyan
     Write-Host "Presiona Ctrl+C para detener" -ForegroundColor Gray
 
     if (-not $NoBrowser) {
         Start-Sleep -Milliseconds 500
-        $url = "http://$Host:$Port"
+        $url = "http://${BindHost}:$Port"
         Write-Host "Abriendo navegador: $url" -ForegroundColor Green
         try { Start-Process $url } catch { Write-Warning "No se pudo abrir navegador automáticamente. Abre manualmente: $url" }
     }
 
     # Run in foreground so Ctrl+C works
-    & $py @args
+    & $py @serverArgs
     return $LASTEXITCODE -eq 0
 }
 
@@ -139,5 +142,5 @@ if ($Port -eq 0) {
 if (-not (Install-Dependencies $RepoRoot)) { exit 1 }
 
 # Start server
-$success = Start-Server -RepoRoot $RepoRoot -Host $Host -Port $Port -Dev $Dev -NoBrowser $NoBrowser
+$success = Start-Server -RepoRoot $RepoRoot -BindHost $BindHost -Port $Port -Dev $Dev -NoBrowser $NoBrowser
 exit $LASTEXITCODE

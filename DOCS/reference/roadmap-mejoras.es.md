@@ -295,3 +295,13 @@ SCRIPTS/se_installer_web --dry-run` (rc=0), `se validate` y `se doctor` en verde
 La suite completa de este PR se registró en el commit de cierre. Detalle en
 `installation.md`, `setup.es.md`, `installer-web.md`, `clean-machine-smoke.md` y
 la guía resumida `instalacion-equipos-nuevos.es.md`.
+
+---
+
+## 10. Instalador web y adapters (T29-T31)
+
+| ID | Tarea | Estado | Evidencia |
+|---|---|---|---|
+| T29 | Tests del backend y wrappers del instalador web | ✅ | `SCRIPTS/se_installer_web/tests/` (18 tests); CI los corre en Ubuntu y Windows. Correcciones asociadas: `$Host` impedía parsear `install-web.ps1`, `/api/models` estaba duplicado y `python main.py --port` ignoraba los flags |
+| T30 | Propagar `--project` a los generadores de adapters | ⬜ | Pendiente |
+| T31 | Selección de puerto libre sin carrera TOCTOU | ⬜ | Pendiente |

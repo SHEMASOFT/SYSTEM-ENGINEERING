@@ -122,6 +122,30 @@ def get_se_python() -> str:
     return sys.executable
 
 
+def build_uninstall_command(request: UninstallRequest) -> list[str]:
+    """Argv for `se uninstall`, kept pure so the flag mapping is testable."""
+    cmd = [get_se_python(), str(get_se_cli()), "uninstall", "--project", request.project]
+    if request.interactive:
+        cmd += ["-i"]
+    if request.all:
+        cmd += ["--all"]
+    if request.include_untracked_se_mcps:
+        cmd += ["--include-untracked-se-mcps"]
+    if request.remove_opencode_dir:
+        cmd += ["--remove-opencode-dir"]
+    if request.purge_adapter:
+        cmd += ["--purge-adapter"]
+    if request.keep_opencode_jsonc:
+        cmd += ["--keep-opencode-jsonc"]
+    if request.force:
+        cmd += ["--force"]
+    if request.apply:
+        cmd += ["--apply"]
+    if request.dry_run:
+        cmd += ["--dry-run"]
+    return cmd
+
+
 # ---------- API Routes ----------
 @app.get("/")
 async def root():
@@ -227,29 +251,7 @@ async def install_components(request: InstallRequest):
 @app.post("/api/uninstall")
 async def uninstall_components(request: UninstallRequest):
     """Run uninstall/purge of SE artifacts."""
-    se_cli = get_se_cli()
-    py = get_se_python()
-
-    cmd = [py, str(se_cli), "uninstall", "--project", request.project]
-
-    if request.interactive:
-        cmd += ["-i"]
-    if request.all:
-        cmd += ["--all"]
-    if request.include_untracked_se_mcps:
-        cmd += ["--include-untracked-se-mcps"]
-    if request.remove_opencode_dir:
-        cmd += ["--remove-opencode-dir"]
-    if request.purge_adapter:
-        cmd += ["--purge-adapter"]
-    if request.keep_opencode_jsonc:
-        cmd += ["--keep-opencode-jsonc"]
-    if request.force:
-        cmd += ["--force"]
-    if request.apply:
-        cmd += ["--apply"]
-    if request.dry_run:
-        cmd += ["--dry-run"]
+    cmd = build_uninstall_command(request)
 
     # Run in background and stream output
     async def run_uninstall():
@@ -444,137 +446,45 @@ async def apply_models(request: Optional[ModelApplyRequest] = None):
     }
 
 
-@app.get("/api/models")
-async def get_models():
-    """Get current model selection state, agent roster, and known model catalogue."""
-    from se_installer.model_step import describe_selection, list_agents
-    from se_installer.model_registry import MODEL_REGISTRY
-    
-    repo_root = get_repo_root()
-    
-    # Current selection
-    selection = describe_selection(repo_root)
-    
-    # Agent roster
-    roster = list_agents(repo_root)
-    
-    # Model catalogue
-    catalogue = {}
-    for model in MODEL_REGISTRY.models.values():
-        if model.provider not in catalogue:
-            catalogue[model.provider] = []
-        catalogue[model.provider].append({
-            "id": model.id,
-            "name": model.name,
-            "capabilities": [c.value for c in model.capabilities],
-            "is_free": model.is_free,
-            "context_window": model.context_window,
-        })
-    
-    return {
-        "selection": selection,
-        "roster": roster,
-        "catalogue": catalogue,
-    }
-
-
-@app.post("/api/models")
-async def apply_models(request: Optional[ModelApplyRequest] = None):
-    """Apply a model selection from the web UI."""
-    from se_installer.model_step import apply_selection, list_agents
-    from se_core.model_tui.config import resolve_agent_model
-    
-    repo_root = get_repo_root()
-    
-    payload = request or ModelApplyRequest()
-    skip = payload.skip
-    global_spec = payload.global_model
-    agents = payload.agents or {}
-    
-    if skip:
-        # Clear action
-        load_func, _, save_model_config = _load_store()
-        written = save_model_config(repo_root, None, {})
-        return {
-            "status": "cleared",
-            "written": False,
-            "errors": [],
-            "adapters": [],
-            "runtimes_refreshed": [],
-            "message": "Model selection cleared by user",
-        }
-    
-    # Validate roster
-    roster = list_agents(repo_root)
-    for agent_name in agents.keys():
-        if agent_name not in list_agents(repo_root):
-            raise HTTPException(status_code=400, detail=f"Unknown agent: {agent_name}")
-        if agents[agent_name] and "/" not in agents[agent_name]:
-            raise HTTPException(status_code=400, detail=f"Agent model for {agent_name} must be provider/model format")
-    
-    # Build selection
-    selection = {}
-    if global_spec:
-        provider, _, model_id = global_spec.partition("/")
-        if not model_id:
-            provider, model_id = "", provider
-        selection["global_model"] = f"{provider}/{model_id}" if provider and "/" not in model_id else model_id
-    
-    if agents:
-        selection["agents"] = agents
-    
-    # Apply selection
-    report = apply_selection(
-        repo_root,
-        selection,
-        runtimes=["opencode"],
-        save=True,
-    )
-    
-    return {
-        "status": report.get("status", "failed"),
-        "written": report.get("written", False),
-        "errors": report.get("errors", []),
-        "adapters": report.get("adapters", []),
-        "runtimes_refreshed": report.get("runtimes_refreshed", []),
-        "selection": {
-            "global": report.get("selection", {}).get("global_model"),
-            "agents": {k: v.to_dict() for k, v in report.get("selection", {}).get("agents", {}).items()},
-        },
-    }
-
-
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8765, log_level="info")
+    # `python main.py --host ... --port ...` is what the wrappers invoke: honour
+    # the same CLI surface as the `se-installer-web` entry point.
+    main()
+
+
+def parse_args(argv: list[str]) -> dict[str, Any]:
+    """Parse the small CLI surface of `se-installer-web`.
+
+    Only `--host`, `--port` and `--reload` are honoured; anything else is
+    ignored, exactly as before. Kept pure so the mapping is testable.
+    """
+    host = "127.0.0.1"
+    port = 8765
+    reload = False
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--host" and i + 1 < len(argv):
+            host = argv[i + 1]
+            i += 2
+        elif argv[i] == "--port" and i + 1 < len(argv):
+            port = int(argv[i + 1])
+            i += 2
+        elif argv[i] == "--reload":
+            reload = True
+            i += 1
+        else:
+            i += 1
+    return {"host": host, "port": port, "reload": reload}
 
 
 def main():
     """Entry point for `se-installer-web` command."""
     import uvicorn
-    import sys
-    
-    # Parse simple args
-    host = "127.0.0.1"
-    port = 8765
-    reload = False
-    
-    args = sys.argv[1:]
-    i = 0
-    while i < len(args):
-        if args[i] == "--host" and i + 1 < len(args):
-            host = args[i + 1]
-            i += 2
-        elif args[i] == "--port" and i + 1 < len(args):
-            port = int(args[i + 1])
-            i += 2
-        elif args[i] == "--reload":
-            reload = True
-            i += 1
-        else:
-            i += 1
-    
-    uvicorn.run(app, host=host, port=port, reload=reload, log_level="info")
+
+    options = parse_args(sys.argv[1:])
+    # uvicorn needs an import string for --reload; the app object is fine otherwise.
+    target = "se_installer_web.main:app" if options["reload"] else app
+    uvicorn.run(target, log_level="info", **options)
 
 
 
