@@ -12,9 +12,20 @@ Verified discovery paths:
   ``AGENTS.md``; agent presets are not scanned, so the generated
   ``.dsh/se.patch.yml`` is merged into each existing profile's
   ``cordis.patch.yml``.
+- Codex: ``$CODEX_HOME`` (``~/.codex``) with ``AGENTS.md`` and ``agents/``
+  (custom agents are standalone TOML files there). Codex user skills live in
+  ``~/.agents/skills``, outside ``CODEX_HOME``; the Codex generator does not
+  render skills, so none are copied. ``config.toml`` is a merge fragment and
+  is never overwritten.
+- Pi: ``$PI_CODING_AGENT_DIR`` (``~/.pi/agent``) with ``AGENTS.md`` and
+  ``skills/``. Pi's ``settings.json`` schema is not the one the adapter renders
+  and ``mcp.json`` is user-owned, so neither is written.
+- Hermes: ``$HERMES_HOME`` (``~/.hermes``) only reads ``skills/`` from that
+  directory; project context files (``AGENTS.md``) are discovered from the
+  working directory, so a global install is the skill surface only.
 
-Codex, Pi and Hermes have no verified user-level agent discovery in their
-documentation, so they are refused instead of guessed.
+Instruction files (``AGENTS.md``/``CLAUDE.md``) are merged as a marked block:
+an existing user file is preserved and only the SE block is added or replaced.
 """
 
 from __future__ import annotations
@@ -24,36 +35,54 @@ import shutil
 import tempfile
 from pathlib import Path
 
-SUPPORTED = ("opencode", "claude-code", "deepseek")
+SUPPORTED = ("opencode", "claude-code", "deepseek", "codex", "pi", "hermes")
 
-#: ``(source in staging, path relative to the user-level destination)``.
+#: ``(source in staging, path relative to the user-level destination, kind)``.
+#: ``kind`` is ``copy`` for generated files and ``instructions`` for Markdown
+#: instruction files, which are merged instead of replaced.
 _LAYOUT = {
     "opencode": (
-        ("agents", "agents"),
-        ("commands", "commands"),
-        ("skills", "skills"),
-        ("AGENTS.md", "AGENTS.md"),
+        ("agents", "agents", "copy"),
+        ("commands", "commands", "copy"),
+        ("skills", "skills", "copy"),
+        ("AGENTS.md", "AGENTS.md", "instructions"),
     ),
     "claude-code": (
-        (".claude/agents", ".claude/agents"),
-        (".claude/commands", ".claude/commands"),
-        (".claude/skills", ".claude/skills"),
-        ("CLAUDE.md", ".claude/CLAUDE.md"),
+        (".claude/agents", ".claude/agents", "copy"),
+        (".claude/commands", ".claude/commands", "copy"),
+        (".claude/skills", ".claude/skills", "copy"),
+        ("CLAUDE.md", ".claude/CLAUDE.md", "instructions"),
     ),
     "deepseek": (
-        (".dsh/skills", "skills"),
-        ("AGENTS.local.md", "AGENTS.md"),
-        (".dsh/se.patch.yml", "se.patch.yml"),
+        (".dsh/skills", "skills", "copy"),
+        ("AGENTS.local.md", "AGENTS.md", "instructions"),
+        (".dsh/se.patch.yml", "se.patch.yml", "copy"),
+    ),
+    "codex": (
+        ("AGENTS.md", "AGENTS.md", "instructions"),
+        (".codex/agents", "agents", "copy"),
+    ),
+    "pi": (
+        ("AGENTS.md", "AGENTS.md", "instructions"),
+        (".pi/skills", "skills", "copy"),
+    ),
+    "hermes": (
+        (".hermes/skills", "skills", "copy"),
     ),
 }
 
 _DSH_BEGIN = "# >>> SE global presets (T32): managed block, do not edit"
 _DSH_END = "# <<< SE global presets (T32)"
 
+_INSTRUCTIONS_BEGIN = (
+    "<!-- >>> SE global instructions (T32): managed block, do not edit -->"
+)
+_INSTRUCTIONS_END = "<!-- <<< SE global instructions (T32) -->"
+
 
 def unsupported_reason(harness: str) -> str:
     return (
-        f"{harness}: no verified user-level agent discovery; "
+        f"{harness}: unsupported harness (supported: {', '.join(SUPPORTED)}); "
         f"use `se adapter {harness} --output <dir>` or the project adapter"
     )
 
@@ -71,6 +100,18 @@ def global_root(harness: str, home: Path | str | None = None) -> Path:
         if home is not None:
             return Path(home) / ".dsh"
         return Path(os.environ.get("DSH_HOME") or Path.home() / ".dsh")
+    if harness == "codex":
+        if home is not None:
+            return Path(home) / ".codex"
+        return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    if harness == "pi":
+        if home is not None:
+            return Path(home) / ".pi" / "agent"
+        return Path(os.environ.get("PI_CODING_AGENT_DIR") or Path.home() / ".pi" / "agent")
+    if harness == "hermes":
+        if home is not None:
+            return Path(home) / ".hermes"
+        return Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
     raise ValueError(unsupported_reason(harness))
 
 
@@ -81,21 +122,64 @@ def _generate(harness: str, repo_root: Path, staging: Path) -> None:
         result = generate(repo_root, staging, dry_run=False)
         if result["status"] == "FAIL":
             raise ValueError("; ".join(result.get("errors", [])) or "opencode generator failed")
-    else:
-        from . import runtimes
+        return
+    from . import runtimes
 
-        if harness == "claude-code":
-            runtimes.generate_claude_code(repo_root, staging, dry_run=False)
-        elif harness == "deepseek":
-            runtimes.generate_deepseek(repo_root, staging, dry_run=False)
-        else:  # pragma: no cover - guarded by SUPPORTED
-            raise ValueError(unsupported_reason(harness))
+    if harness == "claude-code":
+        runtimes.generate_claude_code(repo_root, staging, dry_run=False)
+    elif harness == "deepseek":
+        runtimes.generate_deepseek(repo_root, staging, dry_run=False)
+    elif harness == "codex":
+        runtimes.generate_codex(repo_root, staging, dry_run=False)
+    elif harness == "pi":
+        runtimes.generate_pi(repo_root, staging, dry_run=False)
+        # Pi reads roles from AGENTS.md, which the Codex adapter renders.
+        (staging / "AGENTS.md").write_text(
+            runtimes.render_codex(repo_root)["AGENTS.md"], encoding="utf-8"
+        )
+    elif harness == "hermes":
+        runtimes.generate_hermes(repo_root, staging, dry_run=False)
+    else:  # pragma: no cover - guarded by SUPPORTED
+        raise ValueError(unsupported_reason(harness))
+
+
+def _instructions_block(text: str) -> str:
+    return f"{_INSTRUCTIONS_BEGIN}\n{text.rstrip()}\n{_INSTRUCTIONS_END}\n"
+
+
+def _replace_marked_block(
+    current: str, block: str, begin: str, end: str
+) -> str | None:
+    """Swap a marker-delimited block; ``None`` when the markers are unbalanced."""
+    if begin not in current:
+        return None
+    start = current.index(begin)
+    stop = current.find(end, start)
+    if stop == -1:
+        return None
+    stop += len(end)
+    while stop < len(current) and current[stop] in "\r\n":
+        stop += 1
+    return current[:start] + block + current[stop:]
+
+
+def _merge_instructions(current: str, block: str) -> str:
+    """Add/replace the SE block while preserving the rest of the user file."""
+    merged = _replace_marked_block(
+        current, block, _INSTRUCTIONS_BEGIN, _INSTRUCTIONS_END
+    )
+    if merged is not None:
+        return merged
+    if _INSTRUCTIONS_END in current:
+        raise ValueError("unbalanced SE instruction markers; fix the file by hand")
+    prefix = current.rstrip("\r\n")
+    return (prefix + "\n\n" if prefix else "") + block
 
 
 def _plan(harness: str, staging: Path, dest: Path) -> list[dict]:
     """Copy plan: only the files the harness reads at user level."""
     plan = []
-    for source, relative in _LAYOUT[harness]:
+    for source, relative, kind in _LAYOUT[harness]:
         src = staging / source
         target = dest / relative
         if src.is_dir():
@@ -105,10 +189,26 @@ def _plan(harness: str, staging: Path, dest: Path) -> list[dict]:
         else:
             pairs = []
         for path, target_file in pairs:
-            action = "write"
-            if target_file.exists() and target_file.read_bytes() == path.read_bytes():
-                action = "unchanged"
-            plan.append({"action": action, "source": str(path), "path": str(target_file)})
+            entry = {"source": str(path), "path": str(target_file), "kind": kind}
+            if kind == "instructions":
+                content = path.read_text(encoding="utf-8")
+                current = (
+                    target_file.read_text(encoding="utf-8")
+                    if target_file.is_file()
+                    else ""
+                )
+                merged = _merge_instructions(current, _instructions_block(content))
+                entry["action"] = (
+                    "unchanged"
+                    if merged == current
+                    else ("merge" if current.strip() else "write")
+                )
+            else:
+                action = "write"
+                if target_file.exists() and target_file.read_bytes() == path.read_bytes():
+                    action = "unchanged"
+                entry["action"] = action
+            plan.append(entry)
     return plan
 
 
@@ -141,15 +241,11 @@ def _profile_patch_plan(staging: Path, dest: Path) -> list[dict]:
 
 def _upsert_managed_block(current: str, block: str) -> str | None:
     """Replace our marker block, or append it to a list-shaped profile patch."""
-    if _DSH_BEGIN in current:
-        start = current.index(_DSH_BEGIN)
-        end = current.find(_DSH_END, start)
-        if end == -1:
-            return None
-        end += len(_DSH_END)
-        while end < len(current) and current[end] in "\r\n":
-            end += 1
-        return current[:start] + block + current[end:]
+    replaced = _replace_marked_block(current, block, _DSH_BEGIN, _DSH_END)
+    if replaced is not None:
+        return replaced
+    if _DSH_END in current:
+        return None
     lines = current.splitlines(keepends=True)
     meaningful = [
         line for line in lines if line.strip() and not line.lstrip().startswith("#")
@@ -195,6 +291,14 @@ def install_global(
                     merged = _upsert_managed_block(current, block)
                     if merged is not None:
                         target.write_text(merged, encoding="utf-8")
+                elif entry.get("kind") == "instructions":
+                    source = Path(entry["source"])
+                    current = target.read_text(encoding="utf-8") if target.is_file() else ""
+                    merged = _merge_instructions(
+                        current,
+                        _instructions_block(source.read_text(encoding="utf-8")),
+                    )
+                    target.write_text(merged, encoding="utf-8")
                 else:
                     shutil.copyfile(entry["source"], target)
     return {

@@ -3850,8 +3850,6 @@ def cmd_adapter_all(args) -> int:
             code = _run_adapter_global(harness, args)
             if code:
                 return code
-        for harness in ("codex", "pi", "hermes"):
-            print(f"[skip] {global_adapters.unsupported_reason(harness)}")
         return 0
     from . import runtimes
 

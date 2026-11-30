@@ -122,10 +122,97 @@ class DeepSeekGlobalTests(unittest.TestCase):
             self.assertEqual(global_adapters.global_root("deepseek", home=tmp), Path(tmp) / ".dsh")
 
 
+class CodexGlobalTests(unittest.TestCase):
+    def test_layout_and_no_config_fragment_in_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / ".codex"
+            result = global_adapters.install_global("codex", support.REPO_ROOT, dest_root=home)
+            self.assertEqual(result["status"], "PASS")
+            self.assertTrue((home / "AGENTS.md").is_file())
+            self.assertTrue((home / "agents" / "shema-ai-coordinador.toml").is_file())
+            # config.toml is a merge fragment owned by the user.
+            self.assertFalse((home / "config.toml").exists())
+
+    def test_second_run_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / ".codex"
+            global_adapters.install_global("codex", support.REPO_ROOT, dest_root=home)
+            second = global_adapters.install_global("codex", support.REPO_ROOT, dest_root=home)
+            self.assertTrue(all(f["action"] == "unchanged" for f in second["files"]))
+
+
+class PiGlobalTests(unittest.TestCase):
+    def test_layout_uses_agent_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            agent = Path(tmp) / ".pi" / "agent"
+            result = global_adapters.install_global("pi", support.REPO_ROOT, dest_root=agent)
+            self.assertEqual(result["status"], "PASS")
+            self.assertTrue((agent / "AGENTS.md").is_file())
+            self.assertTrue((agent / "skills" / "checkpoint-release" / "SKILL.md").is_file())
+            # Pi's settings schema and its user-owned mcp.json are not written.
+            self.assertFalse((agent / "settings.json").exists())
+            self.assertFalse((agent / "mcp.json").exists())
+
+    def test_global_root_uses_pi_agent_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(
+                global_adapters.global_root("pi", home=tmp),
+                Path(tmp) / ".pi" / "agent",
+            )
+
+
+class HermesGlobalTests(unittest.TestCase):
+    def test_only_the_skill_surface_is_installed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / ".hermes"
+            result = global_adapters.install_global("hermes", support.REPO_ROOT, dest_root=home)
+            self.assertEqual(result["status"], "PASS")
+            self.assertTrue((home / "skills" / "checkpoint-release" / "SKILL.md").is_file())
+            # Hermes does not read context files from HERMES_HOME.
+            self.assertFalse((home / "AGENTS.md").exists())
+            self.assertFalse((home / "settings.json").exists())
+
+    def test_global_root_uses_hermes_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(
+                global_adapters.global_root("hermes", home=tmp), Path(tmp) / ".hermes"
+            )
+
+
+class InstructionMergeTests(unittest.TestCase):
+    def test_existing_user_file_is_preserved_and_merged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            (home / ".claude").mkdir(parents=True)
+            target = home / ".claude" / "CLAUDE.md"
+            target.write_text("# My notes\n\nkeep this\n", encoding="utf-8")
+            result = global_adapters.install_global(
+                "claude-code", support.REPO_ROOT, dest_root=home
+            )
+            merged = target.read_text(encoding="utf-8")
+            self.assertIn("keep this", merged)
+            self.assertIn(global_adapters._INSTRUCTIONS_BEGIN, merged)
+            self.assertIn("shema-ai-coordinador", merged)
+            actions = {Path(f["path"]).name: f["action"] for f in result["files"]}
+            self.assertEqual(actions["CLAUDE.md"], "merge")
+
+    def test_rerun_replaces_the_block_without_duplicating_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            (home / ".claude").mkdir(parents=True)
+            target = home / ".claude" / "CLAUDE.md"
+            target.write_text("# My notes\n", encoding="utf-8")
+            global_adapters.install_global("claude-code", support.REPO_ROOT, dest_root=home)
+            global_adapters.install_global("claude-code", support.REPO_ROOT, dest_root=home)
+            merged = target.read_text(encoding="utf-8")
+            self.assertEqual(merged.count(global_adapters._INSTRUCTIONS_BEGIN), 1)
+            self.assertTrue(merged.startswith("# My notes"))
+
+
 class GlobalCliTests(unittest.TestCase):
-    def test_unsupported_harness_fails_loudly(self):
-        args = Namespace(global_=True, output=None, dry_run=False)
-        self.assertEqual(commands.cmd_adapter_pi(args), 2)
+    def test_unknown_harness_fails_loudly(self):
+        with self.assertRaises(ValueError):
+            global_adapters.install_global("nope", support.REPO_ROOT)
 
     def test_global_and_output_are_exclusive(self):
         args = Namespace(global_=True, output="somewhere", dry_run=True)
@@ -150,10 +237,15 @@ class GlobalParserTests(unittest.TestCase):
 
         self.assertEqual(cli.main(["adapter", "deepseek", "--global", "--dry-run"]), 0)
 
-    def test_unsupported_harness_via_cli(self):
+    def test_pi_global_dry_run(self):
         from se_core import cli
 
-        self.assertEqual(cli.main(["adapter", "pi", "--global"]), 2)
+        self.assertEqual(cli.main(["adapter", "pi", "--global", "--dry-run"]), 0)
+
+    def test_codex_global_dry_run(self):
+        from se_core import cli
+
+        self.assertEqual(cli.main(["adapter", "codex", "--global", "--dry-run"]), 0)
 
 
 if __name__ == "__main__":
