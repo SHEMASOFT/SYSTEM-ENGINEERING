@@ -104,6 +104,15 @@ jobs:
           fi
           exit "$status"
 
+      - name: Installer web tests
+        shell: bash
+        run: |
+          # The web backend needs FastAPI/uvicorn and httpx for TestClient.
+          python -m pip install --quiet -e SE-INSTALLER -e SCRIPTS/se_installer_web httpx pytest
+          set +e
+          PYTHONPATH=SE-INSTALLER python -m pytest SCRIPTS/se_installer_web/tests -q 2>&1 | tee installer-web-tests.log
+          exit ${PIPESTATUS[0]}
+
       - name: Upload test log
         if: always()
         uses: actions/upload-artifact@v4
@@ -112,6 +121,7 @@ jobs:
           path: |
             tests.log
             installer-tests.log
+            installer-web-tests.log
           if-no-files-found: ignore
 
   bootstrap-smoke:
