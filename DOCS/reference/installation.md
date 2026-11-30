@@ -149,6 +149,23 @@ To start new sessions as the orchestrator, add
 > `AGENTS.md`/`settings.json`, so run `se adapter hermes` explicitly. Runtime-specific
 > behavior belongs in `INTEGRATIONS/`, never in `CORE/` or `SCHEMAS/`.
 
+To make the coordinator available in **every** project, install the layer at user
+level instead of into one repository:
+
+```bash
+python3 SCRIPTS/se.py adapter opencode --global      # ~/.config/opencode
+python3 SCRIPTS/se.py adapter claude-code --global   # ~/.claude
+python3 SCRIPTS/se.py adapter deepseek --global      # ~/.dsh (presets via profile patch)
+python3 SCRIPTS/se.py adapter codex --global         # ~/.codex (AGENTS.md + agents/)
+python3 SCRIPTS/se.py adapter pi --global            # ~/.pi/agent (AGENTS.md + skills/)
+python3 SCRIPTS/se.py adapter hermes --global        # ~/.hermes (skills only)
+```
+
+Add `--dry-run` to inspect the plan. The per-harness matrix (what is copied and
+what is deliberately left out) lives in
+[`adapters.md`](adapters.md), section "Global (user-level) install". Existing
+instruction files are preserved: SE adds or replaces only its marked block.
+
 ---
 
 ## 6. Configure models per agent

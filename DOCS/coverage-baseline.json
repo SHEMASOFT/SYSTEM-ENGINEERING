@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "created_at": "2026-11-30T02:11:13Z",
+  "created_at": "2026-11-30T10:55:56Z",
   "description": "Document coverage baseline for SYSTEM-ENGINEERING. Tracks document identity by content hash to detect loss vs growth vs moves.",
   "minimums": {
     "reference": 30
@@ -13,7 +13,7 @@
       },
       {
         "path": "DOCS/reference/adapters.md",
-        "hash": "55204ad09b152002"
+        "hash": "9c1f5437ac50b44a"
       },
       {
         "path": "DOCS/reference/architecture.md",
@@ -113,7 +113,7 @@
       },
       {
         "path": "DOCS/reference/installation.md",
-        "hash": "1da7123dc6e1be47"
+        "hash": "89280c0341212baa"
       },
       {
         "path": "DOCS/reference/installer-web.md",
@@ -129,7 +129,7 @@
       },
       {
         "path": "DOCS/reference/opencode-adapter.md",
-        "hash": "2e9e0c1669d43971"
+        "hash": "d247eed77b3ac0ca"
       },
       {
         "path": "DOCS/reference/policies/MINIMUM_CONTEXT_POLICY.md",
@@ -165,7 +165,7 @@
       },
       {
         "path": "DOCS/reference/roadmap-mejoras.es.md",
-        "hash": "39b86522ae9e61dd"
+        "hash": "f2a52f9eacf37842"
       },
       {
         "path": "DOCS/reference/schemas.md",

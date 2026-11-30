@@ -32,6 +32,23 @@ AGENTS.md                     # project instructions: roles + commands overview
 - Generated output only; regenerate with `se adapter codex` after any contract
   change.
 
+## Global install
+
+```bash
+python SCRIPTS/se.py adapter codex --global      # $CODEX_HOME or ~/.codex
+```
+
+Verified in the Codex documentation: user instructions come from
+`$CODEX_HOME/AGENTS.md` and custom agents from standalone TOML files under
+`$CODEX_HOME/agents/`. The global install copies exactly those two surfaces in
+their native layout (`AGENTS.md`, `agents/<role>.toml`) and leaves
+`config.toml` untouched, because it is a merge fragment owned by the user.
+User-scope skills live in `~/.agents/skills` (outside `CODEX_HOME`) and the
+Codex generator renders no skills, so none are copied.
+
+`AGENTS.md` is merged as a marked block: an existing file is preserved and only
+the SE block is added or replaced.
+
 ## Status
 
 IMPLEMENTED — see `DOCS/reference/adapters.md`.

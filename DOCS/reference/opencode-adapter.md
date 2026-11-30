@@ -127,14 +127,16 @@ repo (`.opencode/skill/`) y a los proyectos que las declaran en `inherited_skill
 | Validación | schemas canónicos | frontmatter + adapter-manifest |
 | Comitido | sí | sí (como snapshot versionada) |
 
-## Instalación futura (global)
+## Instalación global (T32)
 
-El adapter está pensado para instalarse como `se` global (distribución `MASTER SYSTEM`,
-ADR-0016). Cuando exista instalación global:
+`se adapter opencode --global` instala la capa en `$XDG_CONFIG_HOME/opencode` o
+`~/.config/opencode`: `agents/`, `commands/`, `skills/` y `AGENTS.md`. Se genera
+primero en un directorio temporal y solo se copian esas rutas; `opencode.jsonc`
+**no** se escribe en el home. `--dry-run` muestra el plan y `--global` es
+incompatible con `--output`.
 
-- `se adapter opencode` generará en el proyecto actual (o `--project <dir>`).
-- `se adapter opencode --output ~/.config/opencode/agent` publicará agentes globales
-  (fuera del alcance de este checkpoint; requiere revisión de permisos).
+`se adapter opencode` (sin `--global`) sigue generando en el proyecto actual, o
+en el destino indicado con `--output <dir>`.
 
 ## Verificación
 

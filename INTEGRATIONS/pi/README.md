@@ -50,3 +50,21 @@ unconfigured route stays unset. A process-wide default is written only when
 Codex writes the shared `AGENTS.md` and Pi writes `settings.json`; `se adapter pi`
 also writes `settings.json`. Hermes is left out because it would overwrite both
 files with different content — generate it separately with `se adapter hermes`.
+
+## Global install
+
+```bash
+python SCRIPTS/se.py adapter pi --global      # $PI_CODING_AGENT_DIR or ~/.pi/agent
+```
+
+Pi's user-level agent directory holds `AGENTS.md` (instructions), `skills/`,
+`prompts/`, `settings.json` and `mcp.json` (Pi docs, "Agent directory"). The
+global install copies `AGENTS.md` (roles, taken from the Codex render) and
+`skills/` into `<agent-dir>`, and deliberately skips:
+
+- `settings.json`: the file the adapter renders is not Pi's settings schema;
+- `mcp.json`: it belongs to the operator. Register servers with
+  `pi mcp add`, or copy the project `.pi/mcp.json` by hand.
+
+`AGENTS.md` is merged as a marked block, so an existing global instruction file
+is preserved.

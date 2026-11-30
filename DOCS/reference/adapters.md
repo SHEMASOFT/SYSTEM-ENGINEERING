@@ -22,6 +22,60 @@ root for all of them **except OpenCode**, which defaults to `<repo>/.opencode`.
 `se adapter all` writes the shared `AGENTS.md` (from Codex) and `settings.json`
 (from Pi); Hermes is excluded precisely because it would overwrite both.
 
+## Global (user-level) install — T32
+
+`se adapter <harness> --global` makes the coordinator and its layer available in
+every project. The same generators run in a staging directory and only the files
+the harness actually discovers at user level are copied, so no project config
+ends up in your home directory. `--global` and `--output` are mutually
+exclusive; `--dry-run` shows the plan without writing.
+
+| Harness | Destination | Copied | Not copied |
+|---|---|---|---|
+| OpenCode | `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode` | `agents/`, `commands/`, `skills/`, `AGENTS.md` | `opencode.jsonc` |
+| Claude Code | `~/` (files land under `~/.claude/`) | `.claude/agents`, `.claude/commands`, `.claude/skills`, `CLAUDE.md` → `~/.claude/CLAUDE.md` | `.mcp.json` (project-scoped) |
+| DeepSeek Harness | `$DSH_HOME` or `~/.dsh` | `skills/`, `AGENTS.md`, `se.patch.yml` | project `AGENTS.local.md` name |
+| Codex | `$CODEX_HOME` or `~/.codex` | `AGENTS.md`, `agents/<role>.toml` | `config.toml` (merge fragment); codex renders no skills |
+| Pi | `$PI_CODING_AGENT_DIR` or `~/.pi/agent` | `AGENTS.md`, `skills/` | `settings.json` (schema is not the adapter's), `mcp.json` (user-owned) |
+| Hermes | `$HERMES_HOME` or `~/.hermes` | `skills/` | `AGENTS.md`/`settings.json` (Hermes only discovers project context files) |
+
+Instruction files (`AGENTS.md`, `CLAUDE.md`) are merged as a marker-delimited
+block (`<!-- >>> SE global instructions (T32) ... -->`). An existing user file
+is preserved: the block is appended, and re-running replaces only that block.
+If the markers are unbalanced the install stops instead of guessing. Generated
+agent/skill files are copied, so a file with the same role or skill id is
+overwritten.
+
+DeepSeek Harness does not scan an agent or preset directory: its presets are
+Cordis patch entries. The global install therefore merges the generated
+`se.patch.yml` into the managed block of every existing
+`$DSH_HOME/profiles/<profile>/cordis.patch.yml`, which makes the SE roles
+(including `shema-ai-coordinador`) available in the Desktop profile after a
+restart. The block is marker-delimited and re-running is idempotent. A profile
+whose patch is not a YAML list is left untouched; apply `~/.dsh/se.patch.yml`
+manually with `dsh --patch` in that case.
+
+Codex reads user instructions from `$CODEX_HOME/AGENTS.md` and custom agents
+from standalone TOML files under `$CODEX_HOME/agents/`; both are installed.
+Its user-scope skills live in `~/.agents/skills`, outside `CODEX_HOME`, and the
+Codex generator renders no skills, so nothing is copied there.
+`$CODEX_HOME/config.toml` stays user-owned: merge the fragment from
+`se adapter codex` by hand for MCP servers.
+
+Pi reads `<agent-dir>/AGENTS.md` (roles, because the Pi adapter takes them from
+the Codex render), `<agent-dir>/skills/`, `<agent-dir>/settings.json` and
+`<agent-dir>/mcp.json`. The adapter's `settings.json` is not Pi's settings
+schema and `mcp.json` belongs to the operator, so only instructions and skills
+are installed; register MCP servers with `pi mcp add`.
+
+Hermes only reads `skills/` from `$HERMES_HOME`; `AGENTS.md`, `CLAUDE.md` and
+`.cursorrules` are discovered from the working directory (and its git chain),
+never from the Hermes home. The global install is therefore the skill surface
+only, and the coordinator instructions remain project-scoped.
+
+`se adapter all --global` covers the six harnesses above. User-level MCP
+registration is a separate step: `se install --global`.
+
 ## Mapping
 
 | Canonical | OpenCode | Claude Code | Codex |

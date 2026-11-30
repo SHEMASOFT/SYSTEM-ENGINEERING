@@ -40,6 +40,21 @@ python SCRIPTS\se.py adapter deepseek
 dsh --patch .dsh/se.patch.yml
 ```
 
+## Global install
+
+```bash
+python SCRIPTS/se.py adapter deepseek --global
+```
+
+DSH's user-level roots are `$DSH_HOME` (or `~/.dsh`) for `AGENTS.md` and
+`skills/`. The global install writes `AGENTS.md`, `skills/` and a reference
+`se.patch.yml`, then merges the preset block into the marker-delimited section
+of every existing `$DSH_HOME/profiles/<profile>/cordis.patch.yml`. Restart the
+Desktop app and the SE roles appear as presets, including
+`shema-ai-coordinador`. The merge is idempotent; `--dry-run` shows it without
+writing. If a profile patch is not list-shaped, it is left untouched and the
+reference file must be applied with `dsh --patch ~/.dsh/se.patch.yml`.
+
 ## Mapping
 
 | Master System | DeepSeek Harness |

@@ -3720,7 +3720,25 @@ def cmd_uninstall(args) -> int:
     return uninstall.cmd_uninstall(args)
 
 
+def _run_adapter_global(harness: str, args) -> int:
+    """T32: install the agent layer at user level for a single harness."""
+    from . import global_adapters
+
+    if getattr(args, "output", None):
+        print("FAIL: --global and --output are mutually exclusive")
+        return 2
+    dry_run = bool(getattr(args, "dry_run", False))
+    try:
+        result = global_adapters.install_global(harness, repo_root(), dry_run=dry_run)
+    except ValueError as exc:
+        print(f"FAIL: {exc}")
+        return 2
+    return _report_adapter(f"{harness} Adapter (global)", result, dry_run)
+
+
 def cmd_adapter_opencode(args) -> int:
+    if getattr(args, "global_", False):
+        return _run_adapter_global("opencode", args)
     from .opencode.generator import generate
 
     root = repo_root()
@@ -3767,6 +3785,8 @@ def _report_adapter(title: str, result: dict, dry_run: bool) -> int:
 
 
 def cmd_adapter_claude_code(args) -> int:
+    if getattr(args, "global_", False):
+        return _run_adapter_global("claude-code", args)
     from . import runtimes
 
     root = repo_root()
@@ -3776,6 +3796,8 @@ def cmd_adapter_claude_code(args) -> int:
 
 
 def cmd_adapter_codex(args) -> int:
+    if getattr(args, "global_", False):
+        return _run_adapter_global("codex", args)
     from . import runtimes
 
     root = repo_root()
@@ -3785,6 +3807,8 @@ def cmd_adapter_codex(args) -> int:
 
 
 def cmd_adapter_deepseek(args) -> int:
+    if getattr(args, "global_", False):
+        return _run_adapter_global("deepseek", args)
     from . import runtimes
 
     root = repo_root()
@@ -3794,6 +3818,8 @@ def cmd_adapter_deepseek(args) -> int:
 
 
 def cmd_adapter_pi(args) -> int:
+    if getattr(args, "global_", False):
+        return _run_adapter_global("pi", args)
     from . import runtimes
 
     root = repo_root()
@@ -3803,6 +3829,8 @@ def cmd_adapter_pi(args) -> int:
 
 
 def cmd_adapter_hermes(args) -> int:
+    if getattr(args, "global_", False):
+        return _run_adapter_global("hermes", args)
     from . import runtimes
 
     root = repo_root()
@@ -3812,6 +3840,17 @@ def cmd_adapter_hermes(args) -> int:
 
 
 def cmd_adapter_all(args) -> int:
+    if getattr(args, "global_", False):
+        from . import global_adapters
+
+        if getattr(args, "output", None):
+            print("FAIL: --global and --output are mutually exclusive")
+            return 2
+        for harness in global_adapters.SUPPORTED:
+            code = _run_adapter_global(harness, args)
+            if code:
+                return code
+        return 0
     from . import runtimes
 
     root = repo_root()

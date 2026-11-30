@@ -51,3 +51,16 @@ Hermes also writes `AGENTS.md` and `settings.json`, so adding it to that batch
 would silently overwrite files belonging to those runtimes. Run
 `se adapter hermes` explicitly when you use Hermes; `se setup --harness hermes`
 does exactly that, together with the rest of the bootstrap.
+
+## Global install
+
+```bash
+python SCRIPTS/se.py adapter hermes --global      # $HERMES_HOME or ~/.hermes
+```
+
+Hermes only reads `skills/` from `$HERMES_HOME`. Context files (`AGENTS.md`,
+`CLAUDE.md`, `.cursorrules`) are discovered from the working directory and its
+git chain — the documentation is explicit that an `AGENTS.md` in `$HOME` is
+never loaded. The global install is therefore the skill surface only, at
+`$HERMES_HOME/skills/<id>/SKILL.md`; the coordinator instructions remain
+project-scoped.
