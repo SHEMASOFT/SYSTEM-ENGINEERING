@@ -48,11 +48,17 @@ Examples:
 
 # -------- Helpers --------
 function Find-FreePort {
-    param([int]$StartPort = 8765, [int]$MaxAttempts = 20)
+    param([string]$BindHost = "127.0.0.1", [int]$StartPort = 8765, [int]$MaxAttempts = 20)
+    $address = $null
+    if (-not [System.Net.IPAddress]::TryParse($BindHost, [ref]$address)) {
+        $address = [System.Net.IPAddress]::Loopback
+    }
     for ($p = $StartPort; $p -lt $StartPort + $MaxAttempts; $p++) {
         $listener = $null
         try {
-            $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $p)
+            # Bind on the requested host, not always on loopback. The server
+            # still retries on its own if this probe loses the race (T31).
+            $listener = New-Object System.Net.Sockets.TcpListener($address, $p)
             $listener.Start()
             $listener.Stop()
             return $p
@@ -60,7 +66,7 @@ function Find-FreePort {
             if ($listener) { $listener.Stop() }
         }
     }
-    throw "No free port found in range $StartPort-$($StartPort + $MaxAttempts)"
+    throw "No free port found in range $StartPort-$($StartPort + $MaxAttempts - 1)"
 }
 
 function Test-PythonVersion {
@@ -134,7 +140,7 @@ if (-not (Test-PythonVersion)) { exit 1 }
 
 # Determine port
 if ($Port -eq 0) {
-    $Port = Find-FreePort
+    $Port = Find-FreePort -BindHost $BindHost
     Write-Host "Puerto auto-seleccionado: $Port" -ForegroundColor Gray
 }
 

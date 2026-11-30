@@ -6,6 +6,8 @@ backend builds for the real CLI.
 """
 from __future__ import annotations
 
+import errno
+import socket
 import sys
 import time
 from pathlib import Path
@@ -318,3 +320,69 @@ def test_main_uses_import_string_only_for_reload(monkeypatch):
     assert calls[0][1]["port"] == 9000
     assert calls[1][0] == "se_installer_web.main:app"
     assert calls[1][1]["reload"] is True
+
+
+# ---------- Port selection (T31) ----------
+
+
+def test_probe_free_port_skips_occupied():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        assert web.probe_free_port("127.0.0.1", port, attempts=3) != port
+
+
+def test_probe_free_port_exhausts_range():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        with pytest.raises(RuntimeError):
+            web.probe_free_port("127.0.0.1", port, attempts=1)
+
+
+def test_run_with_port_retry_advances_past_occupied_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        calls = []
+
+        def runner(target, **kwargs):
+            calls.append(kwargs["port"])
+            if kwargs["port"] == port:
+                raise OSError(errno.EADDRINUSE, "address already in use")
+            return "ok"
+
+        result = web.run_with_port_retry(
+            web.app,
+            {"host": "127.0.0.1", "port": port, "reload": False},
+            runner=runner,
+        )
+        assert result == "ok"
+        assert calls == [port, port + 1]
+
+
+def test_run_with_port_retry_reraises_unrelated_failures():
+    def runner(target, **kwargs):
+        raise ValueError("boom")
+
+    with pytest.raises(ValueError):
+        web.run_with_port_retry(
+            web.app,
+            {"host": "127.0.0.1", "port": 0, "reload": False},
+            runner=runner,
+        )
+
+
+def test_main_auto_selects_a_port(monkeypatch, capsys):
+    captured = {}
+
+    def fake_run(target, options, runner=None):
+        captured.update(options)
+        return 0
+
+    monkeypatch.setattr(web, "run_with_port_retry", fake_run)
+    monkeypatch.setattr(sys, "argv", ["se-installer-web", "--port", "0"])
+    web.main()
+
+    assert captured["port"] != 0
+    assert "http://127.0.0.1:" in capsys.readouterr().out

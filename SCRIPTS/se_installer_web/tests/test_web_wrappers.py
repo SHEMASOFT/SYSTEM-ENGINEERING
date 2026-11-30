@@ -62,6 +62,17 @@ def test_powershell_avoids_readonly_host_variable():
     assert "[string]$Host " not in text
 
 
+def test_wrappers_probe_by_binding_not_by_scanning():
+    ps_text = PS_SCRIPT.read_text(encoding="utf-8")
+    assert "Find-FreePort -BindHost" in ps_text
+    assert "TryParse" in ps_text
+
+    sh_text = SH_SCRIPT.read_text(encoding="utf-8")
+    # `ss` is absent on macOS and only sees listening sockets.
+    assert "ss -ltn" not in sh_text
+    assert "socket.socket" in sh_text
+
+
 @pytest.mark.skipif(os.name == "nt", reason="bash.exe on Windows is WSL, not the target shell")
 def test_bash_help_lists_gnu_flags():
     bash = shutil.which("bash")

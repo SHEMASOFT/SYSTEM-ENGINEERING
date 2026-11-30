@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -452,14 +453,69 @@ if __name__ == "__main__":
     main()
 
 
+# ---------- Port selection (T31) ----------
+DEFAULT_PORT = 8765
+PORT_ATTEMPTS = 20
+
+
+def probe_free_port(host: str, start: int = DEFAULT_PORT, attempts: int = PORT_ATTEMPTS) -> int:
+    """Return the first port in ``start..start+attempts-1`` that binds on ``host``.
+
+    Binding is the only meaningful check: a listening-socket scan (`ss`, netstat)
+    misses sockets that are bound but not yet listening, and `ss` does not exist
+    on macOS. The port is released right away, so callers must still tolerate a
+    lost race -- that is what `run_with_port_retry` is for.
+    """
+    for port in range(start, start + attempts):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                sock.bind((host, port))
+            return port
+        except OSError:
+            continue
+    raise RuntimeError(f"no free port in range {start}-{start + attempts - 1} on {host}")
+
+
+def _port_occupied(host: str, port: int) -> bool:
+    """True when ``host:port`` cannot be bound right now."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind((host, port))
+        return False
+    except OSError:
+        return True
+
+
+def run_with_port_retry(target, options: dict[str, Any], runner=None, attempts: int = PORT_ATTEMPTS):
+    """Run uvicorn, moving to the next port if the bind loses the race.
+
+    A pre-check can never close the TOCTOU window, so the real bind decides:
+    when startup fails and the port really is taken, we retry on the next one
+    instead of dying with a raw traceback. Any other failure is re-raised.
+    """
+    import uvicorn
+
+    runner = runner or uvicorn.run
+    port = options["port"]
+    for _ in range(attempts):
+        try:
+            return runner(target, log_level="info", **{**options, "port": port})
+        except (OSError, SystemExit):
+            if not _port_occupied(options["host"], port):
+                raise  # not a bind conflict: surface the original failure
+            port += 1
+    raise RuntimeError(f"could not bind {options['host']} after {attempts} attempts")
+
+
 def parse_args(argv: list[str]) -> dict[str, Any]:
     """Parse the small CLI surface of `se-installer-web`.
 
     Only `--host`, `--port` and `--reload` are honoured; anything else is
-    ignored, exactly as before. Kept pure so the mapping is testable.
+    ignored, exactly as before. `--port 0` asks for a free port on `--host`.
+    Kept pure so the mapping is testable.
     """
     host = "127.0.0.1"
-    port = 8765
+    port = DEFAULT_PORT
     reload = False
     i = 0
     while i < len(argv):
@@ -482,9 +538,12 @@ def main():
     import uvicorn
 
     options = parse_args(sys.argv[1:])
+    if options["port"] == 0:
+        options["port"] = probe_free_port(options["host"])
     # uvicorn needs an import string for --reload; the app object is fine otherwise.
     target = "se_installer_web.main:app" if options["reload"] else app
-    uvicorn.run(target, log_level="info", **options)
+    print(f"[se-installer-web] http://{options['host']}:{options['port']}", flush=True)
+    run_with_port_retry(target, options, runner=uvicorn.run)
 
 
 

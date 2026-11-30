@@ -80,6 +80,7 @@ Si el proveedor del modelo no está autenticado, ejecuta `opencode auth login`.
 | `--all` no instala todo | Excluye componentes con cuenta o toolchain | Añade `--include-gated` |
 | `se install --bootstrap --json` no registra MCP | El sobre JSON omite el registro | Repite sin `--json` |
 | Web con `--port` en PowerShell | Los parámetros son de PowerShell | Usa `-Port`, `-NoBrowser`, `-Dev`, `-Help` |
+| El puerto de la web se ocupa antes de arrancar | Carrera entre la sonda y el bind | El backend reintenta en el siguiente puerto |
 | Consola «GET only» pero hay un POST | Es `/api/action`, autenticado por token | No es una escritura de datos del sistema |
 
 Fuentes: [`installation.md`](installation.md), [`setup.es.md`](setup.es.md),

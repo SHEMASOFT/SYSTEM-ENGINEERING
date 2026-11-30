@@ -92,18 +92,33 @@ check_python() {
     return 0
 }
 
-# Find free port
+# Find free port by binding, not by scanning `ss` (absent on macOS and blind to
+# sockets that are bound but not yet listening). The server still retries on its
+# own if this probe loses the race (T31).
 find_free_port() {
     local start_port="${1:-8765}"
     local max_attempts="${2:-20}"
-    for ((p = start_port; p < start_port + max_attempts; p++)); do
-        if ! ss -ltn | grep -q ":$p "; then
-            echo "$p"
-            return 0
-        fi
-    done
-    log_err "No hay puerto libre en rango $start_port-$((start_port + max_attempts))"
-    return 1
+    "$PYTHON" - "$HOST" "$start_port" "$max_attempts" <<'PY'
+import socket
+import sys
+
+host, start, attempts = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+for port in range(start, start + attempts):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind((host, port))
+    except OSError:
+        continue
+    print(port)
+    break
+else:
+    raise SystemExit(1)
+PY
+    local status=$?
+    if [[ $status -ne 0 ]]; then
+        log_err "No hay puerto libre en rango $start_port-$((start_port + max_attempts - 1))"
+    fi
+    return $status
 }
 
 # Install dependencies

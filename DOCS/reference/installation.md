@@ -438,9 +438,10 @@ python -m uvicorn se_installer_web.main:app --host 127.0.0.1 --port 8765 --reloa
 
 El script detecta un puerto libre en el rango 8765–8784 y abre el navegador
 automáticamente; el puerto queda libre cuando termina el proceso (Ctrl+C). La
-interfaz web **no** aprovisiona Python, crea venv ni registra MCPs: para eso usa
-`bootstrap.ps1`/`install.sh` o `se install --bootstrap`. En Debian/Ubuntu con
-PEP 668, instala el paquete web en un venv.
+sonda hace `bind` en el host pedido y, si pierde la carrera, el backend reintenta
+en el siguiente puerto (`--port 0` para auto). La interfaz web **no** aprovisiona
+Python, crea venv ni registra MCPs: para eso usa `bootstrap.ps1`/`install.sh` o
+`se install --bootstrap`. En Debian/Ubuntu con PEP 668, instala el paquete web en un venv.
 
 ### Abre en tu navegador
 

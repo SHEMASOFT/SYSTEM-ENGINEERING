@@ -304,4 +304,4 @@ la guía resumida `instalacion-equipos-nuevos.es.md`.
 |---|---|---|---|
 | T29 | Tests del backend y wrappers del instalador web | ✅ | `SCRIPTS/se_installer_web/tests/` (18 tests); CI los corre en Ubuntu y Windows. Correcciones asociadas: `$Host` impedía parsear `install-web.ps1`, `/api/models` estaba duplicado y `python main.py --port` ignoraba los flags |
 | T30 | Propagar `--project` a los generadores de adapters | ✅ | `setup.adapter_output()` + `--output` en el paso adapter; `TESTS/test_setup.py` cubre OpenCode y el resto de harnesses |
-| T31 | Selección de puerto libre sin carrera TOCTOU | ⬜ | Pendiente |
+| T31 | Selección de puerto libre sin carrera TOCTOU | ✅ | `probe_free_port()` por bind en el host pedido + `run_with_port_retry()`; `--port 0` auto; bash ya no usa `ss` y PowerShell ya no fija loopback; 5 tests nuevos |
