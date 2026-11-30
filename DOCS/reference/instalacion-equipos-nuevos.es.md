@@ -53,9 +53,9 @@ python SCRIPTS/se.py setup --dry-run       # plan; doctor corre igual
 python SCRIPTS/se.py setup --project .     # ejecuta
 ```
 
-`--project <dir>` no se propaga al generador de adapters: esos archivos se
-escriben en la raíz del repositorio SE. `setup` termina mostrando la URL de la
-consola (`:8777`), pero **no inicia ningún servidor**.
+`--project <dir>` también fija la salida del adapter (`<dir>/.opencode` para
+OpenCode, `<dir>` para el resto). `setup` termina mostrando la URL de la consola
+(`:8777`), pero **no inicia ningún servidor**.
 
 ## 5. Verificación
 

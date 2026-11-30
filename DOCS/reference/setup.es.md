@@ -54,8 +54,9 @@ python SCRIPTS/se.py setup --harness deepseek   # forzar un harness
 python SCRIPTS/se.py setup --open           # abrir la URL (si el servidor ya corre)
 ```
 
-`--project <dir>` se aplica a la instalación y al `doctor`, pero **no** se propaga
-al generador de adapters: esos archivos se escriben en la raíz del repositorio SE.
+`--project <dir>` también llega al adapter: el paso 2 se ejecuta como
+`se adapter <harness> --output <dir>` (`<dir>/.opencode` para OpenCode). Los
+contratos se leen siempre del repositorio SE; solo la salida va al proyecto.
 
 ## Detección del harness
 

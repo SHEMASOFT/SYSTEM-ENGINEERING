@@ -37,11 +37,21 @@ def detect_harness(root: Path | str = ".") -> str:
     return "opencode"
 
 
+def adapter_output(root: str, harness: str) -> str:
+    """Where the adapter step must write for the target project.
+
+    OpenCode's generator expects the `.opencode/` directory itself; every other
+    harness expects the project root. The canonical contracts are still read
+    from the SE repository -- only the output moves to ``--project``.
+    """
+    return str(Path(root) / ".opencode") if harness == "opencode" else root
+
+
 def build_steps(root: str, harness: str, dry_run: bool) -> list[tuple[str, list[str]]]:
     """Return the ordered ``(step, argv)`` pairs for ``se setup``."""
     steps = [
         ("install", ["install", "--project", root, "--bootstrap"]),
-        ("adapter", ["adapter", harness]),
+        ("adapter", ["adapter", harness, "--output", adapter_output(root, harness)]),
         ("doctor", ["doctor"]),
     ]
     if dry_run:

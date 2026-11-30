@@ -31,13 +31,39 @@ class BuildStepsTests(unittest.TestCase):
         steps = dict(setup.build_steps("/proj", "deepseek", True))
         self.assertIn("--dry-run", steps["install"])
         self.assertIn("--dry-run", steps["adapter"])
-        self.assertEqual(steps["adapter"], ["adapter", "deepseek", "--dry-run"])
+        self.assertEqual(
+            steps["adapter"], ["adapter", "deepseek", "--output", "/proj", "--dry-run"]
+        )
         self.assertEqual(steps["doctor"], ["doctor"])
 
     def test_apply_does_not_pass_dry_run(self):
         steps = dict(setup.build_steps("/proj", "opencode", False))
         self.assertNotIn("--dry-run", steps["install"])
         self.assertNotIn("--dry-run", steps["adapter"])
+
+
+class AdapterOutputTests(unittest.TestCase):
+    """T30: `--project` reaches the adapter generators."""
+
+    def test_opencode_targets_the_opencode_directory(self):
+        self.assertEqual(
+            setup.adapter_output("/proj", "opencode"), str(Path("/proj") / ".opencode")
+        )
+
+    def test_other_harnesses_target_the_project_root(self):
+        for harness in ["codex", "claude-code", "deepseek", "pi", "hermes"]:
+            with self.subTest(harness=harness):
+                self.assertEqual(setup.adapter_output("/proj", harness), "/proj")
+
+    def test_every_harness_receives_an_output_argument(self):
+        for harness in ["opencode", "codex", "deepseek"]:
+            with self.subTest(harness=harness):
+                steps = dict(setup.build_steps("/proj", harness, False))
+                argv = steps["adapter"]
+                self.assertIn("--output", argv)
+                self.assertEqual(
+                    argv[argv.index("--output") + 1], setup.adapter_output("/proj", harness)
+                )
 
 
 class RunSetupTests(unittest.TestCase):
@@ -56,7 +82,7 @@ class RunSetupTests(unittest.TestCase):
             self.calls,
             [
                 ["install", "--project", "/proj", "--bootstrap"],
-                ["adapter", "codex"],
+                ["adapter", "codex", "--output", "/proj"],
                 ["doctor"],
             ],
         )
