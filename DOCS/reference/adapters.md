@@ -22,6 +22,24 @@ root for all of them **except OpenCode**, which defaults to `<repo>/.opencode`.
 `se adapter all` writes the shared `AGENTS.md` (from Codex) and `settings.json`
 (from Pi); Hermes is excluded precisely because it would overwrite both.
 
+## Global (user-level) install — T32
+
+`se adapter <harness> --global` makes the coordinator and its layer available in
+every project. The same generators run in a staging directory and only the files
+the harness actually discovers at user level are copied, so no project config
+ends up in your home directory. `--global` and `--output` are mutually
+exclusive; `--dry-run` shows the plan without writing.
+
+| Harness | Destination | Copied | Not copied |
+|---|---|---|---|
+| OpenCode | `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode` | `agents/`, `commands/`, `skills/`, `AGENTS.md` | `opencode.jsonc` |
+| Claude Code | `~/` (files land under `~/.claude/`) | `.claude/agents`, `.claude/commands`, `.claude/skills`, `CLAUDE.md` → `~/.claude/CLAUDE.md` | `.mcp.json` (project-scoped) |
+
+`se adapter all --global` covers both and reports codex, deepseek, pi and hermes
+as **skipped**: their user-level agent discovery is not documented, so they are
+refused instead of guessed. Use `se adapter <harness> --output <dir>` for those.
+User-level MCP registration is a separate step: `se install --global`.
+
 ## Mapping
 
 | Canonical | OpenCode | Claude Code | Codex |

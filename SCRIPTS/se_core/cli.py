@@ -347,6 +347,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_adapter_all.add_argument("--dry-run", action="store_true", help="Show the generation plan without writing files")
     p_adapter_all.set_defaults(func=commands.cmd_adapter_all)
 
+    for adapter_parser in (p_opencode, p_claude, p_codex, p_deepseek, p_pi, p_hermes, p_adapter_all):
+        adapter_parser.add_argument(
+            "--global",
+            dest="global_",
+            action="store_true",
+            help="Install the agent layer at user level (opencode and claude-code; T32)",
+        )
+
     # coverage
     p_coverage = sub.add_parser("coverage", help="Document coverage baseline (governed)")
     p_coverage_sub = p_coverage.add_subparsers(dest="coverage_command", required=True)
