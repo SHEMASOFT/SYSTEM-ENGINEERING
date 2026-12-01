@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import types
@@ -871,9 +872,10 @@ class GlobalScopeRunTests(unittest.TestCase):
             project = Path(tmp)
             runner = FakeRunner(FakeResult(0, stdout="--global"))
             buffer = io.StringIO()
-            with contextlib.redirect_stdout(buffer):
-                code = install.run(self._args(project, True), platform_name="windows",
-                                   runner=runner, which=lambda name: name in ("python", "node", "npx", "opencode"))
+            with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(project / "xdg")}):
+                with contextlib.redirect_stdout(buffer):
+                    code = install.run(self._args(project, True), platform_name="windows",
+                                       runner=runner, which=lambda name: name in ("python", "node", "npx", "opencode"))
             self.assertEqual(code, 0, buffer.getvalue())
             self.assertTrue(lc.state_path(project).exists())
             state = lc.load_state(project)
@@ -1176,6 +1178,167 @@ class TransactionalInstallTests(unittest.TestCase):
         )
         after = sorted(p.name for p in backups.iterdir())
         self.assertEqual(after, before)
+
+
+class AuditInstallRegressionTests(unittest.TestCase):
+    """Regressions for scope routing, fail-closed state and CLI usage."""
+
+    PRESENT = ("python", "python3", "node", "npx", "opencode")
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        self.project = self.root / "project"
+        self.project.mkdir()
+        self.xdg = self.root / "xdg"
+        self.which = lambda name: name in self.PRESENT
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _args(self, *, global_scope=False, with_="skill-server", generate_adapter=False):
+        return types.SimpleNamespace(**{
+            "project": str(self.project), "global": global_scope,
+            "no_register": False, "generate_adapter": generate_adapter,
+            "dry_run": False, "json": True, "with_": with_,
+            "verify_servers": False,
+        })
+
+    def _run(self, args, runner=None):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = install.run(
+                args,
+                platform_name="windows",
+                runner=runner,
+                which=self.which,
+            )
+        return code, buffer.getvalue()
+
+    @property
+    def global_config(self):
+        return self.xdg / "opencode" / "opencode.jsonc"
+
+    def test_global_install_writes_only_user_config_and_journals_it(self):
+        project_config = self.project / "opencode.jsonc"
+        original = b'{"mcp":{"servers":{"foreign":{"command":["foreign"]}}}}\n'
+        project_config.write_bytes(original)
+
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.xdg)}):
+            code, out = self._run(
+                self._args(global_scope=True),
+                runner=FakeRunner(FakeResult(0, stdout="--global")),
+            )
+
+        self.assertEqual(code, 0, out)
+        self.assertEqual(project_config.read_bytes(), original)
+        self.assertTrue(self.global_config.exists())
+        self.assertIn("se-skill-server", self.global_config.read_text(encoding="utf-8"))
+        state = lc.load_state(self.project)
+        self.assertEqual(state["servers"]["se-skill-server"]["scope"], "global")
+        manifests = sorted(lc.backup_dir(self.project).glob("install-*/manifest.json"))
+        self.assertEqual(len(manifests), 1)
+        journal = json.loads(manifests[0].read_text(encoding="utf-8"))
+        journaled = {entry["absolute"] for entry in journal["files"]}
+        self.assertIn(str(self.global_config.resolve()), journaled)
+        self.assertIn(str(lc.state_path(self.project).resolve()), journaled)
+        self.assertNotIn(str(project_config.resolve()), journaled)
+
+    def test_mixed_project_and_global_installs_keep_per_server_ownership(self):
+        code, out = self._run(self._args(global_scope=False, with_="skill-server"))
+        self.assertEqual(code, 0, out)
+        project_before = (self.project / "opencode.jsonc").read_bytes()
+
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.xdg)}):
+            code, out = self._run(
+                self._args(global_scope=True, with_="memory-server"),
+                runner=FakeRunner(FakeResult(0, stdout="--global")),
+            )
+
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.project / "opencode.jsonc").read_bytes(), project_before)
+        self.assertTrue(self.global_config.exists())
+        state = lc.load_state(self.project)
+        self.assertEqual(state["servers"]["se-skill-server"]["scope"], "project")
+        self.assertEqual(state["servers"]["se-memory-server"]["scope"], "global")
+
+    def test_corrupt_state_blocks_before_adapter_or_config_writes(self):
+        config = self.project / "opencode.jsonc"
+        config.write_bytes(b'{"mcp":{"servers":{"foreign":{"command":["x"]}}}}\n')
+        state_path = lc.state_path(self.project)
+        state_path.parent.mkdir(parents=True)
+        state_path.write_bytes(b"{ corrupt state\n")
+        config_before = config.read_bytes()
+        state_before = state_path.read_bytes()
+
+        code, out = self._run(self._args(generate_adapter=True))
+
+        self.assertEqual(code, 1, out)
+        self.assertEqual(json.loads(out)["status"], "BLOCKED")
+        self.assertEqual(config.read_bytes(), config_before)
+        self.assertEqual(state_path.read_bytes(), state_before)
+        self.assertFalse((self.project / ".opencode").exists())
+
+    def test_record_lifecycle_state_refuses_to_overwrite_corrupt_state(self):
+        state_path = lc.state_path(self.project)
+        state_path.parent.mkdir(parents=True)
+        original = b"{ corrupt state\n"
+        state_path.write_bytes(original)
+
+        with self.assertRaises(ValueError):
+            install.record_lifecycle_state(
+                target=self.project,
+                se_root=support.REPO_ROOT,
+                os_name="windows",
+                scope="project",
+                project_id="PRJ-X",
+                interpreter="python",
+                templates=[],
+                registrations=[],
+                adapter={},
+            )
+        self.assertEqual(state_path.read_bytes(), original)
+
+    def test_global_probe_oserror_is_blocked_without_writes(self):
+        runner = mock.Mock(side_effect=OSError("executable disappeared"))
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.xdg)}):
+            code, out = self._run(self._args(global_scope=True), runner=runner)
+
+        self.assertEqual(code, 1, out)
+        self.assertEqual(json.loads(out)["status"], "BLOCKED")
+        self.assertFalse((self.project / "opencode.jsonc").exists())
+        self.assertFalse(self.global_config.exists())
+        self.assertFalse(lc.state_path(self.project).exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows .cmd shim regression")
+    def test_global_probe_runs_windows_cmd_shim(self):
+        shim_dir = self.root / "bin"
+        shim_dir.mkdir()
+        (shim_dir / "opencode.cmd").write_text("@echo off\r\necho --global\r\n", encoding="utf-8")
+        path = str(shim_dir) + os.pathsep + os.environ.get("PATH", "")
+        with mock.patch.dict(os.environ, {"PATH": path}):
+            self.assertTrue(install.probe_global_support(install.default_runner))
+
+
+class AuditInstallCliRegressionTests(unittest.TestCase):
+    def test_install_accepts_yes_as_noninteractive_compatibility_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = support.run_cli(
+                "install", "--project", tmp, "--dry-run", "--yes"
+            )
+            self.assertEqual(code, 0, out)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_unknown_with_is_usage_error_without_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = support.run_cli(
+                "install", "--project", tmp, "--dry-run", "--with", "not-a-server"
+            )
+            self.assertEqual(code, 2, out)
+            self.assertNotIn("unexpected error", out)
+            self.assertIn("available:", out)
+            self.assertIn("context7", out)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
 
 
 if __name__ == "__main__":

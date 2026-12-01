@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
@@ -69,30 +70,163 @@ def plan_uninstall(state: dict, cfg: dict | None) -> dict:
 
 
 def detect_untracked_se_mcps(cfg: dict | None, managed_set: set[str]) -> list[dict]:
-    """Detect SE-related MCP servers in config not tracked by lifecycle state."""
-    results = []
+    """Detect and classify every untracked SE occurrence by config scope."""
     if not cfg:
-        return results
-    by_scope = {"v2": {}, "legacy": {}}
+        return []
+    by_name: dict[str, dict] = {}
     for item in mcpconfig.list_servers(cfg):
-        by_scope[item["scope"]][item["name"]] = item["value"]
+        name = item["name"]
+        if name in managed_set:
+            continue
+        entry = item["value"]
+        is_se, reason = mcpconfig.is_se_related_server(name, entry)
+        if not is_se:
+            continue
+        result = by_name.setdefault(
+            name,
+            {"name": name, "scopes": [], "reason": reason, "entry": entry},
+        )
+        result["scopes"].append(item["scope"])
 
-    seen = set()
-    for scope in ("v2", "legacy"):
-        for name, entry in by_scope[scope].items():
-            if name in managed_set or name in seen:
-                continue
-            is_se, reason = mcpconfig.is_se_related_server(name, entry)
-            if not is_se:
-                continue
-            seen.add(name)
-            results.append({
-                "name": name,
-                "scopes": [scope],
-                "reason": reason,
-                "entry": entry,
-            })
-    return sorted(results, key=lambda x: x["name"])
+    results = list(by_name.values())
+    scope_order = {"v2": 0, "legacy": 1}
+    for result in results:
+        result["scopes"].sort(key=scope_order.__getitem__)
+    return sorted(results, key=lambda item: item["name"])
+
+
+def remove_server_text(
+    path: Path | str,
+    name: str,
+    *,
+    target: Path | str | None = None,
+    scopes: Iterable[str] | None = None,
+) -> dict:
+    """Remove only selected occurrences of ``name`` from a runtime config.
+
+    The shared helper removes both V2 and legacy occurrences. Untracked purge
+    needs occurrence-level ownership, so a partial selection is performed here
+    with the same JSONC locators, fail-closed checks and byte preservation.
+    """
+    selected = set(scopes) if scopes is not None else {"v2", "legacy"}
+    if selected == {"v2", "legacy"}:
+        return mcpconfig.remove_server_text(path, name, target=target)
+
+    path = Path(path)
+    result = {"name": name, "removed": [], "backup": None, "changed": False, "errors": []}
+    if not selected:
+        return result
+    if not selected <= {"v2", "legacy"}:
+        result["errors"].append(f"unknown config scopes: {sorted(selected - {'v2', 'legacy'})}")
+        return result
+    if not path.exists():
+        result["errors"].append(f"config file not found: {path}")
+        return result
+
+    try:
+        raw, newline = mcpconfig._read_config_text(path)
+        parsed = mcpconfig.parse_jsonc(raw)
+    except Exception as exc:  # noqa: BLE001 - fail closed, never rewrite
+        result["errors"].append(f"config file unparseable ({path}): {exc}")
+        return result
+
+    mcp = parsed.get("mcp")
+    servers_v2 = mcp.get("servers") if isinstance(mcp, dict) else None
+    legacy = parsed.get("mcpServers")
+    locators = []
+    if "v2" in selected and isinstance(servers_v2, dict) and name in servers_v2:
+        locators.append(["mcp", "servers", name])
+    if "legacy" in selected and isinstance(legacy, dict) and name in legacy:
+        locators.append(["mcpServers", name])
+    if not locators:
+        return result
+
+    spans = []
+    try:
+        for path_segments in locators:
+            entry = mcpconfig._locate_property(raw, path_segments)
+            if entry is None:
+                raise ValueError(
+                    f"could not locate {name!r} ({'/'.join(path_segments[:-1])})"
+                )
+            key_start, _key_text, value_start, value_end = entry
+            if raw[value_start] != "{":
+                raise ValueError(
+                    f"server {name!r} is not an object literal; cannot isolate for removal"
+                )
+            spans.append(mcpconfig._entry_span(raw, key_start, value_end))
+        new_text = mcpconfig._apply_spans(raw, spans)
+        reparsed = mcpconfig.parse_jsonc(new_text)
+    except Exception as exc:  # noqa: BLE001 - fail closed, never rewrite
+        result["errors"].append(f"cannot isolate {name!r} for removal ({path}): {exc}")
+        return result
+
+    before_others = [
+        item for item in mcpconfig.list_servers(parsed)
+        if not (item["name"] == name and item["scope"] in selected)
+    ]
+    after_others = mcpconfig.list_servers(reparsed)
+    if before_others != after_others:
+        result["errors"].append(
+            "post-removal config changed other servers or scopes; refusing to write"
+        )
+        return result
+
+    try:
+        backup = mcpconfig.backup_config(
+            path,
+            target=Path(target) if target is not None else path.parent,
+            label=name,
+        )
+        mcpconfig._write_text_preserving_newline(path, new_text, newline)
+    except OSError as exc:
+        result["errors"].append(f"cannot write config ({path}): {exc}")
+        return result
+    result["backup"] = str(backup)
+    result["removed"] = ["v2" if parts[0] == "mcp" else "legacy" for parts in locators]
+    result["changed"] = True
+    return result
+
+
+def _server_config_scope(state: dict | None, name: str) -> str:
+    """Return the runtime config scope recorded for one managed server."""
+    record = ((state or {}).get("servers") or {}).get(name) or {}
+    scope = record.get("scope") or (state or {}).get("scope") or "project"
+    return "global" if scope == "global" else "project"
+
+
+def _plan_uninstall_configs(state: dict | None, configs: dict[str, dict]) -> dict:
+    """Classify managed servers against the config selected by each record."""
+    managed = sorted((state or {}).get("servers") or {})
+    in_config: list[str] = []
+    state_only: list[str] = []
+    foreign: list[dict] = []
+    for config_scope in ("project", "global"):
+        if config_scope not in configs:
+            continue
+        scoped_names = {
+            name for name in managed
+            if _server_config_scope(state, name) == config_scope
+        }
+        scoped_state = dict(state or {})
+        scoped_state["servers"] = {
+            name: ((state or {}).get("servers") or {})[name]
+            for name in scoped_names
+        }
+        subplan = plan_uninstall(
+            scoped_state if state is not None else None,
+            configs[config_scope].get("cfg"),
+        )
+        in_config.extend(subplan["in_config"])
+        state_only.extend(subplan["state_only"])
+        for entry in subplan["foreign"]:
+            foreign.append({**entry, "config_scope": config_scope})
+    return {
+        "managed": managed,
+        "in_config": sorted(in_config),
+        "state_only": sorted(state_only),
+        "foreign": sorted(foreign, key=lambda item: (item["config_scope"], item["name"])),
+    }
 
 
 def _backup_path(base: Path, name: str) -> Path:
@@ -209,7 +343,12 @@ def render_uninstall(report: dict) -> str:
             lines.append("Removed: " + (", ".join(report["removed"]) or "none"))
             for name, backup in sorted(report["backups"].items()):
                 lines.append(f"  {name}: backup {backup}")
-    
+
+    if report.get("kept"):
+        lines.append(
+            "Kept (--keep-opencode-jsonc): " + ", ".join(report["kept"])
+        )
+
     # Show untracked SE-related MCPs (detected but not in lifecycle state)
     untracked = report.get("untracked_se_mcp") or []
     if untracked:
@@ -257,6 +396,10 @@ def cmd_uninstall(args, *, platform_name: str | None = None) -> int:
     keep_opencode_jsonc = bool(getattr(args, "keep_opencode_jsonc", False))
     force = bool(getattr(args, "force", False))
 
+    if interactive and wants_json(args):
+        print("FAIL: --interactive cannot be combined with --json", file=sys.stderr)
+        return 2
+
     if all_flag:
         include_untracked = True
         remove_opencode = True
@@ -271,28 +414,55 @@ def cmd_uninstall(args, *, platform_name: str | None = None) -> int:
             blockers=[f"lifecycle state is corrupt: {state_path}; restore or delete it manually"],
         )
 
-    config_path = mcpconfig.config_path(project)
-    has_config = config_path.exists()
-    cfg: dict | None = None
-    if has_config:
-        try:
-            cfg = mcpconfig.read_config(config_path)
-        except Exception as exc:  # noqa: BLE001 - fail closed before any removal
-            return _finish(
-                args,
-                "uninstall",
-                "BLOCKED",
-                blockers=[f"runtime config is unparseable ({config_path}): {exc}; refusing to plan removal"],
-            )
-
     managed_set = set((state or {}).get("servers") or {})
-    plan = plan_uninstall(state, cfg) if state is not None else {"managed": [], "in_config": [], "state_only": [], "foreign": []}
-    untracked_se = detect_untracked_se_mcps(cfg, managed_set) if cfg is not None else []
+    if state is None:
+        config_scopes = {"project"}
+    else:
+        config_scopes = {_server_config_scope(state, name) for name in managed_set}
+        if not config_scopes:
+            config_scopes = {"global" if state.get("scope") == "global" else "project"}
+
+    configs: dict[str, dict] = {}
+    for config_scope in ("project", "global"):
+        if config_scope not in config_scopes:
+            continue
+        config_file = install.config_path_for_scope(project, config_scope)
+        cfg: dict | None = None
+        if config_file.exists():
+            try:
+                cfg = mcpconfig.read_config(config_file)
+            except Exception as exc:  # noqa: BLE001 - fail closed before removal
+                return _finish(
+                    args,
+                    "uninstall",
+                    "BLOCKED",
+                    blockers=[
+                        f"runtime config is unparseable ({config_file}): {exc}; "
+                        "refusing to plan removal"
+                    ],
+                )
+        configs[config_scope] = {"path": config_file, "cfg": cfg}
+
+    plan = _plan_uninstall_configs(state, configs)
+    untracked_se: list[dict] = []
+    for config_scope, config_info in configs.items():
+        scoped_managed = {
+            name for name in managed_set
+            if _server_config_scope(state, name) == config_scope
+        }
+        for item in detect_untracked_se_mcps(config_info["cfg"], scoped_managed):
+            item["config_scope"] = config_scope
+            untracked_se.append(item)
     has_opencode_dir = (project / ".opencode").exists()
 
-    # Filter foreign to exclude untracked SE MCPs (they'll be shown separately)
-    untracked_names = {u["name"] for u in untracked_se}
-    foreign_filtered = [f for f in plan["foreign"] if f["name"] not in untracked_names]
+    # Filter foreign only when that occurrence was classified as untracked SE.
+    untracked_keys = {(item["name"], item["config_scope"]) for item in untracked_se}
+    foreign_filtered = [
+        entry for entry in plan["foreign"]
+        if (entry["name"], entry["config_scope"]) not in untracked_keys
+    ]
+    primary_scope = "project" if "project" in configs else next(iter(configs))
+    config_path = configs[primary_scope]["path"]
 
     report = _base_report(project, os_name, state_path, config_path, dry_run)
     report.update(
@@ -323,25 +493,28 @@ def cmd_uninstall(args, *, platform_name: str | None = None) -> int:
         "remove_opencode": remove_opencode and has_opencode_dir,
     }
 
-    if interactive and dry_run and sys.stdin.isatty():
+    if interactive and sys.stdin.isatty():
         selections = _interactive_purge_menu(report)
         if selections.get("_quit"):
             report["status"] = "PASS"
             report["message"] = "aborted by user"
             return _finish(args, "uninstall", "PASS", report=report)
-        # After interactive selection, if user wants to apply, we need --apply
-        # but we stay in plan mode here; user will re-run with --apply or we proceed carefully
         if selections.get("remove_managed") or selections.get("remove_untracked_se") or selections.get("remove_opencode"):
             if not force:
+                prompt = (
+                    "\nReview these selections without writing (dry-run)? [y/N]: "
+                    if dry_run else "\nProceed to apply these selections? [y/N]: "
+                )
                 try:
-                    c = input("\nProceed to apply these selections? [y/N]: ").strip().lower()
-                    if c not in ("y", "yes"):
+                    response = input(prompt).strip().lower()
+                    if response not in ("y", "yes"):
                         report["status"] = "PASS"
-                        report["message"] = "selections made but not applied (use --apply)"
+                        report["message"] = "selections made but not applied"
                         return _finish(args, "uninstall", "PASS", report=report)
-                    dry_run = False
                 except Exception:
                     pass
+        # Confirmation never changes dry_run: only --apply without --dry-run
+        # permits writes.
 
     report["selections"] = selections
 
@@ -350,12 +523,18 @@ def cmd_uninstall(args, *, platform_name: str | None = None) -> int:
         return _finish(args, "uninstall", "PASS", report=report)
 
     # ---- apply ----
+    state_changed = False
     managed_to_remove = set(plan["managed"]) if selections.get("remove_managed") else set()
     for name in plan["managed"]:
         if name not in managed_to_remove:
             continue
+        config_scope = _server_config_scope(state, name)
+        config_info = configs[config_scope]
         if name in plan["in_config"]:
-            result = mcpconfig.remove_server_text(config_path, name, target=project)
+            if keep_opencode_jsonc:
+                report["kept"].append(name)
+                continue
+            result = remove_server_text(config_info["path"], name, target=project)
             for error in result["errors"]:
                 report["errors"].append(f"{name}: {error}")
             if result["errors"] or not result["changed"]:
@@ -365,15 +544,21 @@ def cmd_uninstall(args, *, platform_name: str | None = None) -> int:
             report["removed"].append(name)
             if result["backup"]:
                 report["backups"][name] = result["backup"]
-        if state is not None:
-            lc.remove_server(state, name)
+        if state is not None and lc.remove_server(state, name) is not None:
+            state_changed = True
 
-    # Remove untracked SE-related MCPs
-    if selections.get("remove_untracked_se") and untracked_se and cfg is not None:
+    # Remove only the occurrences independently classified as SE-related.
+    if selections.get("remove_untracked_se") and untracked_se:
         for item in untracked_se:
             name = item["name"]
+            if keep_opencode_jsonc:
+                report["kept"].append(name)
+                continue
+            config_info = configs[item["config_scope"]]
             try:
-                result = mcpconfig.remove_server_text(config_path, name, target=project)
+                result = remove_server_text(
+                    config_info["path"], name, target=project, scopes=item["scopes"]
+                )
                 for error in result["errors"]:
                     report["errors"].append(f"{name} (untracked-se): {error}")
                 if result["errors"] or not result["changed"]:
@@ -394,7 +579,7 @@ def cmd_uninstall(args, *, platform_name: str | None = None) -> int:
             for err in op_res["errors"]:
                 report["errors"].append(f".opencode: {err}")
 
-    if state is not None:
+    if state is not None and state_changed:
         try:
             lc.save_state(state, project)
         except Exception as exc:  # noqa: BLE001 - reported as a failed uninstall
@@ -422,6 +607,7 @@ def _base_report(project: Path, os_name: str, state_path: Path, config_path: Pat
         "state_only": [],
         "foreign": [],
         "removed": [],
+        "kept": [],
         "backups": {},
         "errors": [],
         "blockers": [],

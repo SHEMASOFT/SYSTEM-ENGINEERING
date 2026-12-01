@@ -28,6 +28,7 @@ Exit codes: 0 success/safe, 1 failure, 2 usage.
 from __future__ import annotations
 
 import shutil
+from functools import partial
 from pathlib import Path
 
 from . import install, mcpconfig, transaction
@@ -327,11 +328,11 @@ def cmd_sync(args, *, platform_name=None, runner=None, which=None) -> int:
             state["os"] = os_name
             state["target"] = str(project)
             # One registration at a time: the first one that does not end
-            # ``registered`` stops the run so nothing else is written.
+            # ``registered`` stops the run so nothing else is written. The real
+            # CLI must run at --project; an injected runner keeps its own seam.
+            registration_runner = runner or partial(install.default_runner, cwd=project)
             for registration in registrations:
-                install.execute_registrations(
-                    [registration], runner or install.default_runner
-                )
+                install.execute_registrations([registration], registration_runner)
                 name = registration["name"]
                 if registration["status"] == "registered":
                     declared_entry = declared[name]

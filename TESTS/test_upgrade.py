@@ -17,18 +17,21 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import types
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import support  # noqa: E402,F401  (puts SCRIPTS on sys.path)
 
 from se_core import lifecycle_state as lc  # noqa: E402
 from se_core import mcpconfig  # noqa: E402
+from se_core import transaction  # noqa: E402
 from se_core import upgrade  # noqa: E402
 from se_core.cli import build_parser  # noqa: E402
 
@@ -100,6 +103,9 @@ class ExecutionFakeGit(FakeGit):
         merge_rc=0,
         fetch_rc=0,
         reset_rc=0,
+        fetch_exception=None,
+        reset_exception=None,
+        rev_parse_after_advance_exception=None,
         **kwargs,
     ):
         super().__init__(**kwargs)
@@ -108,11 +114,23 @@ class ExecutionFakeGit(FakeGit):
         self.merge_rc = merge_rc
         self.fetch_rc = fetch_rc
         self.reset_rc = reset_rc
+        self.fetch_exception = fetch_exception
+        self.reset_exception = reset_exception
+        self.rev_parse_after_advance_exception = rev_parse_after_advance_exception
+        self._rev_parse_exception_raised = False
 
     def __call__(self, argv, **kwargs):
         if "rev-parse" in argv:
             self.calls.append(list(argv))
             ref = argv[2] if len(argv) > 2 else "HEAD"
+            if (
+                ref == "HEAD"
+                and self.head == self.tag_commit
+                and self.rev_parse_after_advance_exception is not None
+                and not self._rev_parse_exception_raised
+            ):
+                self._rev_parse_exception_raised = True
+                raise self.rev_parse_after_advance_exception
             if ref == "HEAD":
                 return FakeResult(0, self.head + "\n", "")
             if ref.endswith("^{commit}"):
@@ -125,13 +143,30 @@ class ExecutionFakeGit(FakeGit):
             return FakeResult(self.merge_rc, "", "not possible to fast-forward")
         if "fetch" in argv:
             self.calls.append(list(argv))
+            if self.fetch_exception is not None:
+                raise self.fetch_exception
             return FakeResult(self.fetch_rc, "", "")
         if "reset" in argv:
             self.calls.append(list(argv))
+            if self.reset_exception is not None:
+                raise self.reset_exception
             if self.reset_rc == 0:
                 self.head = argv[-1]
             return FakeResult(self.reset_rc, "", "")
         return super().__call__(argv, **kwargs)
+
+
+class TagFailureGit(ExecutionFakeGit):
+    """Fail only tag discovery, leaving the preflight git probe successful."""
+
+    def __call__(self, argv, **kwargs):
+        if "ls-remote" in argv or ("tag" in argv and "--list" in argv):
+            self.calls.append(list(argv))
+            return FakeResult(128, "", "fatal: tag discovery failed")
+        return super().__call__(argv, **kwargs)
+
+
+_DEFAULT_DOCTOR_SUMMARY = object()
 
 
 class FakeStepRunner:
@@ -141,15 +176,21 @@ class FakeStepRunner:
         self,
         *,
         fail_on=(),
+        raise_on=(),
         doctor_status="PASS",
-        doctor_summary=None,
+        doctor_summary=_DEFAULT_DOCTOR_SUMMARY,
         doctor_checks=None,
         doctor_rc=0,
         on_sync=None,
     ):
         self.fail_on = set(fail_on)
+        self.raise_on = set(raise_on)
         self.doctor_status = doctor_status
-        self.doctor_summary = doctor_summary
+        self.doctor_summary = (
+            {"PASS": 1, "WARN": 0, "FAIL": 0}
+            if doctor_summary is _DEFAULT_DOCTOR_SUMMARY
+            else doctor_summary
+        )
         self.doctor_checks = doctor_checks
         self.doctor_rc = doctor_rc
         self.on_sync = on_sync
@@ -169,10 +210,15 @@ class FakeStepRunner:
         if "sync" in argv:
             if self.on_sync is not None:
                 self.on_sync(cwd)
+            if "sync" in self.raise_on:
+                raise subprocess.TimeoutExpired(argv, 600)
             if "sync" in self.fail_on:
                 return FakeResult(1, "", "injected sync failure")
-        if "adapter" in argv and "adapter" in self.fail_on:
-            return FakeResult(1, "", "injected adapter failure")
+        if "adapter" in argv:
+            if "adapter" in self.raise_on:
+                raise OSError("injected adapter OS failure")
+            if "adapter" in self.fail_on:
+                return FakeResult(1, "", "injected adapter failure")
         return FakeResult(0, "", "")
 
 
@@ -333,6 +379,22 @@ class SelectTargetVersionTests(unittest.TestCase):
             ["v0.10.2-rc1", "v0.10.2"], "0.10.1", allow_prerelease=True
         )
         self.assertEqual(result["target"], "0.10.2")
+
+    def test_prerelease_numeric_identifiers_compare_by_value(self):
+        result = upgrade.select_target_version(
+            ["v0.10.2-rc.2", "v0.10.2-rc.10"],
+            "0.10.1",
+            allow_prerelease=True,
+        )
+        self.assertEqual(result["target"], "0.10.2-rc.10")
+
+    def test_prerelease_numeric_identifier_precedes_alphanumeric(self):
+        result = upgrade.select_target_version(
+            ["v0.10.2-rc.alpha", "v0.10.2-rc.10"],
+            "0.10.1",
+            allow_prerelease=True,
+        )
+        self.assertEqual(result["target"], "0.10.2-rc.alpha")
 
     def test_empty_and_garbage_tags_are_no_tags(self):
         for tags in ([], ["latest"], ["v1.2"], [None]):
@@ -1131,6 +1193,66 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(runner.head, "b" * 40)
         self.assertEqual(runner.calls, [])
 
+    def _make_recoverable_marker(self, root):
+        make_target(root, config=CONFIG, state=sample_state())
+        snapshot = upgrade.create_snapshot(
+            root,
+            from_version="0.10.1",
+            to_version="0.10.2",
+            git_head="a" * 40,
+            now=NOW,
+        )
+        marker = {
+            "schema_version": "1",
+            "from": "0.10.1",
+            "to": "0.10.2",
+            "tag": "v0.10.2",
+            "git_head_before": "a" * 40,
+            "snapshot": snapshot["snapshot_dir"],
+            "phase": "sync",
+        }
+        upgrade.write_marker(root, marker)
+        return snapshot, marker
+
+    def test_recover_plan_mode_is_usage_error_without_running_recovery(self):
+        for flag in ("check", "dry_run"):
+            with self.subTest(flag=flag), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve()
+                _snapshot, _marker = self._make_recoverable_marker(root)
+                marker_before = upgrade.marker_path(root).read_bytes()
+                runner = ExecutionFakeGit(head="b" * 40)
+
+                details = upgrade.run_upgrade(
+                    make_args(project=str(root), recover=True, **{flag: True}),
+                    git_runner=runner,
+                    step_runner=FakeStepRunner(),
+                    which=which_all,
+                )
+
+                self.assertEqual(details["status"], "USAGE")
+                self.assertIn("usage", " ".join(details["blockers"]).lower())
+                self.assertEqual(runner.calls, [])
+                self.assertEqual(runner.head, "b" * 40)
+                self.assertEqual(upgrade.marker_path(root).read_bytes(), marker_before)
+                self.assertFalse(upgrade.history_path(root).exists())
+
+    def test_recover_marker_delete_failure_is_blocked_without_history(self):
+        _snapshot, _marker = self._make_recoverable_marker(self.root)
+        runner = ExecutionFakeGit(head="b" * 40)
+
+        with mock.patch.object(upgrade, "delete_marker", return_value=False):
+            code, output = run_cmd(
+                make_args(project=str(self.root), recover=True),
+                git_runner=runner,
+                which=which_all,
+            )
+
+        self.assertEqual(code, 1)
+        self.assertIn("Status: BLOCKED", output)
+        self.assertIn("could not delete the upgrade marker", output)
+        self.assertTrue(upgrade.marker_path(self.root).exists())
+        self.assertFalse(upgrade.history_path(self.root).exists())
+
 
 class RollbackTests(unittest.TestCase):
     def setUp(self):
@@ -1145,6 +1267,7 @@ class RollbackTests(unittest.TestCase):
             now=NOW,
         )
         self.config_bytes = (self.root / "opencode.jsonc").read_bytes()
+        self.state_bytes = lc.state_path(self.root).read_bytes()
         self.marker = {
             "schema_version": "1",
             "from": "0.10.1",
@@ -1192,6 +1315,57 @@ class RollbackTests(unittest.TestCase):
         self.assertTrue(any("sha256 mismatch" in e for e in result["errors"]))
         # Fail-closed: the marker stays so the operator can retry.
         self.assertTrue(upgrade.marker_path(self.root).exists())
+
+    def _open_sync_journal_at_b(self):
+        config = self.root / "opencode.jsonc"
+        state_path = lc.state_path(self.root)
+        config.write_text("state B\n", encoding="utf-8")
+        state = lc.load_state(self.root)
+        state["se_version"] = "B"
+        lc.save_state(state, self.root)
+        journal = transaction.begin(
+            self.root, "sync", [config, state_path], now=NOW
+        )
+        config.write_text("state C\n", encoding="utf-8")
+        state["se_version"] = "C"
+        lc.save_state(state, self.root)
+        return journal
+
+    def test_open_sync_journal_cannot_reapply_intermediate_bytes(self):
+        self._open_sync_journal_at_b()
+        runner = ExecutionFakeGit(head="b" * 40)
+
+        result = upgrade.rollback_upgrade(self.root, self.marker, git_runner=runner)
+
+        self.assertTrue(result["ok"], result["errors"])
+        self.assertEqual(transaction.list_open(self.root), [])
+        self.assertEqual(
+            (self.root / "opencode.jsonc").read_bytes(), self.config_bytes
+        )
+        self.assertEqual(lc.state_path(self.root).read_bytes(), self.state_bytes)
+        restored = upgrade._verify_restored_hashes(self.snapshot["snapshot_dir"])
+        self.assertTrue(restored[0], restored[1])
+        before = (self.root / "opencode.jsonc").read_bytes()
+        recovery = transaction.recover_open(self.root)
+        self.assertEqual(recovery["recovered"], [])
+        self.assertEqual((self.root / "opencode.jsonc").read_bytes(), before)
+
+    def test_sync_journal_recovery_error_preserves_marker(self):
+        self._open_sync_journal_at_b()
+        runner = ExecutionFakeGit(head="b" * 40)
+
+        with mock.patch.object(
+            transaction, "rollback", side_effect=OSError("journal locked")
+        ):
+            result = upgrade.rollback_upgrade(
+                self.root, self.marker, git_runner=runner
+            )
+
+        self.assertFalse(result["ok"])
+        self.assertIn("journal locked", " ".join(result["errors"]))
+        self.assertTrue(upgrade.marker_path(self.root).exists())
+        self.assertEqual(runner.head, "b" * 40)
+        self.assertFalse(any("reset" in call for call in runner.calls))
 
 
 # --------------------------------------------------------------------------- #
@@ -1241,6 +1415,17 @@ class CmdUpgradeCheckTests(unittest.TestCase):
         self.assertIn("NO_TAGS", output)
         self.assertIn("Status: UNKNOWN", output)
         self.assertFalse((self.root / ".se").exists())
+
+    def test_tag_discovery_failure_is_blocked_instead_of_unknown(self):
+        for offline in (False, True):
+            with self.subTest(offline=offline):
+                runner = TagFailureGit()
+                code, output = self._run(runner, offline=offline)
+                self.assertEqual(code, 1)
+                self.assertIn("tag discovery failed", output)
+                self.assertIn("Status: BLOCKED", output)
+                self.assertNotIn("Status: UNKNOWN", output)
+                self.assertFalse((self.root / ".se").exists())
 
     def test_check_offline_never_calls_ls_remote(self):
         runner = FakeGit(local_tags="")
@@ -1409,6 +1594,173 @@ class CmdUpgradeExecuteTests(unittest.TestCase):
         self.assertFalse(any("reset" in call for call in runner.calls))
         self.assertFalse(upgrade.marker_path(self.root).exists())
 
+    def _assert_runtime_restored(self, config_before, state_before):
+        self.assertEqual(
+            (self.root / "opencode.jsonc").read_bytes(), config_before
+        )
+        self.assertEqual(lc.state_path(self.root).read_bytes(), state_before)
+
+    def test_sync_timeout_rolls_back_without_traceback(self):
+        runner = ExecutionFakeGit(
+            local_tags="v0.10.1\nv0.10.2\n", head="a" * 40, tag_commit="b" * 40
+        )
+        config_before = (self.root / "opencode.jsonc").read_bytes()
+        state_before = lc.state_path(self.root).read_bytes()
+        steps = FakeStepRunner(raise_on={"sync"})
+
+        code, output = self._run(runner, steps=steps)
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("Status: FAIL", output)
+        self.assertIn("sync step failed", output)
+        self.assertNotIn("Traceback", output)
+        self.assertEqual(runner.head, "a" * 40)
+        self._assert_runtime_restored(config_before, state_before)
+        self.assertFalse(upgrade.marker_path(self.root).exists())
+
+    def test_fetch_timeout_rolls_back_without_traceback(self):
+        runner = ExecutionFakeGit(
+            remote_tags="abc\trefs/tags/v0.10.2\n",
+            fetch_exception=subprocess.TimeoutExpired(["git", "fetch"], 120),
+        )
+        config_before = (self.root / "opencode.jsonc").read_bytes()
+        state_before = lc.state_path(self.root).read_bytes()
+        args = make_args(project=str(self.root))
+
+        code, output = run_cmd(
+            args,
+            git_runner=runner,
+            which=which_all,
+            step_runner=FakeStepRunner(),
+        )
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("git fetch failed", output)
+        self.assertNotIn("Traceback", output)
+        self.assertEqual(runner.head, "a" * 40)
+        self._assert_runtime_restored(config_before, state_before)
+        self.assertFalse(upgrade.marker_path(self.root).exists())
+
+    def test_rev_parse_timeout_after_advance_rolls_back(self):
+        runner = ExecutionFakeGit(
+            local_tags="v0.10.1\nv0.10.2\n",
+            head="a" * 40,
+            tag_commit="b" * 40,
+            rev_parse_after_advance_exception=subprocess.TimeoutExpired(
+                ["git", "rev-parse", "HEAD"], 30
+            ),
+        )
+        config_before = (self.root / "opencode.jsonc").read_bytes()
+        state_before = lc.state_path(self.root).read_bytes()
+
+        code, output = self._run(runner)
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("git rev-parse HEAD failed", output)
+        self.assertNotIn("Traceback", output)
+        self.assertEqual(runner.head, "a" * 40)
+        self._assert_runtime_restored(config_before, state_before)
+        self.assertFalse(upgrade.marker_path(self.root).exists())
+
+    def test_unexpected_post_marker_exception_rolls_back(self):
+        runner = ExecutionFakeGit(
+            local_tags="v0.10.1\nv0.10.2\n", head="a" * 40, tag_commit="b" * 40
+        )
+        config_before = (self.root / "opencode.jsonc").read_bytes()
+        state_before = lc.state_path(self.root).read_bytes()
+
+        with mock.patch.object(
+            upgrade, "run_migrations", side_effect=OSError("unexpected migration I/O")
+        ):
+            code, output = self._run(runner)
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("unexpected post-marker failure", output)
+        self.assertIn("unexpected migration I/O", output)
+        self.assertNotIn("Traceback", output)
+        self.assertEqual(runner.head, "a" * 40)
+        self._assert_runtime_restored(config_before, state_before)
+        self.assertFalse(upgrade.marker_path(self.root).exists())
+
+    def test_rollback_git_exception_preserves_marker(self):
+        runner = ExecutionFakeGit(
+            local_tags="v0.10.1\nv0.10.2\n",
+            head="a" * 40,
+            tag_commit="b" * 40,
+            reset_exception=OSError("injected reset failure"),
+        )
+
+        code, output = self._run(
+            runner, steps=FakeStepRunner(fail_on={"sync"})
+        )
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("Status: FAIL", output)
+        self.assertIn("injected reset failure", output)
+        self.assertNotIn("Traceback", output)
+        self.assertTrue(upgrade.marker_path(self.root).exists())
+        self.assertEqual(runner.head, "b" * 40)
+
+    def test_corrupt_snapshot_stops_before_marker_or_merge(self):
+        runner = ExecutionFakeGit(
+            local_tags="v0.10.1\nv0.10.2\n", head="a" * 40, tag_commit="b" * 40
+        )
+        original_create_snapshot = upgrade.create_snapshot
+
+        def create_corrupt_snapshot(*args, **kwargs):
+            snapshot = original_create_snapshot(*args, **kwargs)
+            snapshot_file = Path(snapshot["snapshot_dir"]) / "opencode.jsonc"
+            snapshot_file.write_text("corrupted", encoding="utf-8")
+            return snapshot
+
+        with mock.patch.object(
+            upgrade, "create_snapshot", side_effect=create_corrupt_snapshot
+        ):
+            code, output = self._run(runner)
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("snapshot verification failed", output)
+        self.assertIn("Status: FAIL", output)
+        self.assertFalse(upgrade.marker_path(self.root).exists())
+        self.assertFalse(any("merge" in call for call in runner.calls))
+        self.assertFalse(any("fetch" in call for call in runner.calls))
+        self.assertEqual(runner.head, "a" * 40)
+        self.assertFalse(upgrade.history_path(self.root).exists())
+
+    def test_marker_delete_failure_rolls_back_and_never_passes(self):
+        runner = ExecutionFakeGit(
+            local_tags="v0.10.1\nv0.10.2\n", head="a" * 40, tag_commit="b" * 40
+        )
+        config_before = (self.root / "opencode.jsonc").read_bytes()
+        state_before = lc.state_path(self.root).read_bytes()
+
+        with mock.patch.object(upgrade, "delete_marker", return_value=False):
+            code, output = self._run(runner)
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("could not delete the upgrade marker", output)
+        self.assertIn("Status: FAIL", output)
+        self.assertNotIn("Status: PASS", output)
+        self.assertTrue(upgrade.marker_path(self.root).exists())
+        self.assertEqual(runner.head, "a" * 40)
+        self._assert_runtime_restored(config_before, state_before)
+        self.assertFalse(
+            any(
+                record.get("status") == "success"
+                for record in upgrade.read_history(self.root)
+            )
+        )
+
+    def test_execute_tag_discovery_failure_blocks_before_writes(self):
+        before = sorted(path.name for path in self.root.iterdir())
+        code, output = self._run(TagFailureGit())
+
+        self.assertEqual(code, 1)
+        self.assertIn("tag discovery failed", output)
+        self.assertIn("Status: BLOCKED", output)
+        self.assertNotIn("Status: UNKNOWN", output)
+        self.assertEqual(sorted(path.name for path in self.root.iterdir()), before)
+
     def test_doctor_non_pass_rolls_back(self):
         runner = ExecutionFakeGit(
             local_tags="v0.10.1\nv0.10.2\n", head="a" * 40, tag_commit="b" * 40
@@ -1493,6 +1845,28 @@ class CmdUpgradeExecuteTests(unittest.TestCase):
             upgrade.read_history(self.root)[-1]["status"], "rolled_back"
         )
 
+    def test_doctor_requires_an_explicit_integer_zero_fail_count(self):
+        for label, summary in (
+            ("absent", None),
+            ("missing", {}),
+            ("string", {"FAIL": "1"}),
+            ("nonzero", {"FAIL": 1}),
+        ):
+            with self.subTest(summary=label):
+                runner = ExecutionFakeGit(
+                    local_tags="v0.10.1\nv0.10.2\n",
+                    head="a" * 40,
+                    tag_commit="b" * 40,
+                )
+                steps = FakeStepRunner(doctor_summary=summary)
+                code, output = self._run(runner, steps=steps)
+
+                self.assertEqual(code, 1, output)
+                self.assertIn("Status: FAIL", output)
+                self.assertNotIn("Traceback", output)
+                self.assertEqual(runner.head, "a" * 40)
+                self.assertFalse(upgrade.marker_path(self.root).exists())
+
     def test_up_to_date_is_info_without_a_snapshot(self):
         runner = ExecutionFakeGit(local_tags="v0.10.1\n")
         code, output = self._run(runner)
@@ -1562,6 +1936,33 @@ class UpgradeParserTests(unittest.TestCase):
         self.assertTrue(
             build_parser().parse_args(["upgrade", "--dry-run"]).dry_run
         )
+
+    def test_recover_plan_combination_is_usage_error_at_command_boundary(self):
+        for flag in ("--check", "--dry-run"):
+            with self.subTest(flag=flag), tempfile.TemporaryDirectory() as tmp:
+                runner = FakeGit()
+                args = build_parser().parse_args(
+                    ["upgrade", "--recover", flag, "--project", tmp]
+                )
+                code, output = run_cmd(args, git_runner=runner, which=which_all)
+
+                self.assertEqual(code, 2, output)
+                self.assertIn("usage error", output)
+                self.assertEqual(runner.calls, [])
+                self.assertFalse((Path(tmp) / ".se").exists())
+
+    def test_recover_plan_combination_is_rejected_while_parsing(self):
+        from se_core import cli
+
+        for flag in ("--check", "--dry-run"):
+            with self.subTest(flag=flag), tempfile.TemporaryDirectory() as tmp:
+                stderr = io.StringIO()
+                with contextlib.redirect_stderr(stderr):
+                    with self.assertRaises(SystemExit) as raised:
+                        cli.main(["upgrade", "--recover", flag, "--project", tmp])
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("--recover cannot be combined", stderr.getvalue())
+                self.assertFalse((Path(tmp) / ".se").exists())
 
 
 if __name__ == "__main__":
