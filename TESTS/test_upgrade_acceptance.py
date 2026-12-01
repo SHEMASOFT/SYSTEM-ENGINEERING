@@ -51,6 +51,7 @@ import support  # noqa: E402,F401  (puts SCRIPTS on sys.path)
 
 from se_core import lifecycle_state as lc  # noqa: E402
 from se_core import mcpconfig  # noqa: E402
+from se_core import transaction  # noqa: E402
 from se_core import upgrade  # noqa: E402
 
 CONFIG = """{
@@ -149,7 +150,11 @@ class FakeStepRunner:
     def __call__(self, argv, *, cwd=None):
         self.calls.append({"argv": list(argv), "cwd": str(cwd) if cwd else None})
         if "doctor" in argv:
-            return FakeResult(0, json.dumps({"status": self.doctor_status}), "")
+            payload = {
+                "status": self.doctor_status,
+                "details": {"summary": {"PASS": 1, "WARN": 0, "FAIL": 0}},
+            }
+            return FakeResult(0, json.dumps(payload), "")
         if "sync" in argv:
             if self.on_sync is not None:
                 self.on_sync(cwd)
@@ -760,6 +765,109 @@ class UpgradeExecutionAcceptanceTests(unittest.TestCase):
         self.assertFalse(upgrade.marker_path(repo.root).exists())
         history = upgrade.read_history(repo.root)
         self.assertEqual(history[-1]["status"], "recovered")
+
+    def test_T8a_recover_plan_modes_are_usage_errors_without_writes(self):
+        """--recover plus a read-only mode is usage error 2, never recovery."""
+        for flag in ("check", "dry_run"):
+            with self.subTest(flag=flag):
+                repo = build_repo(self.root / f"repo-recover-{flag}")
+                head_before = repo.head()
+                snapshot = upgrade.create_snapshot(
+                    repo.root,
+                    from_version="0.1.0",
+                    to_version="0.2.0",
+                    git_head=head_before,
+                )
+                upgrade.write_marker(
+                    repo.root,
+                    {
+                        "schema_version": "1",
+                        "from": "0.1.0",
+                        "to": "0.2.0",
+                        "tag": "v0.2.0",
+                        "git_head_before": head_before,
+                        "snapshot": snapshot["snapshot_dir"],
+                        "phase": "sync",
+                    },
+                )
+                repo.reset_hard("v0.2.0")
+                advanced_head = repo.head()
+                before = tree_fingerprint(repo.root)
+                marker_before = upgrade.marker_path(repo.root).read_bytes()
+
+                code, output = run_upgrade_cmd(
+                    make_args(
+                        project=str(repo.root),
+                        offline=True,
+                        recover=True,
+                        **{flag: True},
+                    ),
+                    step_runner=FakeStepRunner(),
+                )
+
+                self.assertEqual(code, 2, output)
+                self.assertIn("usage", output.lower())
+                self.assertEqual(tree_fingerprint(repo.root), before)
+                self.assertEqual(repo.head(), advanced_head)
+                self.assertEqual(
+                    upgrade.marker_path(repo.root).read_bytes(), marker_before
+                )
+                self.assertFalse(upgrade.history_path(repo.root).exists())
+
+    def test_T8c_recover_closes_sync_journal_before_final_restore(self):
+        """A(snapshot)->B(journal)->C(interrupted) always recovers to A."""
+        repo = build_repo(self.root / "repo-journal")
+        head_before = repo.head()
+        config_before = (repo.root / "opencode.jsonc").read_bytes()
+        state_before = lc.state_path(repo.root).read_bytes()
+        snapshot = upgrade.create_snapshot(
+            repo.root,
+            from_version="0.1.0",
+            to_version="0.2.0",
+            git_head=head_before,
+        )
+        upgrade.write_marker(
+            repo.root,
+            {
+                "schema_version": "1",
+                "from": "0.1.0",
+                "to": "0.2.0",
+                "tag": "v0.2.0",
+                "git_head_before": head_before,
+                "snapshot": snapshot["snapshot_dir"],
+                "phase": "sync",
+            },
+        )
+
+        repo.reset_hard("v0.2.0")
+        transaction.begin(
+            repo.root,
+            "sync",
+            [repo.root / "opencode.jsonc", lc.state_path(repo.root)],
+        )
+        (repo.root / "opencode.jsonc").write_text(
+            "interrupted C\n", encoding="utf-8"
+        )
+        state = lc.load_state(repo.root)
+        state["se_version"] = "C"
+        lc.save_state(state, repo.root)
+
+        code, output = run_upgrade_cmd(
+            make_args(project=str(repo.root), offline=True, recover=True),
+            step_runner=FakeStepRunner(),
+        )
+        self.assertEqual(code, 0, output)
+
+        recovery = transaction.recover_open(repo.root)
+        self.assertEqual(recovery["recovered"], [])
+        self.assertEqual(recovery["errors"], [])
+        self.assertEqual(transaction.list_open(repo.root), [])
+        self.assertEqual(
+            (repo.root / "opencode.jsonc").read_bytes(), config_before
+        )
+        self.assertEqual(lc.state_path(repo.root).read_bytes(), state_before)
+        self.assertEqual(repo.head(), head_before)
+        self.assertFalse(upgrade.marker_path(repo.root).exists())
 
     def test_T8b_recover_without_git_head_before_is_blocked(self):
         """T8b - AC10: a marker without git_head_before cannot be recovered."""

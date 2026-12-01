@@ -974,11 +974,26 @@ def probe_global_support(runner, command=None) -> bool:
     """Probe whether the installed ``opencode`` CLI supports ``mcp add --global``.
 
     Runs ``opencode mcp add --help`` ONCE through ``runner`` and scans stdout and
-    stderr for ``--global``. ``command`` is injectable for tests. The probe is
-    read-only; the runner is the same injectable seam used for registrations, so
-    tests never spawn the real CLI.
+    stderr for ``--global``. Windows command shims are resolved and launched
+    through ``cmd /c``; an executable that cannot be started is an unsupported
+    probe, never an installer exception.
     """
-    result = runner(list(command) if command else ["opencode", "mcp", "add", "--help"])
+    argv = list(command) if command else ["opencode", "mcp", "add", "--help"]
+    resolved = shutil.which(argv[0])
+    if resolved:
+        argv[0] = resolved
+    if os.name == "nt" and argv[0].lower().endswith((".cmd", ".bat")):
+        argv = [
+            os.environ.get("COMSPEC", "cmd.exe"),
+            "/d",
+            "/s",
+            "/c",
+            subprocess.list2cmdline(argv),
+        ]
+    try:
+        result = runner(argv)
+    except OSError:
+        return False
     output = (getattr(result, "stdout", "") or "") + (getattr(result, "stderr", "") or "")
     return "--global" in output
 
@@ -1005,6 +1020,20 @@ def execute_registrations(registrations: list[dict], runner) -> None:
             )
 
 
+def user_config_path() -> Path:
+    """Return OpenCode's user-level config, honoring ``XDG_CONFIG_HOME``."""
+    xdg_root = os.environ.get("XDG_CONFIG_HOME")
+    config_home = Path(xdg_root).expanduser() if xdg_root else Path.home() / ".config"
+    return config_home / "opencode" / "opencode.jsonc"
+
+
+def config_path_for_scope(target: Path | str, scope: str = "project") -> Path:
+    """Route runtime config access independently from lifecycle-state storage."""
+    if scope == "global":
+        return user_config_path()
+    return mcpconfig.config_path(target)
+
+
 def write_server_configs_direct(
     selected_templates: list[dict],
     *,
@@ -1026,8 +1055,9 @@ def write_server_configs_direct(
     """
     from .mcpconfig import add_server_text, config_path
 
-    target = Path(target)
-    config_file = config_path(target)
+    state_target = Path(target)
+    config_root = user_config_path().parent if scope == "global" else state_target
+    config_file = config_root / "opencode.jsonc" if scope == "global" else config_path(config_root)
     results = []
     for template in selected_templates:
         spec = resolved_server_spec(
@@ -1046,7 +1076,7 @@ def write_server_configs_direct(
         }
         if spec.get("cwd"):
             server_config["cwd"] = spec["cwd"]
-        result = add_server_text(config_file, spec["name"], server_config, target=target)
+        result = add_server_text(config_file, spec["name"], server_config, target=state_target)
         results.append({
             "server": template["key"],
             "name": spec["name"],
@@ -1058,11 +1088,14 @@ def write_server_configs_direct(
     return results
 
 
-def default_runner(command):
-    """Run ``command`` in a real subprocess (production seam; tests inject a fake)."""
-    import subprocess
-
-    return subprocess.run(command, capture_output=True, text=True)
+def default_runner(command, *, cwd: Path | str | None = None):
+    """Run ``command`` in a real subprocess, optionally at a target directory."""
+    return subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        cwd=str(cwd) if cwd is not None else None,
+    )
 
 
 def record_lifecycle_state(
@@ -1096,12 +1129,17 @@ def record_lifecycle_state(
     from . import lifecycle_state as lc
 
     target = Path(target)
-    state = lc.load_state(target) or lc.new_state(
-        se_version=lc.read_se_version(se_root),
-        os_name=os_name,
-        target=str(target),
-        scope=scope,
-    )
+    state_path = lc.state_path(target)
+    state = lc.load_state(target)
+    if state_path.exists() and state is None:
+        raise ValueError(f"lifecycle state is corrupt: {state_path}; refusing to overwrite it")
+    if state is None:
+        state = lc.new_state(
+            se_version=lc.read_se_version(se_root),
+            os_name=os_name,
+            target=str(target),
+            scope=scope,
+        )
     state["se_version"] = lc.read_se_version(se_root)
     state["os"] = os_name
     state["target"] = str(target)
@@ -1314,6 +1352,24 @@ def render_plan(plan: dict) -> str:
     return "\n".join(lines)
 
 
+def _emit_plan(args, se_root: Path | str, plan: dict) -> int:
+    """Render one install result and return its process exit code."""
+    if getattr(args, "json", False):
+        from .reporting import build_envelope, render_json
+
+        envelope = build_envelope(
+            "install",
+            plan["status"],
+            scope="identity",
+            source_root=str(se_root),
+            details=plan,
+        )
+        print(render_json(envelope))
+    else:
+        print(render_plan(plan))
+    return 0 if plan["status"] == "PASS" else 1
+
+
 def run(args, *, platform_name: str | None = None, runner=None, which=None, probe=None,
         server_probe=None) -> int:
     """Execute the ``se install`` pipeline.
@@ -1335,6 +1391,26 @@ def run(args, *, platform_name: str | None = None, runner=None, which=None, prob
     env_target = host_env if requested_target == "auto" else requested_target
     path_mapper = path_mapper_for(host_env, env_target)
     which = which or shutil.which
+
+    state_path = lc.state_path(project)
+    if state_path.exists() and lc.load_state(project) is None:
+        plan = build_plan(
+            os_name=os_name,
+            se_root=se_root,
+            project=project,
+            scope="global" if getattr(args, "global", False) else "project",
+            register=not getattr(args, "no_register", False),
+            generate_adapter=bool(getattr(args, "generate_adapter", False)),
+            dry_run=bool(getattr(args, "dry_run", False)),
+            selected=[],
+            templates=[],
+        )
+        plan["env_target"] = env_target
+        plan["status"] = "BLOCKED"
+        plan["blockers"].append(
+            f"lifecycle state is corrupt: {state_path}; restore or delete it manually"
+        )
+        return _emit_plan(args, se_root, plan)
 
     # Handle --bootstrap: run se-installer first to install SE Core, Console, MCPs, runtimes
     bootstrap = bool(getattr(args, "bootstrap", False))
@@ -1398,7 +1474,11 @@ def run(args, *, platform_name: str | None = None, runner=None, which=None, prob
             print(f"\n[BOOTSTRAP] Seleccionados: {total} | [OK] {success} | [FAIL] {failed} | [SKIP] {skipped} (no seleccionados)")
 
     templates = load_mcp_templates(se_root)
-    selected_keys = select_servers(templates, with_list=getattr(args, "with_", None))
+    try:
+        selected_keys = select_servers(templates, with_list=getattr(args, "with_", None))
+    except ValueError as exc:
+        print(f"FAIL: {exc}")
+        return 2
     selected_templates = [t for t in templates if t["key"] in selected_keys]
     interpreter = resolve_python_interpreter(which, env_target=env_target)
     preflight = preflight_dependencies(
@@ -1465,7 +1545,7 @@ def run(args, *, platform_name: str | None = None, runner=None, which=None, prob
     if adapter["status"] == "BLOCKED":
         plan["status"] = "BLOCKED"
         plan["blockers"].append(adapter["reason"])
-    elif adapter["status"] == "planned" and not dry_run:
+    elif adapter["status"] == "planned" and not dry_run and plan["status"] == "PASS":
         result = generate_adapter_files(se_root, project)
         if result.get("status") == "PASS":
             adapter["status"] = "generated"
@@ -1501,13 +1581,13 @@ def run(args, *, platform_name: str | None = None, runner=None, which=None, prob
             planned_templates = [
                 t for t in selected_templates if t["key"] in planned_keys
             ]
-            portable = is_master_repo(project)
+            portable = scope == "project" and is_master_repo(project)
             if planned_templates:
                 try:
                     journal = transaction.begin(
                         project,
                         "install",
-                        [mcpconfig.config_path(project), lc.state_path(project)],
+                        [config_path_for_scope(project, scope), lc.state_path(project)],
                     )
                 except Exception as exc:  # noqa: BLE001 - reported, never propagated
                     plan["status"] = "FAIL"
@@ -1593,17 +1673,4 @@ def run(args, *, platform_name: str | None = None, runner=None, which=None, prob
                             "changed_since_begin": rolled["changed_since_begin"],
                         }
 
-    if getattr(args, "json", False):
-        from .reporting import build_envelope, render_json
-
-        envelope = build_envelope(
-            "install",
-            plan["status"],
-            scope="identity",
-            source_root=str(se_root),
-            details=plan,
-        )
-        print(render_json(envelope))
-    else:
-        print(render_plan(plan))
-    return 0 if plan["status"] == "PASS" else 1
+    return _emit_plan(args, se_root, plan)

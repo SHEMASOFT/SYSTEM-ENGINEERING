@@ -394,6 +394,8 @@ def build_parser() -> argparse.ArgumentParser:
                            help="Comma-separated runtimes for --bootstrap (default: opencode)")
     p_install.add_argument("--dry-run", dest="dry_run", action="store_true",
                            help="Plan only; write nothing")
+    p_install.add_argument("--yes", action="store_true",
+                           help="Compatibility flag; install is already non-interactive")
     p_install.add_argument("--json", action="store_true",
                            help="Emit a machine-readable se.report/1 envelope")
     p_install.set_defaults(func=commands.cmd_install, verify_servers=True)
@@ -1018,6 +1020,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "command", None) == "upgrade" and getattr(args, "recover", False):
+        if getattr(args, "check", False) or getattr(args, "dry_run", False):
+            parser.error("--recover cannot be combined with --check or --dry-run")
     try:
         return args.func(args)
     except FileNotFoundError as exc:

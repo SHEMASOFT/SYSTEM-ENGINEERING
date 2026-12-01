@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import types
@@ -550,6 +551,102 @@ class TransactionalSyncTests(unittest.TestCase):
         self.assertEqual(details["applied"], {"register": [], "update": []})
         after = sorted(p.name for p in backups.iterdir() if p.is_dir())
         self.assertEqual(after, before)
+
+
+class SyncDefaultRunnerWorkingDirectoryTests(unittest.TestCase):
+    """The production runner must execute in --project, not in the caller cwd."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        self.caller = self.root / "caller"
+        self.target = self.root / "target"
+        self.caller.mkdir()
+        self.target.mkdir()
+        self.which = lambda name: name in ("python", "python3", "node", "npx", "opencode")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    @staticmethod
+    def _name_from_command(command):
+        tokens = list(command)
+        index = 3
+        while index < len(tokens):
+            if tokens[index] == "--global":
+                index += 1
+                continue
+            if tokens[index] == "--env":
+                index += 2
+                continue
+            break
+        return tokens[index]
+
+    def _writing_default_runner(self, calls, *, fail_on=()):
+        def runner(command, *, cwd=None):
+            calls.append(cwd)
+            name = self._name_from_command(command)
+            if name in fail_on:
+                return FakeResult(1, stderr=f"injected failure for {name}")
+            destination = Path(cwd) if cwd is not None else Path.cwd()
+            template = next(
+                item for item in install.load_mcp_templates(support.REPO_ROOT)
+                if item["name"] == name
+            )
+            install.write_server_configs_direct(
+                [template],
+                se_root=support.REPO_ROOT,
+                project=destination,
+                project_id=install.read_project_id(destination),
+                interpreter="python",
+                target=destination,
+            )
+            return FakeResult(0)
+
+        return runner
+
+    def _run_from_caller(self, runner):
+        previous = Path.cwd()
+        buffer = io.StringIO()
+        os.chdir(self.caller)
+        try:
+            with mock.patch.object(install, "default_runner", side_effect=runner):
+                with contextlib.redirect_stdout(buffer):
+                    code = sync.cmd_sync(
+                        make_args(self.target, json=True),
+                        platform_name="windows",
+                        runner=None,
+                        which=self.which,
+                    )
+        finally:
+            os.chdir(previous)
+        return code, buffer.getvalue()
+
+    def test_default_runner_uses_target_cwd_and_writes_only_target(self):
+        calls = []
+        code, out = self._run_from_caller(self._writing_default_runner(calls))
+
+        self.assertEqual(code, 0, out)
+        self.assertTrue(calls)
+        self.assertEqual({Path(cwd) for cwd in calls}, {self.target})
+        self.assertFalse((self.caller / "opencode.jsonc").exists())
+        self.assertTrue((self.target / "opencode.jsonc").exists())
+        state = lc.load_state(self.target)
+        self.assertEqual(
+            set(state["servers"]),
+            {"context7", "filesystem", "se-memory-server", "se-skill-server"},
+        )
+
+    def test_second_registration_failure_leaves_caller_untouched(self):
+        calls = []
+        code, out = self._run_from_caller(
+            self._writing_default_runner(calls, fail_on={"filesystem"})
+        )
+
+        self.assertEqual(code, 1, out)
+        self.assertFalse((self.caller / "opencode.jsonc").exists())
+        self.assertFalse((self.target / "opencode.jsonc").exists())
+        self.assertFalse(lc.state_path(self.target).exists())
 
 
 if __name__ == "__main__":

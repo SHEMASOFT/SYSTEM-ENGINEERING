@@ -43,6 +43,7 @@ from pathlib import Path
 
 from . import lifecycle_state as lc
 from . import mcpconfig
+from . import transaction
 from .paths import write_json_atomic
 from .reporting import build_envelope, render_json, wants_json
 
@@ -100,6 +101,17 @@ def _format_version(version: tuple[int, int, int]) -> str:
     return f"{version[0]}.{version[1]}.{version[2]}"
 
 
+def _prerelease_key(label: str) -> tuple[tuple[int, int | str], ...]:
+    """Return a SemVer 2.0 precedence key for dot-separated identifiers."""
+    identifiers: list[tuple[int, int | str]] = []
+    for identifier in label.split("."):
+        if identifier.isdigit():
+            identifiers.append((0, int(identifier)))
+        else:
+            identifiers.append((1, identifier))
+    return tuple(identifiers)
+
+
 def _normalize_tag(tag) -> str:
     text = str(tag).strip()
     if text.startswith("refs/tags/"):
@@ -147,7 +159,7 @@ def select_target_version(
             core = tuple(int(part) for part in pre.groups()[:3])
             label = pre.group(4)
             candidates.append(
-                ((core, 0, label), f"{_format_version(core)}-{label}")
+                ((core, 0, _prerelease_key(label)), f"{_format_version(core)}-{label}")
             )
 
     if not candidates:
@@ -1124,7 +1136,10 @@ def _git(runner, argv, *, cwd, timeout=30):
 
 
 def _git_rev_parse(runner, target, ref: str) -> str:
-    completed = _git(runner, ["git", "rev-parse", ref], cwd=target)
+    try:
+        completed = _git(runner, ["git", "rev-parse", ref], cwd=target)
+    except Exception as exc:  # noqa: BLE001 - normalized for the rollback guard
+        raise UpgradeError(f"git rev-parse {ref} failed: {exc}") from exc
     returncode = int(getattr(completed, "returncode", 1) or 0)
     if returncode != 0:
         stderr = (getattr(completed, "stderr", "") or "").strip()
@@ -1233,14 +1248,26 @@ def default_step_runner(argv, *, cwd=None):
 
 
 def _execute_step(step_runner, name: str, argv, *, cwd) -> dict:
-    completed = step_runner([str(part) for part in argv], cwd=cwd)
+    arguments = [str(part) for part in argv]
+    try:
+        completed = step_runner(arguments, cwd=cwd)
+    except Exception as exc:  # noqa: BLE001 - a raised step is a failed step
+        message = f"{name} step raised {type(exc).__name__}: {exc}"
+        return {
+            "name": name,
+            "argv": arguments,
+            "rc": 1,
+            "stdout": "",
+            "stderr": message,
+            "tail": [message],
+        }
     returncode = int(getattr(completed, "returncode", 1) or 0)
     stdout = getattr(completed, "stdout", "") or ""
     stderr = getattr(completed, "stderr", "") or ""
     separator = "\n" if stdout and stderr else ""
     return {
         "name": name,
-        "argv": [str(part) for part in argv],
+        "argv": arguments,
         "rc": returncode,
         "stdout": stdout,
         "stderr": stderr,
@@ -1301,6 +1328,48 @@ def _verify_restored_hashes(snapshot_dir) -> tuple[bool, list[str]]:
     return not errors, errors
 
 
+def _recover_sync_journals(target: Path, marker: dict) -> dict:
+    """Close sync journals opened during this upgrade before restoring A.
+
+    Journals already open when the marker was written are left alone. Legacy
+    markers have no baseline list, so every open sync journal is recovered
+    fail-closed rather than leaving a later ``recover_open`` able to overwrite
+    the verified upgrade snapshot.
+    """
+    outcome: dict = {"recovered": [], "errors": []}
+    try:
+        pending = transaction.list_open(target, operation="sync")
+    except Exception as exc:  # noqa: BLE001 - fail closed before any restore
+        outcome["errors"].append(f"cannot list open sync journals: {exc}")
+        return outcome
+
+    baseline = marker.get("sync_journals_before")
+    previous = (
+        {str(path) for path in baseline}
+        if isinstance(baseline, list)
+        else set()
+    )
+    for journal in pending:
+        journal_dir = str(journal.get("journal_dir") or "")
+        if journal_dir in previous:
+            continue
+        try:
+            rolled = transaction.rollback(journal)
+        except Exception as exc:  # noqa: BLE001 - marker must remain available
+            outcome["errors"].append(
+                f"cannot recover sync journal {journal_dir}: {exc}"
+            )
+            continue
+        if rolled.get("ok"):
+            outcome["recovered"].append(journal_dir)
+            continue
+        for error in rolled.get("errors") or ["unknown journal rollback error"]:
+            outcome["errors"].append(
+                f"cannot recover sync journal {journal_dir}: {error}"
+            )
+    return outcome
+
+
 # --------------------------------------------------------------------------- #
 # Rollback (the only place that may reset --hard)
 # --------------------------------------------------------------------------- #
@@ -1351,6 +1420,7 @@ def rollback_upgrade(target, marker, *, git_runner, step_runner=None) -> dict:
         "head_before": head_before,
         "head_after": None,
         "residual_untracked": [],
+        "sync_journal_recovery": None,
     }
 
     verification = (
@@ -1371,27 +1441,39 @@ def rollback_upgrade(target, marker, *, git_runner, step_runner=None) -> dict:
         result["residual_untracked"] = _untracked_files(git_runner, target)
         return result
 
+    journal_recovery = _recover_sync_journals(target, marker)
+    result["sync_journal_recovery"] = journal_recovery
+    if journal_recovery["errors"]:
+        result["errors"].extend(journal_recovery["errors"])
+        result["head_after"] = _safe_rev_parse(git_runner, target, "HEAD")
+        result["residual_untracked"] = _untracked_files(git_runner, target)
+        return result
+
     head_now = _safe_rev_parse(git_runner, target, "HEAD")
     if not head_before:
         result["errors"].append("upgrade marker has no git_head_before")
     if head_now is None:
         result["errors"].append("cannot read HEAD before rollback")
     elif head_before and head_now != head_before:
-        completed = _git(
-            git_runner,
-            ["git", "reset", "--hard", str(head_before)],
-            cwd=target,
-            timeout=120,
-        )
-        returncode = int(getattr(completed, "returncode", 1) or 0)
-        if returncode != 0:
-            stderr = (getattr(completed, "stderr", "") or "").strip()
-            result["errors"].append(
-                f"git reset --hard {head_before} failed: "
-                f"{stderr or f'exit code {returncode}'}"
+        try:
+            completed = _git(
+                git_runner,
+                ["git", "reset", "--hard", str(head_before)],
+                cwd=target,
+                timeout=120,
             )
+        except Exception as exc:  # noqa: BLE001 - retain the marker and report
+            result["errors"].append(f"git reset --hard {head_before} failed: {exc}")
         else:
-            result["git_reset"] = True
+            returncode = int(getattr(completed, "returncode", 1) or 0)
+            if returncode != 0:
+                stderr = (getattr(completed, "stderr", "") or "").strip()
+                result["errors"].append(
+                    f"git reset --hard {head_before} failed: "
+                    f"{stderr or f'exit code {returncode}'}"
+                )
+            else:
+                result["git_reset"] = True
 
     restore = restore_snapshot(snapshot, force=True)
     result["snapshot_restore"] = restore
@@ -1470,6 +1552,7 @@ def _new_details(target, *, mode, offline, include_projects) -> dict:
         "doctor": None,
         "steps": [],
         "rollback": None,
+        "sync_journal_recovery": None,
         "warnings": [],
         "writes": [],
         "blockers": [],
@@ -1498,6 +1581,9 @@ def _resolve_selection(
     details["tags"] = tag_result["tags"]
     if tag_result["error"]:
         details["tag_error"] = tag_result["error"]
+        details["blockers"].append(tag_result["error"])
+        details["selection"] = None
+        return None
 
     if not tag_result["tags"]:
         details["selection"] = {
@@ -1621,18 +1707,32 @@ def _run_recover(target, details, *, git_runner, step_runner=None, now=None) -> 
         details["status"] = "BLOCKED"
         return details
 
+    journal_recovery = _recover_sync_journals(target, marker)
+    details["sync_journal_recovery"] = journal_recovery
+    if journal_recovery["errors"]:
+        details["blockers"].extend(journal_recovery["errors"])
+        details["status"] = "BLOCKED"
+        return details
+
     head_now = _safe_rev_parse(git_runner, target, "HEAD")
     if head_now is None:
         details["blockers"].append("cannot read HEAD before recovery")
         details["status"] = "BLOCKED"
         return details
     if head_before and head_now != head_before:
-        completed = _git(
-            git_runner,
-            ["git", "reset", "--hard", str(head_before)],
-            cwd=target,
-            timeout=120,
-        )
+        try:
+            completed = _git(
+                git_runner,
+                ["git", "reset", "--hard", str(head_before)],
+                cwd=target,
+                timeout=120,
+            )
+        except Exception as exc:  # noqa: BLE001 - structured recovery failure
+            details["blockers"].append(
+                f"git reset --hard {head_before} failed: {exc}"
+            )
+            details["status"] = "BLOCKED"
+            return details
         returncode = int(getattr(completed, "returncode", 1) or 0)
         if returncode != 0:
             stderr = (getattr(completed, "stderr", "") or "").strip()
@@ -1674,9 +1774,9 @@ def _run_recover(target, details, *, git_runner, step_runner=None, now=None) -> 
         return details
 
     if not delete_marker(target):
-        details["warnings"].append(
-            f"could not delete the upgrade marker: {path}"
-        )
+        details["blockers"].append(f"could not delete the upgrade marker: {path}")
+        details["status"] = "BLOCKED"
+        return details
 
     record = {
         "schema_version": "1",
@@ -1697,6 +1797,43 @@ def _run_recover(target, details, *, git_runner, step_runner=None, now=None) -> 
         details["warnings"].append(f"could not append upgrade history: {exc}")
 
     details["status"] = "PASS"
+    return details
+
+
+def _fail_upgrade(
+    target: Path,
+    details: dict,
+    marker: dict,
+    message: str,
+    *,
+    git_runner,
+    step_runner,
+) -> dict:
+    """Report a post-marker failure and contain rollback exceptions."""
+    details["blockers"].append(message)
+    try:
+        rolled = rollback_upgrade(
+            target, marker, git_runner=git_runner, step_runner=step_runner
+        )
+    except Exception as exc:  # noqa: BLE001 - last post-marker safety net
+        rolled = {
+            "ok": False,
+            "git_reset": False,
+            "head_after": _safe_rev_parse(git_runner, target, "HEAD"),
+            "errors": [f"rollback raised {type(exc).__name__}: {exc}"],
+        }
+        try:
+            if not marker_path(target).exists():
+                write_marker(target, marker)
+        except Exception as marker_exc:  # noqa: BLE001 - preserve both diagnostics
+            rolled["errors"].append(
+                f"could not preserve the upgrade marker: {marker_exc}"
+            )
+    details["rollback"] = rolled
+    details["git_head_after"] = rolled.get("head_after")
+    for error in rolled.get("errors") or []:
+        details["blockers"].append(f"rollback: {error}")
+    details["status"] = "FAIL"
     return details
 
 
@@ -1779,14 +1916,27 @@ def _run_execute(
         return details
     details["git_head_before"] = head_before
 
-    snapshot = create_snapshot(
-        target,
-        from_version=current_version,
-        to_version=to_version,
-        git_head=head_before,
-        include_projects=include_projects,
-        now=now,
-    )
+    try:
+        snapshot = create_snapshot(
+            target,
+            from_version=current_version,
+            to_version=to_version,
+            git_head=head_before,
+            include_projects=include_projects,
+            now=now,
+        )
+        verification = verify_snapshot(snapshot["snapshot_dir"])
+    except Exception as exc:  # noqa: BLE001 - fail before the marker
+        details["blockers"].append(f"snapshot creation or verification failed: {exc}")
+        details["status"] = "FAIL"
+        return details
+    if not verification["ok"]:
+        details["blockers"].extend(
+            f"snapshot verification failed: {error}"
+            for error in verification["errors"]
+        )
+        details["status"] = "FAIL"
+        return details
     details["snapshot"] = snapshot
     details["writes"].append(snapshot["snapshot_dir"])
 
@@ -1800,6 +1950,10 @@ def _run_execute(
         "snapshot": snapshot["snapshot_dir"],
         "started_at": started_at,
         "phase": "fetch",
+        "sync_journals_before": [
+            str(journal["journal_dir"])
+            for journal in transaction.list_open(target, operation="sync")
+        ],
     }
     try:
         write_marker(target, marker)
@@ -1824,16 +1978,14 @@ def _run_execute(
             ) from exc
 
     def fail(message: str) -> dict:
-        details["blockers"].append(message)
-        rolled = rollback_upgrade(
-            target, marker, git_runner=git_runner, step_runner=step_runner
+        return _fail_upgrade(
+            target,
+            details,
+            marker,
+            message,
+            git_runner=git_runner,
+            step_runner=step_runner,
         )
-        details["rollback"] = rolled
-        details["git_head_after"] = rolled.get("head_after")
-        for error in rolled.get("errors") or []:
-            details["blockers"].append(f"rollback: {error}")
-        details["status"] = "FAIL"
-        return details
 
     def run_step(name: str, argv) -> dict:
         step = _execute_step(runner_step, name, argv, cwd=target)
@@ -1842,14 +1994,21 @@ def _run_execute(
         return step
 
     def run_git_step(name: str, argv, *, timeout: int = 120) -> dict:
-        completed = _git(git_runner, argv, cwd=target, timeout=timeout)
-        returncode = int(getattr(completed, "returncode", 1) or 0)
-        stdout = getattr(completed, "stdout", "") or ""
-        stderr = getattr(completed, "stderr", "") or ""
+        arguments = [str(part) for part in argv]
+        try:
+            completed = _git(git_runner, arguments, cwd=target, timeout=timeout)
+        except Exception as exc:  # noqa: BLE001 - a raised git step is failed
+            returncode = 1
+            stdout = ""
+            stderr = f"git {name} raised {type(exc).__name__}: {exc}"
+        else:
+            returncode = int(getattr(completed, "returncode", 1) or 0)
+            stdout = getattr(completed, "stdout", "") or ""
+            stderr = getattr(completed, "stderr", "") or ""
         separator = "\n" if stdout and stderr else ""
         step = {
             "name": name,
-            "argv": [str(part) for part in argv],
+            "argv": arguments,
             "rc": returncode,
             "stdout": stdout,
             "stderr": stderr,
@@ -1991,9 +2150,14 @@ def _run_execute(
     fail_count = (
         doctor_summary.get("FAIL") if isinstance(doctor_summary, dict) else None
     )
-    if isinstance(fail_count, int) and fail_count != 0:
+    if type(fail_count) is int and fail_count != 0:
         return fail(
             f"doctor reported {fail_count} FAIL check(s): {_last_line(step)}"
+        )
+    if type(fail_count) is not int:
+        return fail(
+            "doctor gate requires an integer summary FAIL == 0 "
+            f"(got {fail_count!r}): {_last_line(step)}"
         )
     if doctor_status == "WARN":
         details["warnings"].append(
@@ -2004,7 +2168,7 @@ def _run_execute(
     # 8. success -----------------------------------------------------------
     details["git_head_after"] = _safe_rev_parse(git_runner, target, "HEAD")
     if not delete_marker(target):
-        details["warnings"].append(f"could not delete the upgrade marker: {path}")
+        return fail(f"could not delete the upgrade marker: {path}")
 
     record = {
         "schema_version": "1",
@@ -2071,6 +2235,13 @@ def run_upgrade(
         include_projects=include_projects,
     )
 
+    if recover and (check or dry_run):
+        details["blockers"].append(
+            "usage error: --recover cannot be combined with --check or --dry-run"
+        )
+        details["status"] = "USAGE"
+        return details
+
     if recover:
         return _run_recover(
             target, details, git_runner=git_runner, step_runner=step_runner, now=now
@@ -2086,20 +2257,33 @@ def run_upgrade(
             allow_prerelease=allow_prerelease,
             no_sync=no_sync,
         )
-    return _run_execute(
-        target,
-        details,
-        git_runner=git_runner,
-        step_runner=step_runner,
-        which=which,
-        migrations_dir=migrations_dir,
-        now=now,
-        offline=offline,
-        include_projects=include_projects,
-        allow_downgrade=allow_downgrade,
-        allow_prerelease=allow_prerelease,
-        no_sync=no_sync,
-    )
+    try:
+        return _run_execute(
+            target,
+            details,
+            git_runner=git_runner,
+            step_runner=step_runner,
+            which=which,
+            migrations_dir=migrations_dir,
+            now=now,
+            offline=offline,
+            include_projects=include_projects,
+            allow_downgrade=allow_downgrade,
+            allow_prerelease=allow_prerelease,
+            no_sync=no_sync,
+        )
+    except Exception as exc:  # noqa: BLE001 - exterior post-marker guard
+        marker = read_marker(target)
+        if marker is None:
+            raise
+        return _fail_upgrade(
+            target,
+            details,
+            marker,
+            f"unexpected post-marker failure: {type(exc).__name__}: {exc}",
+            git_runner=git_runner,
+            step_runner=step_runner,
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -2205,6 +2389,8 @@ def _finish(args, status: str, details: dict) -> int:
         )
     else:
         print(render_upgrade(status, details))
+    if status == "USAGE":
+        return 2
     return 0 if status in _OK_STATUSES else 1
 
 
