@@ -18,7 +18,7 @@
     ]
   },
   "constraints": {
-    "write": "allowed"
+    "write": "forbidden"
   },
   "restrictions": [
     "NO edita código, contratos, registry, adapter ni documentación; solo informa y propone",
