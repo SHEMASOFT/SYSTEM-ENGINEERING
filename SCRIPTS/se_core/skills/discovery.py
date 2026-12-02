@@ -110,7 +110,12 @@ class SkillDiscovery:
         known, available = self._capability_state()
         canonical_requested = target_capabilities & known
         free_form_requested = target_capabilities - known
-        no_skill_needed = bool(canonical_requested) and canonical_requested <= available
+        # Free-form terms are not registry IDs, so availability cannot cover them.
+        no_skill_needed = (
+            bool(canonical_requested)
+            and canonical_requested <= available
+            and not free_form_requested
+        )
 
         # Apply policy once, before matching so candidates carry the real decision.
         policy = policy or {}

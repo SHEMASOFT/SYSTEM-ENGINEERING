@@ -180,6 +180,51 @@ class SkillDiscoveryTests(unittest.TestCase):
         self.assertIn("already available in the system", candidate["reason"])
         self.assertIn("Complementary candidate only", candidate["reason"])
 
+    def test_free_form_match_prevents_no_skill_needed_for_mixed_request(self):
+        self.add_skill(
+            "SK-1001",
+            "mixed-match",
+            required=["filesystem.read"],
+            description="Includes verification as legacy vocabulary.",
+        )
+
+        result = self.discover(["filesystem.read", "verification"])
+        summary = result["summary"]
+        candidate = self.candidate(result, "SK-1001")
+
+        self.assertFalse(summary["no_skill_needed"])
+        self.assertEqual(summary["capabilities_existing"], ["filesystem.read"])
+        self.assertNotIn("Complementary candidate only", candidate["reason"])
+        self.assertIn(
+            "Canonical capability ID match (already available in the system; "
+            "complementary): filesystem.read",
+            candidate["reason"],
+        )
+        self.assertIn(
+            "Keyword fallback match for non-canonical capability vocabulary: verification",
+            candidate["reason"],
+        )
+
+    def test_uncovered_free_form_prevents_no_skill_needed_for_mixed_request(self):
+        self.add_skill("SK-1001", "reader", required=["filesystem.read"])
+
+        result = self.discover(["filesystem.read", "verification"])
+        summary = result["summary"]
+        candidate = self.candidate(result, "SK-1001")
+
+        self.assertFalse(summary["no_skill_needed"])
+        self.assertEqual(summary["capabilities_existing"], ["filesystem.read"])
+        self.assertEqual(candidate["matched_capabilities"], ["filesystem.read"])
+        self.assertNotIn("Keyword fallback", candidate["reason"])
+
+    def test_available_canonical_only_request_still_needs_no_skill(self):
+        self.add_skill("SK-1001", "reader", required=["filesystem.read"])
+
+        result = self.discover(["filesystem.read"])
+
+        self.assertTrue(result["summary"]["no_skill_needed"])
+        self.assertEqual(result["summary"]["capabilities_existing"], ["filesystem.read"])
+
     def test_unavailable_capability_without_candidate_is_uncovered(self):
         result = self.discover(["visual.review"])
 
