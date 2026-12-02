@@ -205,7 +205,7 @@ python SCRIPTS/se.py adapter hermes        # settings.json + AGENTS.md + .hermes
 python SCRIPTS/se.py adapter all           # claude-code, codex, deepseek and pi at one output root
 ```
 
-`se adapter opencode` writes **12 agents, 27 commands and 7 skills**, all generated
+`se adapter opencode` writes **12 agents, 27 commands and 8 skills**, all generated
 — never edit them by hand, regenerate instead. Every adapter is deterministic,
 idempotent and portable (no absolute host paths).
 
