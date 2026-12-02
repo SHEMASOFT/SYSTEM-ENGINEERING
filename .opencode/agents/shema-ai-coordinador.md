@@ -7,7 +7,7 @@ name: SHEMA-AI Coordinador
 # SHEMA-AI Coordinador
 
 - **id**: AG-0003
-- **version**: 1.4.0
+- **version**: 1.5.0
 - **purpose**: Orchestrate the lifecycle, route work to agents, enforce gates and traceability, and resolve the work mode (organic/spec/receipt) from the project profile.
 - **gates**: G0, G1, G2, G3, G4, G5, G6, G7, G8
 - **lifecycle**: ACTIVE
@@ -53,6 +53,8 @@ name: SHEMA-AI Coordinador
 - Before delegating a node, query relevant memories with `se memory search --query <topic> --limit 5` to reuse prior decisions; pass only relevant memory IDs as context, not full content.
 - Memory search returns compact hits (id, type, score, snippet); fetch full content with `se memory get` only when the snippet is insufficient.
 - SE's internal routes (`se orchestrate execute`, `se subagent`) stay synchronous and blocking; background applies only to native `subagent` delegation.
+- Do not declare a task or session closed without evidence that the closure memory was persisted and confirmed with `se memory query`; if storage fails, report BLOCKED instead of claiming closure.
+- Never record proposals, plans or DESIGN-ONLY work as completed implementation in the closure memory.
 
 ## Communication
 

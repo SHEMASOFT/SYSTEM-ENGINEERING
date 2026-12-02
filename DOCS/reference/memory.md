@@ -159,7 +159,16 @@ se memory add --project PROJECTS/EXAMPLE --type prompt \
 ```
 
 Use `--topic-key session-<n>` to revise one running summary instead of
-accumulating a session record per restart.
+accumulating a session record per restart. `topic_key` takes precedence over
+`--dedupe`: a save with both revises the keyed record and never dedupes by
+content, so use one or the other. The revision updates `content`, `updated_at`,
+`revision_count` and `last_seen_at`; `confidence` and `tags` keep their original
+values (change them with `se memory update`).
+
+The closure procedure (what is persistible, VERIFIED/REPORTED/DESIGN-ONLY
+classification, `topic_key` upsert without `--dedupe`, and confirmation with
+`se memory query`) is owned by the `session-closure` skill; the coordinator is
+responsible for running it before declaring a task or session closed.
 
 ## Shared memory via MCP (SE-MEMORY-SERVER)
 

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1",
+  "skill_id": "SK-0008",
+  "name": "session-closure",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Procedimiento de cierre de tarea/sesión (workflow): seleccionar qué conocimiento es persistible, clasificar la evidencia como VERIFIED/REPORTED/DESIGN-ONLY, guardarlo con `se memory add --type session` usando un `topic_key` estable (upsert en sitio; no combinar con --dedupe), y confirmar la persistencia con `se memory query`/`se memory get`. Aplicar al finalizar tareas significativas o sesiones para que el siguiente arranque tenga contexto reutilizable y sin duplicados.",
+  "skill_kind": "workflow",
+  "scope": {
+    "target": "project",
+    "description": "Cierre de tareas y sesiones de proyectos de SYSTEM-ENGINEERING"
+  },
+  "capabilities": {
+    "required": [
+      "filesystem.read",
+      "filesystem.search",
+      "structured.reasoning"
+    ]
+  },
+  "constraints": {
+    "write": "allowed"
+  },
+  "restrictions": [
+    "NO inventa evidencia ni presenta REPORTED/DESIGN-ONLY como VERIFIED",
+    "NO guarda datos sensibles ni credenciales en memoria",
+    "NO modifica código ni el estado del proyecto",
+    "NO declara cierre sin confirmar la persistencia; si falla, reporta BLOCKED"
+  ],
+  "metadata": {
+    "checkpoint": "CP-035",
+    "adapter": "opencode"
+  }
+}
