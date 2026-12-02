@@ -69,7 +69,13 @@ se memory supersede --memory-id MEM-XXXX --new-id MEM-XXXX --project P
 `add` always creates a record unless a key or dedupe says otherwise: `--topic-key`
 revises the existing record for that key, and `--dedupe` counts an identical
 record instead of copying it. Both are opt-in, because identical text can still
-be two genuinely distinct memories.
+be two genuinely distinct memories. When both are given, `--topic-key` wins and
+no content dedupe happens, so pick one.
+
+`get` requires a project scope: ids are project-scoped, so without `--project`
+it reports `FAIL: memory MEM-XXXX not found` even for a record that exists in the
+global store. Use `query`/`search` to confirm a global-store record, or pass the
+store directory as `--project`.
 
 ### Search
 

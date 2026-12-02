@@ -95,17 +95,24 @@ terminado.
    persistir además un `--type checkpoint` con el identificador (`CP-0xx`), estado
    y siguiente paso, para permitir la reanudación.
 8. **CONFIRMAR LA PERSISTENCIA**: verificar lo guardado con
-   `se memory query --project <P> --limit <N>` y abrir el registro concreto con
-   `se memory get --memory-id <MEM-XXXX>`. Sin esta confirmación no hay cierre.
+   `se memory query --project <P> --limit <N>` y, si hay proyecto, abrir el
+   registro concreto con `se memory get --memory-id <MEM-XXXX> --project <P>`.
+   `get` exige scope de proyecto: sin `--project` devuelve
+   `FAIL: memory <ID> not found` por diseño, incluso si el registro existe en el
+   store global. Para un registro del store global, confirmar con
+   `se memory query --limit <N>` o `se memory search --query <tema>`; si se
+   quiere abrir con `get`, pasar `--project <ruta-del-store-global>`.
+   Sin esta confirmación no hay cierre.
 9. **SI EL ALMACENAMIENTO FALLA**: reportar **BLOCKED** con la causa y la ruta de
    resolución. No fingir cierre ni afirmar persistencia que no ocurrió.
 
 ## evidence
 
-Evidencia de cierre = salida de `se memory query`/`se memory get` mostrando el
-registro persistido, más el `topic_key` y el estado (`VERIFIED`/`REPORTED`/
-`DESIGN-ONLY`) de cada verificación. Una afirmación de "memoria guardada" sin la
-consulta de confirmación no es evidencia.
+Evidencia de cierre = salida de `se memory query`/`se memory search` (o de
+`se memory get` cuando hay scope de proyecto) mostrando el registro persistido,
+más el `topic_key` y el estado (`VERIFIED`/`REPORTED`/`DESIGN-ONLY`) de cada
+verificación. Una afirmación de "memoria guardada" sin la consulta de
+confirmación no es evidencia.
 
 ## validation
 
@@ -119,7 +126,9 @@ consulta de confirmación no es evidencia.
 
 ## failure_modes
 
-- Declarar cierre sin confirmar con `se memory query`/`se memory get`.
+- Declarar cierre sin confirmar con `se memory query`/`se memory search`.
+- Usar `se memory get` sin `--project` sobre un registro del store global y
+  concluir que el registro no existe.
 - Guardar credenciales o datos sensibles en memoria.
 - Duplicar registros por no usar `topic_key`; o combinar `--topic-key` con
   `--dedupe` esperando dedupe, cuando `topic_key` tiene precedencia.
