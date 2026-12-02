@@ -895,6 +895,80 @@ class GlobalScopeRunTests(unittest.TestCase):
             self.assertFalse(lc.state_path(project).exists())
 
 
+class GlobalServerOmissionTests(unittest.TestCase):
+    """``filesystem`` is project-scoped: it is omitted from implicit --global installs."""
+
+    PRESENT = ("python", "python3", "node", "npx", "opencode")
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        self.project = self.root / "project"
+        self.project.mkdir()
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _args(self, *, global_scope, with_=None, json_output=True):
+        return types.SimpleNamespace(**{
+            "project": str(self.project), "global": global_scope,
+            "no_register": False, "generate_adapter": False,
+            "dry_run": True, "json": json_output, "with_": with_,
+            "verify_servers": False,
+        })
+
+    def _run(self, args):
+        buffer = io.StringIO()
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.root / "xdg")}):
+            with contextlib.redirect_stdout(buffer):
+                code = install.run(
+                    args,
+                    platform_name="windows",
+                    runner=FakeRunner(FakeResult(0, stdout="--global")),
+                    which=lambda name: name in self.PRESENT,
+                )
+        return code, buffer.getvalue()
+
+    def test_global_dry_run_omits_filesystem_by_default(self):
+        code, out = self._run(self._args(global_scope=True))
+        self.assertEqual(code, 0, out)
+        details = json.loads(out)["details"]
+        self.assertEqual(details["scope"], "global")
+        self.assertNotIn("filesystem", details["servers"])
+        self.assertEqual(
+            details["servers"], ["context7", "memory-server", "skill-server"]
+        )
+        registered = {r["server"] for r in details["registrations"]}
+        self.assertNotIn("filesystem", registered)
+        self.assertEqual(details["omitted_servers"], ["filesystem"])
+
+    def test_global_explicit_with_filesystem_is_honored(self):
+        code, out = self._run(self._args(global_scope=True, with_="filesystem"))
+        self.assertEqual(code, 0, out)
+        details = json.loads(out)["details"]
+        self.assertIn("filesystem", details["servers"])
+        self.assertIn("filesystem", {r["server"] for r in details["registrations"]})
+        self.assertEqual(details["omitted_servers"], [])
+
+    def test_project_dry_run_keeps_filesystem(self):
+        code, out = self._run(self._args(global_scope=False))
+        self.assertEqual(code, 0, out)
+        details = json.loads(out)["details"]
+        self.assertEqual(details["scope"], "project")
+        self.assertIn("filesystem", details["servers"])
+        self.assertEqual(details["omitted_servers"], [])
+
+    def test_text_render_shows_omitted_line(self):
+        code, out = self._run(self._args(global_scope=True, json_output=False))
+        self.assertEqual(code, 0, out)
+        self.assertIn(
+            "Omitted in --global: filesystem "
+            "(per-project server; pass --with filesystem to include it)",
+            out,
+        )
+        self.assertIn("Servers to register (3): context7, memory-server, skill-server", out)
+
+
 if __name__ == "__main__":
     unittest.main()
 
