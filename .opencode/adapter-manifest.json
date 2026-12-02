@@ -102,7 +102,7 @@
       "agents/planner.md": "71ea88da100ec1c5e9f8247f342fb3f82b768f0d33e405d05b01281971cc1cb6",
       "agents/reviewer.md": "d256676483b6265f0b61f9c9393f41289ef583c7a92d9690b1665ad617ec1c5a",
       "agents/security.md": "0c6e96a696947171220714aacd168dd9d116538758a45ee7117116d6247d6e28",
-      "agents/shema-ai-coordinador.md": "b60327ee6fe412fa1a2ae496ae07709d3be6f45670a1fc79db8fc58873b9ac3d",
+      "agents/shema-ai-coordinador.md": "3e56f058364f847e4428c96507cd48a0a8958798c16a9379aa1e5d7766ee6d64",
       "agents/tester.md": "ed0d8c4930141ce6fb18c5dc65c9e1b41ef77817459b47ac00bc99fcbfa2e988",
       "agents/visual.md": "5ad578f95b13bb7f1a5bbeb73534143c74740d5c938e0b26a2504a19fdb43fdf",
       "commands/archive.md": "0eef75d0251284b826e65090ea7c98e7b76a920eade8613748e607eea6b9aca6",
@@ -149,6 +149,7 @@
       "skills/dbg-systematic/SKILL.md": "742e8ce2bf48e276efa7361f2491ed0e864763ae74b059f4afdebd771c4cdef5",
       "skills/impl-tdd/SKILL.md": "a4d39e50c9f05a7dab081df0ccff9737b6b86d6d5aad424700b4cf2f3d25d8c8",
       "skills/rev-adversarial/SKILL.md": "89472405ec3d46da3dacce177455fc7f5155688b1229ec77fece8a3b80907b8e",
+      "skills/session-closure/SKILL.md": "e6ec421d4a2f9fde829d48267f3478ff843166b1c1428162fe861021813effe7",
       "skills/verification-review/SKILL.md": "1cdcfd6fadf9b910a19b550f081437abbf813842937a59171644e25e0fdcdc5e",
       "skills/visual-frontend-engineering/SKILL.md": "7307cc0fc5fc1db055f47e1b8407f3f0a53e0351a24e82959730eefb9c918094",
       "skills/work-mode-selection/SKILL.md": "de534d5a119ceb5ad972756c501dac347963765dba391e3a499fd05f72116a9e"
@@ -157,7 +158,7 @@
       "agents": 12,
       "commands": 27,
       "policies": 9,
-      "skills": 7
+      "skills": 8
     },
     "generator": "se_core.opencode"
   },
@@ -422,6 +423,12 @@
         "type": "skill"
       },
       {
+        "description": "Skill session-closure",
+        "format": "markdown",
+        "path": ".opencode/skills/session-closure/SKILL.md",
+        "type": "skill"
+      },
+      {
         "description": "Skill verification-review",
         "format": "markdown",
         "path": ".opencode/skills/verification-review/SKILL.md",
@@ -588,6 +595,7 @@
       "skills/dbg-systematic/SKILL.md",
       "skills/impl-tdd/SKILL.md",
       "skills/rev-adversarial/SKILL.md",
+      "skills/session-closure/SKILL.md",
       "skills/verification-review/SKILL.md",
       "skills/visual-frontend-engineering/SKILL.md",
       "skills/work-mode-selection/SKILL.md"

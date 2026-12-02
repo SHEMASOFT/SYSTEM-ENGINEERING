@@ -69,7 +69,13 @@ se memory supersede --memory-id MEM-XXXX --new-id MEM-XXXX --project P
 `add` always creates a record unless a key or dedupe says otherwise: `--topic-key`
 revises the existing record for that key, and `--dedupe` counts an identical
 record instead of copying it. Both are opt-in, because identical text can still
-be two genuinely distinct memories.
+be two genuinely distinct memories. When both are given, `--topic-key` wins and
+no content dedupe happens, so pick one.
+
+`get` requires a project scope: ids are project-scoped, so without `--project`
+it reports `FAIL: memory MEM-XXXX not found` even for a record that exists in the
+global store. Use `query`/`search` to confirm a global-store record, or pass the
+store directory as `--project`.
 
 ### Search
 
@@ -159,7 +165,16 @@ se memory add --project PROJECTS/EXAMPLE --type prompt \
 ```
 
 Use `--topic-key session-<n>` to revise one running summary instead of
-accumulating a session record per restart.
+accumulating a session record per restart. `topic_key` takes precedence over
+`--dedupe`: a save with both revises the keyed record and never dedupes by
+content, so use one or the other. The revision updates `content`, `updated_at`,
+`revision_count` and `last_seen_at`; `confidence` and `tags` keep their original
+values (change them with `se memory update`).
+
+The closure procedure (what is persistible, VERIFIED/REPORTED/DESIGN-ONLY
+classification, `topic_key` upsert without `--dedupe`, and confirmation with
+`se memory query`) is owned by the `session-closure` skill; the coordinator is
+responsible for running it before declaring a task or session closed.
 
 ## Shared memory via MCP (SE-MEMORY-SERVER)
 

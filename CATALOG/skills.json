@@ -240,6 +240,42 @@
         "NO hard-codes a personal preference as project policy; the mode must follow the declared profile"
       ],
       "skill_kind": "workflow"
+    },
+    {
+      "id": "SK-0008",
+      "name": "session-closure",
+      "purpose": "Procedimiento de cierre (workflow): seleccionar qué conocimiento es persistible, clasificar la evidencia como VERIFIED/REPORTED/DESIGN-ONLY, guardarlo con `se memory add --type session` usando un `topic_key` estable (upsert en sitio; no combinar con --dedupe), y confirmar la persistencia con `se memory query`/`se memory get` antes de declarar el cierre.",
+      "category": "general",
+      "source": "se-native",
+      "source_url": null,
+      "maintainer": "SHEMA",
+      "version": "0.1.0",
+      "license": "MIT",
+      "provenance": "se-native",
+      "supported_runtimes": [
+        "opencode",
+        "codex",
+        "claude-code"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "filesystem.read",
+        "filesystem.search",
+        "structured.reasoning"
+      ],
+      "risk_level": "low",
+      "validation_status": "validated",
+      "installation_state": "installed",
+      "path": "SKILLS/session-closure",
+      "skill_md_path": "SKILLS/session-closure/SKILL.md",
+      "skill_json_path": "SKILLS/session-closure/SKILL.json",
+      "restrictions": [
+        "NO inventa evidencia ni presenta REPORTED/DESIGN-ONLY como VERIFIED",
+        "NO guarda datos sensibles ni credenciales en memoria",
+        "NO modifica código ni el estado del proyecto",
+        "NO declara cierre sin confirmar la persistencia; si falla, reporta BLOCKED"
+      ],
+      "skill_kind": "workflow"
     }
   ]
 }

@@ -25,6 +25,7 @@ CANONICAL_SKILLS = [
     "dbg-systematic",
     "impl-tdd",
     "rev-adversarial",
+    "session-closure",
     "verification-review",
     "visual-frontend-engineering",
     "work-mode-selection",
