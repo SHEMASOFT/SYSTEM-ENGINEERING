@@ -23,6 +23,7 @@ from se_core.schemas import validate  # noqa: E402
 CANONICAL_SKILLS = [
     "checkpoint-release",
     "dbg-systematic",
+    "documentation-maintenance",
     "impl-tdd",
     "rev-adversarial",
     "session-closure",

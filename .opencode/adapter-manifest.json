@@ -147,6 +147,7 @@
       "policies/verification.md": "4b80069a4341acbeba2867c32ed31b36bf78fef6976c038d37eca75cba4a9856",
       "skills/checkpoint-release/SKILL.md": "d9bc2407ad519a8f84b05a30a4fe5f77660a8856babd2aabe516ccca053ae2fa",
       "skills/dbg-systematic/SKILL.md": "742e8ce2bf48e276efa7361f2491ed0e864763ae74b059f4afdebd771c4cdef5",
+      "skills/documentation-maintenance/SKILL.md": "ccf5ef4eb01bb8bb05b65924dab6c77242158a7968cbaaed1643b226ef458b05",
       "skills/impl-tdd/SKILL.md": "a4d39e50c9f05a7dab081df0ccff9737b6b86d6d5aad424700b4cf2f3d25d8c8",
       "skills/rev-adversarial/SKILL.md": "89472405ec3d46da3dacce177455fc7f5155688b1229ec77fece8a3b80907b8e",
       "skills/session-closure/SKILL.md": "e6ec421d4a2f9fde829d48267f3478ff843166b1c1428162fe861021813effe7",
@@ -158,7 +159,7 @@
       "agents": 12,
       "commands": 27,
       "policies": 9,
-      "skills": 8
+      "skills": 9
     },
     "generator": "se_core.opencode"
   },
@@ -411,6 +412,12 @@
         "type": "skill"
       },
       {
+        "description": "Skill documentation-maintenance",
+        "format": "markdown",
+        "path": ".opencode/skills/documentation-maintenance/SKILL.md",
+        "type": "skill"
+      },
+      {
         "description": "Skill impl-tdd",
         "format": "markdown",
         "path": ".opencode/skills/impl-tdd/SKILL.md",
@@ -593,6 +600,7 @@
       "policies/verification.md",
       "skills/checkpoint-release/SKILL.md",
       "skills/dbg-systematic/SKILL.md",
+      "skills/documentation-maintenance/SKILL.md",
       "skills/impl-tdd/SKILL.md",
       "skills/rev-adversarial/SKILL.md",
       "skills/session-closure/SKILL.md",

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1",
+  "skill_id": "SK-0009",
+  "name": "documentation-maintenance",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Mantenimiento documental D1/D4/D7 (workflow): contrastar conteos y hechos con el adapter, comprobar ejemplos contra el CLI o contratos reales y preservar documentación histórica; emite un DOCS_REPORT conciso con evidencia, propuestas y deuda, sin editar, confirmar ni publicar.",
+  "skill_kind": "workflow",
+  "scope": {
+    "target": "project",
+    "description": "Revisión acotada de documentación viva e histórica en proyectos de SYSTEM-ENGINEERING"
+  },
+  "capabilities": {
+    "required": [
+      "filesystem.read",
+      "filesystem.search",
+      "structured.reasoning"
+    ]
+  },
+  "constraints": {
+    "write": "allowed"
+  },
+  "restrictions": [
+    "NO edita código, contratos, registry, adapter ni documentación; solo informa y propone",
+    "NO reescribe ADRs, logs, roadmaps cerrados, checkpoints ni informes históricos",
+    "NO inventa comandos, resultados ni evidencia",
+    "NO confirma, publica, commitea, mergea ni ejecuta coverage rebase"
+  ],
+  "metadata": {
+    "checkpoint": "CP-036",
+    "adapter": "opencode"
+  }
+}
