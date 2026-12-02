@@ -1251,6 +1251,7 @@ def build_plan(
     registrations: list[dict] | None = None,
     server_probes: list[dict] | None = None,
     adapter: dict | None = None,
+    omitted_servers: list[str] | None = None,
 ) -> dict:
     """Build the deterministic install plan (a plain JSON-serializable dict).
 
@@ -1281,6 +1282,7 @@ def build_plan(
         "generate_adapter": plan_adapter["generate"],
         "adapter": plan_adapter,
         "servers": servers,
+        "omitted_servers": list(omitted_servers or []),
         "preflight": preflight,
         "server_probes": server_probes,
         "registrations": list(registrations or []),
@@ -1319,6 +1321,13 @@ def render_plan(plan: dict) -> str:
         f"Servers to register ({len(servers)}): "
         + (", ".join(servers) if servers else "none")
     )
+    omitted = plan.get("omitted_servers") or []
+    if omitted:
+        details = ", ".join(
+            f"{key} (per-project server; pass --with {key} to include it)"
+            for key in omitted
+        )
+        lines.append(f"Omitted in --{plan['scope']}: {details}")
     if plan.get("preflight"):
         lines.append("Preflight:")
         for item in plan["preflight"]:
@@ -1474,18 +1483,28 @@ def run(args, *, platform_name: str | None = None, runner=None, which=None, prob
             print(f"\n[BOOTSTRAP] Seleccionados: {total} | [OK] {success} | [FAIL] {failed} | [SKIP] {skipped} (no seleccionados)")
 
     templates = load_mcp_templates(se_root)
+    scope = "global" if getattr(args, "global", False) else "project"
+    with_list = getattr(args, "with_", None)
     try:
-        selected_keys = select_servers(templates, with_list=getattr(args, "with_", None))
+        selected_keys = select_servers(templates, with_list=with_list)
     except ValueError as exc:
         print(f"FAIL: {exc}")
         return 2
+    # ``filesystem`` is a project-scoped server: its arguments pin the MCP to the
+    # directory where the install ran. Registering it in --global would tie every
+    # project of the user to that directory and leave an orphan entry if the clone
+    # moves or is deleted. It is omitted only from the implicit selection; an
+    # explicit ``--with filesystem`` is honored.
+    omitted_keys: list[str] = []
+    if scope == "global" and with_list is None and "filesystem" in selected_keys:
+        selected_keys = [key for key in selected_keys if key != "filesystem"]
+        omitted_keys = ["filesystem"]
     selected_templates = [t for t in templates if t["key"] in selected_keys]
     interpreter = resolve_python_interpreter(which, env_target=env_target)
     preflight = preflight_dependencies(
         os_name, which=which, interpreter=interpreter,
         selected_servers=selected_keys, probe=probe,
     )
-    scope = "global" if getattr(args, "global", False) else "project"
     register = not getattr(args, "no_register", False)
     generate_adapter = bool(getattr(args, "generate_adapter", False))
     dry_run = bool(getattr(args, "dry_run", False))
@@ -1529,6 +1548,7 @@ def run(args, *, platform_name: str | None = None, runner=None, which=None, prob
         registrations=registrations,
         server_probes=server_probes,
         adapter=adapter,
+        omitted_servers=omitted_keys,
     )
     plan["env_target"] = env_target
 

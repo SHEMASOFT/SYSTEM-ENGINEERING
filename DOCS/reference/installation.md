@@ -315,7 +315,7 @@ Known limitations: no catalog lock for concurrent installs; no dependency resolu
 | Flag | Effect |
 |---|---|
 | `--project <dir>` | Target project directory (default: current directory) |
-| `--global` | Register into the user config instead of the project config |
+| `--global` | Register into the user config instead of the project config; implies omitting `filesystem` (see below) |
 | `--all` | Register every server (default; mutually exclusive with `--with`) |
 | `--with a,b,c` | Register only the listed servers |
 | `--no-register` | Preflight and plan only; perform no registration |
@@ -336,6 +336,14 @@ python3 SCRIPTS/se.py install --global                       # user config, not 
 python3 SCRIPTS/se.py install --no-register --project PROJECTS/MyApp
 python3 SCRIPTS/se.py install --generate-adapter --project PROJECTS/MyApp
 ```
+
+`filesystem` is a per-project server: its root is the `--project` directory (or
+the current directory). A user-level entry would pin every project to the
+directory where `install` happened and become stale if the clone moves or is
+deleted, so `--global` omits it from the implicit selection and reports it as
+`Omitted in --global: filesystem`. Request it explicitly with
+`--with filesystem` when a single global root is really what you want; an
+explicit selection is always honored. Project-scoped installs are unchanged.
 
 A server whose external binary is missing (for example `context7` before its CLI is
 available) is **skipped** with per-OS install guidance; a server that fails the

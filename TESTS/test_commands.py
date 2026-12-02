@@ -262,6 +262,26 @@ class CoverageBaselineTest(unittest.TestCase):
         for name, minimum in self.payload["minimums"].items():
             self.assertGreaterEqual(len(self.payload["documents"][name]), minimum, name)
 
+    def test_hash_is_line_ending_independent(self):
+        """Editing a document on Windows (CRLF) must not look like a new document.
+
+        Git normalizes committed documents to LF, so the guardrail has to hash the
+        normalized bytes or a CRLF working tree would report every edited file as
+        lost/replaced. A genuinely different body must still hash differently.
+        """
+        body = "line one\nline two\nline three\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            lf = Path(tmp) / "lf.md"
+            crlf = Path(tmp) / "crlf.md"
+            other = Path(tmp) / "other.md"
+            lf.write_bytes(body.encode("utf-8"))
+            crlf.write_bytes(body.replace("\n", "\r\n").encode("utf-8"))
+            other.write_bytes((body + "extra\n").encode("utf-8"))
+
+            lf_hash = commands._compute_file_hash(lf)
+            self.assertEqual(lf_hash, commands._compute_file_hash(crlf))
+            self.assertNotEqual(lf_hash, commands._compute_file_hash(other))
+
 
 class CoverageBaselineLedgerTests(unittest.TestCase):
     """Rebasing the coverage baseline must be a governed, journalled operation.

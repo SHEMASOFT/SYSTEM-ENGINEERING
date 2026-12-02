@@ -3320,10 +3320,15 @@ def _load_coverage_baseline(root: Path) -> dict:
 
 
 def _compute_file_hash(path: Path) -> str:
-    """Compute SHA256 hash of file content (first 16 chars)."""
+    """Compute SHA256 hash of file content (first 16 chars).
+
+    Line endings are normalized (CRLF -> LF) before hashing so a document edited
+    on Windows hashes the same as the LF bytes Git stores, keeping the generator
+    and `coverage_count_test` on one definition of "same document".
+    """
     import hashlib
     try:
-        content = path.read_bytes()
+        content = path.read_bytes().replace(b"\r\n", b"\n")
         return hashlib.sha256(content).hexdigest()[:16]
     except Exception:
         return ""
