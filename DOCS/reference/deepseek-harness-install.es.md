@@ -40,7 +40,7 @@ Escribe **tres cosas** en la raíz del proyecto:
 ```
 AGENTS.local.md               ← quiénes son los 12 roles y 27 comandos
 .dsh\se.patch.yml             ← el overlay con un preset por rol
-.dsh\skills\<skill>\SKILL.md  ← las 7 skills de SE
+.dsh\skills\<skill>\SKILL.md  ← las 8 skills de SE
 ```
 
 Para ver qué haría sin escribir nada:
@@ -193,7 +193,7 @@ No borres nada fuera de esas dos rutas: SE no escribe en tu `$DSH_HOME`.
 - [ ] `se doctor` sin FAIL
 - [ ] `se adapter deepseek` sin errores
 - [ ] `dsh --patch .dsh/se.patch.yml` carga
-- [ ] 12 presets y 7 skills presentes
+- [ ] 12 presets y 8 skills presentes
 - [ ] Preset `shema-ai-coordinador` seleccionable
 - [ ] MCP montados en `mcp-manager`
 - [ ] Modelo decidido (global o por sesión)
