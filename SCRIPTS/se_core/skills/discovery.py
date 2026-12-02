@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 from dataclasses import dataclass, asdict
 
-from ..paths import repo_root, load_json
+from ..paths import repo_root, load_json, now_utc
 from ..schemas import load_schemas, validate
 
 
@@ -51,6 +51,7 @@ class SkillDiscovery:
         self.root = Path(root) if root else repo_root()
         self._schemas = None
         self._skill_registry = None
+        self._skill_catalog = None
 
     @property
     def schemas(self) -> Dict[str, Any]:
@@ -104,47 +105,68 @@ class SkillDiscovery:
         if not target_capabilities:
             target_capabilities.update(self._infer_from_manifest(manifest))
 
-        # Load skill registry
-        skills = self._load_skill_registry()
+        # Canonical ids come from the registry; anything else is legacy free-form
+        # vocabulary and may only use the keyword fallback.
+        known, available = self._capability_state()
+        canonical_requested = target_capabilities & known
+        free_form_requested = target_capabilities - known
+        # Free-form terms are not registry IDs, so availability cannot cover them.
+        no_skill_needed = (
+            bool(canonical_requested)
+            and canonical_requested <= available
+            and not free_form_requested
+        )
 
-        # Match skills to capabilities
-        candidates = self._match_skills(target_capabilities, skills)
-
-        # Apply policy
+        # Apply policy once, before matching so candidates carry the real decision.
         policy = policy or {}
         max_candidates = policy.get("max_candidates", 10)
-        require_approval = policy.get("require_approval", True)
-        include_experimental = policy.get("include_experimental", False)
+        require_approval = bool(policy.get("require_approval", True))
+        include_experimental = bool(policy.get("include_experimental", False))
 
-        # Filter and rank
+        candidates = self._match_skills(
+            target_capabilities,
+            self._load_skill_registry(),
+            canonical_capabilities=known,
+            available_capabilities=available,
+            require_approval=require_approval,
+            no_skill_needed=no_skill_needed,
+        )
         candidates = self._filter_candidates(candidates, include_experimental)
-        candidates = sorted(candidates, key=lambda c: c.match_score, reverse=True)[:policy.get("max_candidates", 10)]
+        candidates = sorted(candidates, key=lambda c: c.match_score, reverse=True)[:max_candidates]
 
-        # Build result
-        from ..paths import now_utc
-        discovered_at = now_utc()
-        request_id = f"SDR-{random.randint(1000, 9999):04d}"
+        covered = canonical_requested - available
+        covered_by_candidates = set()
+        for candidate in candidates:
+            covered_by_candidates.update(covered & set(candidate.matched_capabilities))
+        uncovered = covered - covered_by_candidates
 
-        candidates = self._filter_candidates(candidates, policy.get("include_experimental", False))
-        candidates = sorted(candidates, key=lambda c: c.match_score, reverse=True)[:policy.get("max_candidates", 10)]
+        summary = {
+            "total_candidates": len(candidates),
+            "by_status": self._count_by_status(candidates),
+            "approval_required": sum(1 for c in candidates if c.requires_approval),
+            "capabilities_existing": sorted(canonical_requested & available),
+            "capabilities_covered_by_candidates": sorted(covered_by_candidates),
+            "capabilities_uncovered": sorted(uncovered),
+            "no_skill_needed": no_skill_needed,
+            "capability_vocabulary": {
+                "canonical": len(canonical_requested),
+                "free_form": len(free_form_requested),
+            },
+        }
+        if author is not None:
+            summary["requested_by"] = author
 
         result = {
             "schema_version": "1",
             "request_id": f"SDR-{random.randint(1000, 9999):04d}",
-            "project_id": project_id,  # This needs fixing
+            "project_id": project_id,
             "discovered_at": now_utc(),
             "capabilities_requested": sorted(target_capabilities),
             "candidates": [c.to_dict() for c in candidates],
-            "summary": {
-                "total_candidates": len(candidates),
-                "by_status": self._count_by_status(candidates),
-                "approval_required": sum(1 for c in candidates if c.requires_approval),
-            },
+            "summary": summary,
         }
 
-        # Validate result
-        from ..schemas import load_schemas, validate
-        schemas = load_schemas(repo_root())
+        # Validate result against the shipped public contract.
         errors = validate(result, self.schemas.get("skill_discovery_result", {}))
         if errors:
             raise ValueError(f"Discovery result validation failed: {errors}")
@@ -221,6 +243,22 @@ class SkillDiscovery:
 
         return capabilities
 
+    def _capability_state(self) -> Tuple[Set[str], Set[str]]:
+        """Return (known, available) canonical capability ids for this root.
+
+        Some read-only consumers use a minimal root without the capability
+        registry. In that case no requested term can be certified as canonical,
+        so discovery retains the legacy free-form behavior instead of reading
+        another root's registry.
+        """
+        registry = self.root / "CORE" / "capabilities" / "capabilities.json"
+        if not registry.exists():
+            return set(), set()
+
+        from ..capabilities import available_capabilities, known_capabilities
+
+        return known_capabilities(self.root), available_capabilities(self.root)
+
     def _load_skill_registry(self) -> List[Dict[str, Any]]:
         """Load all available skills from registry."""
         if self._skill_registry is not None:
@@ -264,61 +302,140 @@ class SkillDiscovery:
         self._skill_registry = skills
         return skills
 
-    def _match_skills(self, capabilities: Set[str], skills: List[Dict]) -> List:
-        """Match skills to requested capabilities."""
-        from ..schemas import load_schemas
-        from ..paths import repo_root
-        schemas = load_schemas(repo_root())
+    def _load_skill_catalog(self) -> Dict[str, Dict[str, Any]]:
+        """Index catalog facts by skill id and name, when a catalog is present."""
+        if self._skill_catalog is not None:
+            return self._skill_catalog
 
+        indexed = {}
+        path = self.root / "CATALOG" / "skills.json"
+        if path.exists():
+            for entry in load_json(path).get("skills", []):
+                for key in (entry.get("id"), entry.get("name")):
+                    if key:
+                        indexed[key] = entry
+        self._skill_catalog = indexed
+        return indexed
+
+    def _skill_status(self, skill: Dict[str, Any]) -> Tuple[str, Optional[str]]:
+        """Map catalog facts to the result schema's closed status enum.
+
+        ``disabled`` means the skill is still installed but not enabled. The
+        public result has no ``disabled`` enum value, so it remains ``installed``
+        and the catalog detail is preserved in the match reason. Experimental or
+        deprecated validation takes precedence so policy filtering cannot hide it.
+        """
+        entry = self._load_skill_catalog().get(skill.get("skill_id", ""))
+        if entry is None:
+            entry = self._load_skill_catalog().get(skill.get("name", ""))
+        if entry is None:
+            return "available", None
+
+        installation = entry.get("installation_state")
+        validation = entry.get("validation_status")
+        detail = None
+        if installation == "disabled":
+            detail = "Catalog installation_state is disabled"
+
+        if validation in ("experimental", "deprecated"):
+            return validation, detail
+        if installation in ("installed", "disabled"):
+            return "installed", detail
+        if installation in ("available", "experimental", "deprecated"):
+            return installation, detail
+        if validation in ("available", "installed"):
+            return validation, detail
+        return "available", detail
+
+    @staticmethod
+    def _declared_capabilities(skill: Dict[str, Any]) -> Set[str]:
+        """Read capability ids without iterating the required/optional object."""
+        declared = set()
+        contract = skill.get("capabilities") or {}
+        if isinstance(contract, dict):
+            for kind in ("required", "optional"):
+                values = contract.get(kind) or []
+                if isinstance(values, list):
+                    declared.update(value for value in values if isinstance(value, str))
+
+        metadata = skill.get("metadata") or {}
+        if isinstance(metadata, dict):
+            values = metadata.get("capabilities")
+            if isinstance(values, list):
+                declared.update(value for value in values if isinstance(value, str))
+        return declared
+
+    def _match_skills(
+        self,
+        capabilities: Set[str],
+        skills: List[Dict],
+        canonical_capabilities: Set[str],
+        available_capabilities: Set[str],
+        require_approval: bool,
+        no_skill_needed: bool,
+    ) -> List:
+        """Match canonical ids exactly and other vocabulary by keyword only."""
+        canonical_requested = capabilities & canonical_capabilities
+        free_form_requested = capabilities - canonical_capabilities
         candidates = []
 
         for skill in skills:
-            skill_id = skill.get("skill_id", "")
-            skill_name = skill.get("name", "")
-            version = skill.get("version", "0.1.0")
-            source = skill.get("_source", "unknown")
+            declared = self._declared_capabilities(skill)
+            canonical_matches = canonical_requested & declared
 
-            # Get skill capabilities from metadata
-            skill_caps = set()
-            metadata = skill.get("metadata", {})
-            if "capabilities" in metadata:
-                skill_caps.update(metadata["capabilities"])
-            if "capabilities" in skill:
-                skill_caps.update(skill.get("capabilities", []))
+            description = str(skill.get("description", "")).lower()
+            name = str(skill.get("name", "")).lower()
+            keyword_matches = {
+                capability
+                for capability in free_form_requested
+                if capability.lower() in description or capability.lower() in name
+            }
+            matched = canonical_matches | keyword_matches
+            if capabilities and not matched:
+                continue
 
-            # Also check skill description/name for capability keywords
-            desc = skill.get("description", "").lower()
-            name = skill.get("name", "").lower()
-            for cap in ["verification", "audit", "testing", "deployment", "build",
-                        "documentation", "debugging", "analysis", "release",
-                        "compliance", "security", "linting", "documentation"]:
-                if cap in desc or cap in name:
-                    skill_caps.add(cap)
+            score = len(matched) / len(capabilities) if capabilities else 0.5
+            reason_parts = []
+            needed_matches = canonical_matches - available_capabilities
+            existing_matches = canonical_matches & available_capabilities
+            if needed_matches:
+                reason_parts.append(
+                    "Canonical capability ID match: " + ", ".join(sorted(needed_matches))
+                )
+            if existing_matches:
+                reason_parts.append(
+                    "Canonical capability ID match (already available in the system; "
+                    "complementary): " + ", ".join(sorted(existing_matches))
+                )
+            if keyword_matches:
+                reason_parts.append(
+                    "Keyword fallback match for non-canonical capability vocabulary: "
+                    + ", ".join(sorted(keyword_matches))
+                )
+            if not capabilities:
+                reason_parts.append("No specific capabilities requested; skill available")
+            if no_skill_needed:
+                reason_parts.append(
+                    "Complementary candidate only: all requested canonical capabilities "
+                    "are already available in the system"
+                )
 
-            # Calculate match score
-            matched = capabilities & skill_caps
-            if not capabilities or matched:
-                score = len(matched) / len(capabilities) if capabilities else 0.5
-                if score > 0 or not capabilities:
-                    reason_parts = []
-                    if matched:
-                        reason_parts.append(f"Matches capabilities: {', '.join(sorted(matched))}")
-                    if not capabilities:
-                        reason_parts.append("No specific capabilities requested; skill available")
-                    reason = "; ".join(reason_parts)
-
-                    candidate = SkillMatch(
-                        skill_id=skill.get("skill_id", ""),
-                        skill_name=skill.get("name", ""),
-                        version=skill.get("version", "0.1.0"),
-                        match_score=round(score, 3),
-                        matched_capabilities=sorted(matched),
-                        reason=reason,
-                        source=source,
-                        status="available",
-                        requires_approval=True,
-                    )
-                    candidates.append(candidate)
+            status, status_detail = self._skill_status(skill)
+            if status_detail:
+                reason_parts.append(status_detail)
+            candidates.append(
+                SkillMatch(
+                    skill_id=skill.get("skill_id", ""),
+                    skill_name=skill.get("name", ""),
+                    version=skill.get("version", "0.1.0"),
+                    match_score=round(score, 3),
+                    matched_capabilities=sorted(matched),
+                    reason="; ".join(reason_parts),
+                    source=skill.get("_source", "unknown"),
+                    status=status,
+                    requires_approval=require_approval,
+                )
+            )
 
         return candidates
 
@@ -338,11 +455,6 @@ class SkillDiscovery:
         for c in candidates:
             counts[c.status] = counts.get(c.status, 0) + 1
         return counts
-
-    def _generate_request_id(self) -> str:
-        """Generate SDR-XXXX request ID."""
-        import random
-        return f"SDR-{random.randint(1000, 9999):04d}"
 
 
 def discover_skills(
