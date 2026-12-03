@@ -82,12 +82,41 @@ def _count_drift(doc_root: Path, actual_counts: dict) -> list[str]:
     return findings
 
 
+# Directorios que NO son fuente: estado de runtime y caches. Se excluyen porque un
+# job de CI puede crearlos o refrescarlos durante la propia ejecucion, y el objetivo
+# del test es detectar escrituras del chequeo en el arbol fuente, no actividad ajena.
+# Ninguno contiene documentacion viva, skills, scripts ni tests.
+RUNTIME_DIRS = {
+    ".git",
+    ".codegraph",
+    ".se",
+    ".local",
+    "MEMORY",
+    "__pycache__",
+    ".pytest_cache",
+    "node_modules",
+    ".venv",
+    "venv",
+}
+
+# Arboles fuente que el snapshot cubre expresamente: la documentacion viva del
+# chequeo (LIVING_DOCS), SKILLS/, SCRIPTS/ y TESTS/, mas el resto del arbol fuente
+# que el adapter lee (AGENTS/, COMMANDS/, CORE/, POLICIES/, SCHEMAS/, .opencode/...).
+# Al recorrer el repo completo menos RUNTIME_DIRS no se excluye ninguna ruta fuente
+# que el chequeo pudiera modificar por un defecto.
+
+
 def _repo_snapshot(root: Path) -> dict[str, str]:
-    """Hash repository content, excluding VCS/index/runtime caches only."""
-    excluded = {".git", ".codegraph", "__pycache__", ".pytest_cache", "node_modules"}
+    """Hash the source tree, excluding only runtime/cache directories.
+
+    The count check generates into a temporary output directory and reads the
+    living docs, so nothing under the source tree may change. Hashing everything
+    except RUNTIME_DIRS keeps that guarantee without depending on runtime state
+    that a CI job can create or refresh while the suite runs.
+    """
     snapshot = {}
     for directory, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(name for name in dirnames if name not in excluded)
+        dirnames[:] = sorted(name for name in dirnames if name not in RUNTIME_DIRS)
         for filename in sorted(filenames):
             if filename.endswith((".pyc", ".pyo")):
                 continue
@@ -95,6 +124,28 @@ def _repo_snapshot(root: Path) -> dict[str, str]:
             relative = path.relative_to(root).as_posix()
             snapshot[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
     return snapshot
+
+
+def _snapshot_differences(before: dict, after: dict, limit: int = 20) -> str:
+    """Describe exactly which paths appeared, disappeared or changed."""
+    added = sorted(set(after) - set(before))
+    removed = sorted(set(before) - set(after))
+    changed = sorted(k for k in before if k in after and before[k] != after[k])
+
+    def render(label, paths):
+        if not paths:
+            return f"{label}: none"
+        shown = "\n  ".join(paths[:limit])
+        suffix = "" if len(paths) <= limit else f"\n  ... and {len(paths) - limit} more"
+        return f"{label} ({len(paths)}):\n  {shown}{suffix}"
+
+    return "\n".join(
+        (
+            render("added", added),
+            render("removed", removed),
+            render("modified", changed),
+        )
+    )
 
 
 class DocumentationMaintenanceTests(unittest.TestCase):
@@ -185,7 +236,12 @@ class DocumentationMaintenanceTests(unittest.TestCase):
             self.assertTrue((output / "adapter-manifest.json").is_file())
             after = _repo_snapshot(Path(support.REPO_ROOT))
         self.assertEqual(findings, [], "\n".join(findings))
-        self.assertEqual(before, after, "repository content changed outside adapter output")
+        self.assertEqual(
+            before,
+            after,
+            "source tree changed outside adapter output:\n"
+            + _snapshot_differences(before, after),
+        )
 
 
 if __name__ == "__main__":
