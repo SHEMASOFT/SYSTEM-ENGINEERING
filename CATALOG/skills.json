@@ -72,6 +72,42 @@
       "skill_kind": "workflow"
     },
     {
+      "id": "SK-0009",
+      "name": "documentation-maintenance",
+      "purpose": "Mantenimiento documental D1/D4/D7: contrastar conteos y hechos con el adapter, comprobar ejemplos contra el CLI o contratos reales y preservar históricos; emite DOCS_REPORT con evidencia, propuestas y deuda, sin editar ni publicar.",
+      "category": "documentation",
+      "source": "se-native",
+      "source_url": null,
+      "maintainer": "SHEMA",
+      "version": "0.1.0",
+      "license": "MIT",
+      "provenance": "se-native",
+      "supported_runtimes": [
+        "opencode",
+        "codex",
+        "claude-code"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "filesystem.read",
+        "filesystem.search",
+        "structured.reasoning"
+      ],
+      "risk_level": "low",
+      "validation_status": "validated",
+      "installation_state": "installed",
+      "path": "SKILLS/documentation-maintenance",
+      "skill_md_path": "SKILLS/documentation-maintenance/SKILL.md",
+      "skill_json_path": "SKILLS/documentation-maintenance/SKILL.json",
+      "restrictions": [
+        "NO edita código, contratos, registry, adapter ni documentación; solo informa y propone",
+        "NO reescribe documentación histórica ni reporta sus diferencias intencionales como deriva",
+        "NO inventa comandos, resultados ni evidencia",
+        "NO confirma, publica, commitea, mergea ni ejecuta coverage rebase"
+      ],
+      "skill_kind": "workflow"
+    },
+    {
       "id": "SK-0006",
       "name": "impl-tdd",
       "purpose": "Implementación test-first (behavioral, opt-in): RED -> GREEN -> REFACTOR con la prueba como contrato de aceptación del cambio. Política opt-in: el implementer aplica TDD cuando la tarea/política lo pide; NO es obligatorio para todas las tareas y no endurece gates.",
