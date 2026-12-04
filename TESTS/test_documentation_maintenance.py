@@ -118,7 +118,11 @@ def _repo_snapshot(root: Path) -> dict[str, str]:
     for directory, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(name for name in dirnames if name not in RUNTIME_DIRS)
         for filename in sorted(filenames):
-            if filename.endswith((".pyc", ".pyo")):
+            # Logs y temporales son salida, no fuente (mismo criterio que
+            # IGNORED_ROOT_SUFFIXES en doctor): CI escribe tests.log con tee
+            # mientras corre la suite, y ese crecimiento no es una escritura
+            # del chequeo.
+            if filename.endswith((".pyc", ".pyo", ".log", ".tmp")):
                 continue
             path = Path(directory) / filename
             relative = path.relative_to(root).as_posix()
