@@ -4,7 +4,7 @@
   "name": "documentation-maintenance",
   "version": "0.1.0",
   "license": "MIT",
-  "description": "Mantenimiento documental D1/D4/D7 (workflow): contrastar conteos y hechos con el adapter, comprobar ejemplos contra el CLI o contratos reales y preservar documentación histórica; emite un DOCS_REPORT conciso con evidencia, propuestas y deuda, sin editar, confirmar ni publicar.",
+  "description": "Mantenimiento documental D1/D3/D4/D7 (workflow): contrastar conteos y hechos con el adapter, resolver enlaces relativos con la guardia de tests, comprobar ejemplos contra el CLI o contratos reales y preservar documentación histórica; emite un DOCS_REPORT conciso con evidencia, propuestas y deuda, sin editar, confirmar ni publicar.",
   "skill_kind": "workflow",
   "scope": {
     "target": "project",

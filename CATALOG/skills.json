@@ -74,7 +74,7 @@
     {
       "id": "SK-0009",
       "name": "documentation-maintenance",
-      "purpose": "Mantenimiento documental D1/D4/D7: contrastar conteos y hechos con el adapter, comprobar ejemplos contra el CLI o contratos reales y preservar históricos; emite DOCS_REPORT con evidencia, propuestas y deuda, sin editar ni publicar.",
+      "purpose": "Mantenimiento documental D1/D3/D4/D7: contrastar conteos y hechos con el adapter, resolver enlaces relativos, comprobar ejemplos contra el CLI o contratos reales y preservar históricos; emite DOCS_REPORT con evidencia, propuestas y deuda, sin editar ni publicar.",
       "category": "documentation",
       "source": "se-native",
       "source_url": null,
