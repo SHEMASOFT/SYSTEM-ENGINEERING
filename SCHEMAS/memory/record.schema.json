@@ -8,7 +8,7 @@
   "required": ["schema_version", "memory_id", "project_id", "type", "content", "created_at", "author"],
   "properties": {
     "schema_version": { "type": "string", "const": "1" },
-    "memory_id": { "type": "string", "pattern": "^MEM-\\d{4}$" },
+    "memory_id": { "type": "string", "pattern": "^MEM-[0-9]{4}$" },
     "project_id": { "type": "string", "pattern": "^PRJ-[A-Z0-9][A-Z0-9-]{1,31}$" },
     "type": { "enum": ["decision", "architecture", "discovery", "constraint", "capability", "verification", "checkpoint", "relationship", "session", "prompt"] },
     "scope": { "enum": ["project", "global", "architecture"], "default": "project" },
@@ -21,11 +21,11 @@
     "source": { "type": "string", "description": "Origin of this memory (e.g., 'se skill discover', 'se execute', 'manual')" },
     "related_memories": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^MEM-\\d{4}$" },
+      "items": { "type": "string", "pattern": "^MEM-[0-9]{4}$" },
       "description": "Related memory IDs"
     },
-    "supersedes": { "type": ["string", "null"], "pattern": "^MEM-\\d{4}$" },
-    "superseded_by": { "type": ["string", "null"], "pattern": "^MEM-\\d{4}$" },
+    "supersedes": { "type": ["string", "null"], "pattern": "^MEM-[0-9]{4}$" },
+    "superseded_by": { "type": ["string", "null"], "pattern": "^MEM-[0-9]{4}$" },
     "metadata": { "type": "object" },
     "topic_key": { "type": ["string", "null"], "description": "Family key for deduplication (kebab-case, optional)" },
     "revision_count": { "type": "integer", "minimum": 0, "default": 0 },

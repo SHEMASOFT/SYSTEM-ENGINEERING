@@ -18,7 +18,7 @@
         "additionalProperties": false,
         "required": ["memory_id", "type", "content", "created_at", "author"],
         "properties": {
-          "memory_id": { "type": "string", "pattern": "^MEM-\\d{4}$" },
+          "memory_id": { "type": "string", "pattern": "^MEM-[0-9]{4}$" },
           "type": { "type": "string" },
           "content": { "type": "object" },
           "tags": { "type": "array", "items": { "type": "string" } },

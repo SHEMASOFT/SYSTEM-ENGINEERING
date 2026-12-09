@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.system-engineering.local/memory/audit.v1.schema.json",
+  "title": "Memory Audit v1",
+  "description": "Audit event for a memory operation. It records identifiers, hashes and a reason only: memory content and transcripts are never stored here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "kind",
+    "event",
+    "project_id",
+    "operation_id",
+    "motivo",
+    "timestamp"
+  ],
+  "properties": {
+    "schema": { "type": "string", "const": "audit.v1" },
+    "kind": { "type": "string", "const": "memory.audit" },
+    "event": {
+      "enum": ["hash_mismatch", "record_mismatch", "operation_failed"],
+      "description": "hash_mismatch = stored vs expected hash differs; record_mismatch = a field no longer matches the fingerprint; operation_failed = operation aborted"
+    },
+    "project_id": { "type": "string", "pattern": "^PRJ-[A-Z0-9][A-Z0-9-]{1,31}$" },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "memory_id_reserved": { "type": "string", "pattern": "^MEM-[0-9]{4}$" },
+    "memory_id": { "type": "string", "pattern": "^MEM-[0-9]{4}$" },
+    "motivo": { "type": "string", "minLength": 1 },
+    "expected_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "persisted_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "record_path": {
+      "type": "string",
+      "description": "Store-relative path of the affected record, never its content"
+    },
+    "mismatch_field": { "type": "string" },
+    "exception_type": { "type": "string" },
+    "exception_detail": {
+      "type": "string",
+      "description": "Short exception description; must not contain record content"
+    },
+    "timestamp": { "type": "string", "format": "date-time" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "event": { "const": "hash_mismatch" } },
+        "required": ["event"]
+      },
+      "then": { "required": ["expected_hash", "persisted_hash"] }
+    },
+    {
+      "if": {
+        "properties": { "event": { "const": "record_mismatch" } },
+        "required": ["event"]
+      },
+      "then": {
+        "required": ["mismatch_field"],
+        "properties": { "mismatch_field": { "minLength": 1 } }
+      }
+    }
+  ]
+}

@@ -4477,19 +4477,36 @@ def cmd_memory(args) -> int:
                 state=args.state or "active",
                 dedupe=bool(args.dedupe),
                 project_dir=project_dir,
+                operation_id=args.operation_id,
+                idempotency_key=args.idempotency_key,
             )
-            if result["status"] == "revised":
-                print(
-                    f"PASS: revised {result['memory_id']} "
-                    f"(revision {result['revision_count']})"
-                )
-            elif result["status"] == "deduplicated":
-                print(
-                    f"PASS: deduplicated into {result['memory_id']} "
-                    f"(seen {result['duplicate_count'] + 1}x)"
-                )
+            # Always include operation_id, memory_id, status in output
+            if wants_json(args):
+                from .reporting import render_json
+                print(render_json(result))
             else:
-                print(f"PASS: created {result['memory_id']}")
+                status = result["status"]
+                memory_id = result["memory_id"]
+                operation_id = result.get("operation_id", "N/A")
+                if status == "revised":
+                    print(
+                        f"PASS: revised {memory_id} "
+                        f"(revision {result['revision_count']}) "
+                        f"[op_id={operation_id}]"
+                    )
+                elif status == "deduplicated":
+                    print(
+                        f"PASS: deduplicated into {memory_id} "
+                        f"(seen {result['duplicate_count'] + 1}x) "
+                        f"[op_id={operation_id}]"
+                    )
+                elif status == "completed" and result.get("idempotent"):
+                    print(
+                        f"PASS: idempotent retry {memory_id} "
+                        f"[op_id={operation_id}]"
+                    )
+                else:
+                    print(f"PASS: {status} {memory_id} [op_id={operation_id}]")
             return 0
         except Exception as exc:
             print(f"FAIL: memory add failed: {exc}")
