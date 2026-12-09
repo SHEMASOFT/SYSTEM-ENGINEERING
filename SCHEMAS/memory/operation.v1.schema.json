@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.system-engineering.local/memory/operation.v1.schema.json",
+  "title": "Memory Operation v1",
+  "description": "Durable description of one memory write operation. Phase 1 defines structure only; ledger persistence, ID reservation, locks and recovery are out of scope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "kind",
+    "state",
+    "project_id",
+    "operation_id",
+    "tipo_operacion",
+    "type",
+    "memory_id_reserved",
+    "content_hash",
+    "fingerprint",
+    "fingerprint_version",
+    "timestamp"
+  ],
+  "properties": {
+    "schema": { "type": "string", "const": "operation.v1" },
+    "kind": { "type": "string", "const": "memory.operation" },
+    "state": {
+      "enum": ["pending", "completed"],
+      "description": "pending = reserved/intent record; completed = record persisted with the reserved ID"
+    },
+    "project_id": { "type": "string", "pattern": "^PRJ-[A-Z0-9][A-Z0-9-]{1,31}$" },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "tipo_operacion": {
+      "enum": ["add"],
+      "description": "fingerprint v1 supports add only; new operations require a schema revision"
+    },
+    "type": {
+      "enum": [
+        "decision",
+        "architecture",
+        "discovery",
+        "constraint",
+        "capability",
+        "verification",
+        "checkpoint",
+        "relationship",
+        "session",
+        "prompt"
+      ]
+    },
+    "memory_id_reserved": { "type": "string", "pattern": "^MEM-[0-9]{4}$" },
+    "memory_id": {
+      "type": "string",
+      "pattern": "^MEM-[0-9]{4}$",
+      "description": "Present only when completed; must equal memory_id_reserved (checked by validate_operation_v1)"
+    },
+    "content_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the canonical fingerprint v1 object"
+    },
+    "fingerprint_version": { "type": "integer", "const": 1 },
+    "author": { "type": "string" },
+    "source": { "type": "string" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "topic_key": { "type": "string", "description": "Optional upsert key for revising existing records" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "state": { "const": "completed" } },
+        "required": ["state"]
+      },
+      "then": { "required": ["memory_id"] },
+      "else": { "not": { "required": ["memory_id"] } }
+    }
+  ]
+}

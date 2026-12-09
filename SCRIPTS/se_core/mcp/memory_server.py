@@ -152,6 +152,8 @@ class MemoryServer:
                         "scope": {"type": "string", "description": "Scope: project, global, architecture (default: project)"},
                         "topic_key": {"type": "string", "description": "Upsert key: revises existing record with same key"},
                         "by": {"type": "string", "description": "Author (default: mcp)"},
+                        "operation_id": {"type": "string", "description": "Stable operation identifier for idempotent retries"},
+                        "idempotency_key": {"type": "string", "description": "Alias for operation_id; conflict if both provided with different values"},
                     },
                     "required": ["type", "content"],
                 },
@@ -168,6 +170,8 @@ class MemoryServer:
                         "pending": {"type": "array", "items": {"type": "string"}, "description": "Pending tasks"},
                         "decisions": {"type": "array", "items": {"type": "string"}, "description": "Decisions made"},
                         "blockers": {"type": "array", "items": {"type": "string"}, "description": "Current blockers"},
+                        "operation_id": {"type": "string", "description": "Stable operation identifier for idempotent retries"},
+                        "idempotency_key": {"type": "string", "description": "Alias for operation_id; conflict if both provided with different values"},
                     },
                     "required": ["summary"],
                 },
@@ -236,16 +240,21 @@ class MemoryServer:
 
     def _save(self, args):
         engine, pid = self._resolve(args.get("project"))
-        result = engine.add(
-            project_id=pid,
-            type=args["type"],
-            content=args["content"],
-            author=args.get("by", "mcp"),
-            scope=args.get("scope", "project"),
-            tags=args["tags"].split(",") if args.get("tags") else None,
-            topic_key=args.get("topic_key"),
-            source="mcp",
-        )
+        try:
+            result = engine.add(
+                project_id=pid,
+                type=args["type"],
+                content=args["content"],
+                author=args.get("by", "mcp"),
+                scope=args.get("scope", "project"),
+                tags=args["tags"].split(",") if args.get("tags") else None,
+                topic_key=args.get("topic_key"),
+                source="mcp",
+                operation_id=args.get("operation_id"),
+                idempotency_key=args.get("idempotency_key"),
+            )
+        except Exception as e:
+            return {"error": str(e)}
         return result
 
     def _checkpoint(self, args):
@@ -256,15 +265,20 @@ class MemoryServer:
             "blockers": args.get("blockers", []),
         }
         engine, pid = self._resolve(args.get("project"))
-        result = engine.add(
-            project_id=pid,
-            type="checkpoint",
-            content=content,
-            author="mcp",
-            scope="project",
-            tags=args["tags"].split(",") if args.get("tags") else None,
-            source="mcp",
-        )
+        try:
+            result = engine.add(
+                project_id=pid,
+                type="checkpoint",
+                content=content,
+                author="mcp",
+                scope="project",
+                tags=args["tags"].split(",") if args.get("tags") else None,
+                source="mcp",
+                operation_id=args.get("operation_id"),
+                idempotency_key=args.get("idempotency_key"),
+            )
+        except Exception as e:
+            return {"error": str(e)}
         return result
 
     def _list(self, args):

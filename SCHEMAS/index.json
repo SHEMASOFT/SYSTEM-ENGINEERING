@@ -41,6 +41,8 @@
     "memory_record": "SCHEMAS/memory/record.schema.json",
     "memory_query": "SCHEMAS/memory/query.schema.json",
     "memory_result": "SCHEMAS/memory/result.schema.json",
+    "memory_operation_v1": "SCHEMAS/memory/operation.v1.schema.json",
+    "memory_audit_v1": "SCHEMAS/memory/audit.v1.schema.json",
     "workflow": "SCHEMAS/workflow/workflow.schema.json",
     "workflow_execution": "SCHEMAS/workflow/execution.schema.json",
     "intelligence_result": "SCHEMAS/intelligence/result.schema.json"

@@ -605,6 +605,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_mem_add.add_argument("--dedupe", action="store_true", help="Idempotent by content: an identical record is counted, not copied")
 
+    p_mem_add.add_argument("--operation-id", default=None, help="Stable operation identifier for idempotent retries")
+
+    p_mem_add.add_argument("--idempotency-key", default=None, help="Alias for operation-id; conflict if both provided with different values")
+
     p_mem_add.add_argument("--by", default=None, help="Author")
 
     p_mem_add.add_argument("--json", action="store_true", help="Emit a machine-readable se.report/1 envelope")

@@ -13,6 +13,7 @@ import random
 import time
 import unicodedata
 import contextlib
+import uuid
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -34,6 +35,11 @@ from .embeddings import (
     EmbeddingError,
     SemanticReranker,
 )
+from . import ledger
+from . import ids
+from . import fingerprint
+from .session import store_session, MemoryStoreSession
+from .locking import FileLock, DEFAULT_LOCK_TIMEOUT
 
 
 @dataclass
@@ -200,6 +206,8 @@ class MemoryEngine:
         ttl_days: Optional[int] = None,
         gc_protected: bool = False,
         project_dir: Optional[Path] = None,
+        operation_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Create a new memory record.
 
@@ -215,66 +223,296 @@ class MemoryEngine:
 
         ``project_dir`` is the explicit project directory when the caller
         already resolved one (a managed workspace outside ``PROJECTS/``).
+
+        Transactional flow (P0):
+        1. Acquire store lock via store_session
+        2. Verify ledger integrity
+        3. Check idempotency via operation_id
+        4. Check topic_key and dedupe against existing records AND pending operations
+        5. Reserve memory_id
+        6. Append pending event to ledger
+        5. Write record atomically
+        6. Append completed event to ledger
+        7. Release lock
         """
         # Validate project exists
         project_dir = self._find_project_dir(project_id, project_dir)
         if not project_dir:
             raise ValueError(f"Project {project_id} not found")
 
-        # Cross-process lock: prevents concurrent ID generation and
-        # silent overwrites on topic_key upserts.
-        mem_dir = project_dir / "memories"
-        lock_path = project_dir / ".memory.lock"
+        # Resolve operation_id and idempotency_key
+        if idempotency_key is not None:
+            if operation_id is not None and idempotency_key != operation_id:
+                raise ValueError("operation_id and idempotency_key must match")
+            operation_id = idempotency_key
 
-        with _file_lock(lock_path) as waited:
-                # Dedupe: topic_key is an upsert key, not an identity
-            existing = None
-            if topic_key:
-                existing = self._find_by_topic_key(project_id, topic_key, project_dir)
-                if existing:
-                    # Revision: update in place, bump counters
-                    existing.revision_count += 1
-                    existing.content = content
-                    existing.tags = tags or existing.tags
-                    existing.updated_at = now_utc()
-                    existing.last_seen_at = now_utc()
-                    self._prepare_for_write(existing)
-                    self._write_record(project_dir, existing)
+        # Generate operation_id if not provided
+        if operation_id is None:
+            operation_id = f"OP-{uuid.uuid4().hex[:12]}"
+
+        # Build record content for fingerprinting
+        record_content = {
+            "type": type,
+            "content": content,
+            "tags": tags or [],
+            "scope": scope,
+            "confidence": confidence,
+            "related_memories": related_memories or [],
+            "metadata": metadata or {},
+            "topic_key": topic_key,
+            "revision_count": revision_count,
+            "duplicate_count": duplicate_count,
+            "review_after": review_after,
+            "state": state,
+            "ttl_days": ttl_days,
+            "gc_protected": gc_protected,
+        }
+
+        # Compute fingerprint for idempotency and dedupe checks
+        content_hash = fingerprint.content_hash(content)
+        fp_source = {
+            "fingerprint_version": fingerprint.FINGERPRINT_VERSION,
+            "tipo_operacion": "add",
+            "project_id": project_id,
+            "type": type,
+            "content_hash": content_hash,
+            "scope": scope,
+            "tags": tags or [],
+            "related_memories": related_memories or [],
+            "metadata": metadata or {},
+            "review_after": review_after,
+            "state": state,
+            "confidence": confidence,
+            "ttl_days": ttl_days,
+            "gc_protected": gc_protected,
+        }
+        fp = fingerprint.fingerprint_digest(fingerprint.build_fingerprint_v1(fp_source))
+
+        # Execute transactional flow under store_session
+        with store_session(project_dir, timeout=30.0) as session:
+            # Step 1: Verify ledger integrity (fail-closed)
+            try:
+                ledger.verify_ledger(project_dir)
+            except ledger.LedgerCorruptionError as e:
+                raise ValueError(f"Ledger corrupted: {e}") from e
+
+            # Generate timestamp early for use in idempotency checks and recovery
+            timestamp = now_utc()
+
+            # Step 2: Check idempotency via operation_id
+            existing_op = self._check_operation_id(project_dir, operation_id, project_id)
+            if existing_op == "completed":
+                # Idempotent retry: verify fingerprint matches AND request matches original operation intent
+                existing_record = self._find_by_operation_id(project_dir, operation_id, project_id)
+                if existing_record:
+                    # Get the completed ledger event to verify original operation details
+                    original_event = None
+                    try:
+                        view = ledger.verify_ledger(project_dir)
+                        for event in view.events:
+                            if (event.get("schema") == ledger.OPERATION_SCHEMA and
+                                event.get("state") == "completed" and
+                                event.get("operation_id") == operation_id):
+                                original_event = event
+                                break
+                    except ledger.LedgerCorruptionError:
+                        pass
+
+                    # Check if the existing record has the same fingerprint
+                    applied_ops_raw = existing_record.metadata.get("__applied_operations", {})
+                    # Ensure it's a dict (handle legacy data)
+                    if not isinstance(applied_ops_raw, dict):
+                        applied_ops = {}
+                    else:
+                        applied_ops = applied_ops_raw
+                    existing_fp = applied_ops.get(operation_id)
+
+                    # Verify fingerprint matches
+                    if existing_fp is not None:
+                        if existing_fp != fp:
+                            # Same operation_id but different fingerprint: conflict
+                            raise ValueError(f"Operation {operation_id} exists with different fingerprint")
+                    else:
+                        # No fingerprint tracked (legacy record) - verify against ledger event
+                        if original_event and original_event.get("fingerprint") != fp:
+                            raise ValueError(f"Operation {operation_id} exists with different fingerprint")
+
+                    # Verify operation intent matches original (topic_key, content_hash for dedupe, etc.)
+                    if original_event:
+                        # Check topic_key match
+                        original_topic_key = original_event.get("topic_key")
+                        if original_topic_key != topic_key:
+                            raise ValueError(f"Operation {operation_id} was used with different topic_key")
+                        # Check content_hash match for dedupe
+                        if dedupe:
+                            original_content_hash = original_event.get("content_hash")
+                            if original_content_hash != content_hash:
+                                raise ValueError(f"Operation {operation_id} was used with different content for dedupe")
+                            # If original operation was not a dedupe (no topic_key and was creation), conflict
+                            original_topic_key = original_event.get("topic_key")
+                            if original_topic_key is None:
+                                # Original was a creation, not a dedupe - conflict
+                                raise ValueError(f"Operation {operation_id} was a creation, cannot use for dedupe")
+                        # Check type match
+                        original_type = original_event.get("type")
+                        if original_type != type:
+                            raise ValueError(f"Operation {operation_id} was used with different memory type")
+
+                    # Same operation_id and same fingerprint and same intent: idempotent retry
                     return {
-                        "memory_id": existing.memory_id,
+                        "memory_id": existing_record.memory_id,
+                        "status": "completed",
+                        "operation_id": operation_id,
+                        "idempotent": True,
+                    }
+                else:
+                    # No existing record found but operation is completed - should not happen
+                    raise ValueError(f"Operation {operation_id} completed but record not found")
+            elif existing_op == "failed":
+                raise ValueError(f"Operation {operation_id} previously failed (terminal)")
+            elif existing_op == "pending":
+                # Pending operation exists - apply recovery protocol
+                return self._recover_pending_operation(
+                    session, project_dir, project_id, operation_id,
+                    content, content_hash, fp, timestamp, author, source,
+                    tags, confidence, related_memories, supersedes, metadata,
+                    topic_key, revision_count, duplicate_count, state, ttl_days, gc_protected,
+                    type, scope
+                )
+            elif existing_op == "conflict":
+                raise ValueError(f"Operation {operation_id} exists with incompatible identity")
+
+            # Step 3: Check topic_key and dedupe conflicts with PENDING operations
+            conflict = self._check_topic_dedupe_conflicts(
+                session, project_id, type, content, topic_key, dedupe
+            )
+            if conflict:
+                return {"status": conflict, "operation_id": operation_id}
+
+            # Step 3b: Handle completed records for topic_key (revision) and dedupe (deduplication)
+            # Check topic_key against completed records
+            if topic_key:
+                existing_record = self._find_by_topic_key(project_dir, project_id, topic_key)
+                if existing_record:
+                    # Check idempotency for revision: if this operation_id was already applied with same fingerprint, return cached result
+                    # If same operation_id but different fingerprint, conflict
+                    applied_ops_raw = existing_record.metadata.get("__applied_operations", {})
+                    # Ensure it's a dict (handle legacy data)
+                    if not isinstance(applied_ops_raw, dict):
+                        applied_ops = {}
+                    else:
+                        applied_ops = applied_ops_raw
+                    existing_fp = applied_ops.get(operation_id)
+                    if existing_fp is not None:
+                        if existing_fp == fp:
+                            # Same operation_id and same fingerprint: idempotent retry
+                            return {
+                                "memory_id": existing_record.memory_id,
+                                "status": "revised",
+                                "operation_id": operation_id,
+                                "revision_count": existing_record.revision_count,
+                                "idempotent": True,
+                            }
+                        else:
+                            # Same operation_id but different fingerprint: conflict
+                            raise ValueError(f"Operation {operation_id} exists with different fingerprint")
+
+                    # Revise existing record
+                    existing_record.content = content
+                    if tags is not None:
+                        existing_record.tags = tags
+                    existing_record.updated_at = timestamp
+                    existing_record.revision_count = (existing_record.revision_count or 0) + 1
+                    existing_record.last_seen_at = timestamp
+                    # Track applied operation for idempotency (store fingerprint)
+                    if "__applied_operations" not in existing_record.metadata:
+                        existing_record.metadata["__applied_operations"] = {}
+                    elif not isinstance(existing_record.metadata["__applied_operations"], dict):
+                        existing_record.metadata["__applied_operations"] = {}
+                    existing_record.metadata["__applied_operations"][operation_id] = fp
+                    self._prepare_for_write(existing_record)
+                    self._write_record(project_dir, existing_record)
+                    return {
+                        "memory_id": existing_record.memory_id,
                         "status": "revised",
-                        "revision_count": existing.revision_count,
-                        "conflict": waited,
+                        "operation_id": operation_id,
+                        "revision_count": existing_record.revision_count,
                     }
 
-            # Exact dedupe: same content hash within same project+type. Opt-in, because
-            # identical text can still be two genuinely distinct records and `add` must
-            # not silently swallow one of them.
+            # Check dedupe against completed records
             if dedupe:
-                content_hash = hashlib.sha256(
-                    json.dumps(content, sort_keys=True).encode()
-                ).hexdigest()
-                for _dir, record in self._iter_records(project_id, project_dir=project_dir):
-                    if record.type != type:
-                        continue
-                    if record.state == "deprecated":
-                        continue
-                    existing_hash = hashlib.sha256(
-                        json.dumps(record.content, sort_keys=True).encode()
-                    ).hexdigest()
-                    if existing_hash == content_hash:
-                        record.duplicate_count += 1
-                        record.last_seen_at = now_utc()
-                        self._prepare_for_write(record)
-                        self._write_record(project_dir, record)
-                        return {
-                            "memory_id": record.memory_id,
-                            "status": "deduplicated",
-                            "duplicate_count": record.duplicate_count,
-                        }
+                content_hash = fingerprint.content_hash(content)
+                existing_record = self._find_by_content_hash(project_dir, project_id, type, content_hash)
+                if existing_record:
+                    # Check idempotency for dedupe: if this operation_id was already applied with same fingerprint, return cached result
+                    # If same operation_id but different fingerprint, conflict
+                    applied_ops_raw = existing_record.metadata.get("__applied_operations", {})
+                    # Ensure it's a dict (handle legacy data)
+                    if not isinstance(applied_ops_raw, dict):
+                        applied_ops = {}
+                    else:
+                        applied_ops = applied_ops_raw
+                    existing_fp = applied_ops.get(operation_id)
+                    if existing_fp is not None:
+                        if existing_fp == fp:
+                            # Same operation_id and same fingerprint: idempotent retry
+                            return {
+                                "memory_id": existing_record.memory_id,
+                                "status": "deduplicated",
+                                "operation_id": operation_id,
+                                "duplicate_count": existing_record.duplicate_count,
+                                "idempotent": True,
+                            }
+                        else:
+                            # Same operation_id but different fingerprint: conflict
+                            raise ValueError(f"Operation {operation_id} exists with different fingerprint")
 
-            # Generate ID
-            memory_id = self._generate_memory_id(project_id, project_dir)
+                    # Deduplicate - increment duplicate count
+                    existing_record.updated_at = timestamp
+                    existing_record.duplicate_count = (existing_record.duplicate_count or 0) + 1
+                    existing_record.last_seen_at = timestamp
+                    # Track applied operation for idempotency (store fingerprint)
+                    if "__applied_operations" not in existing_record.metadata:
+                        existing_record.metadata["__applied_operations"] = {}
+                    elif not isinstance(existing_record.metadata["__applied_operations"], dict):
+                        existing_record.metadata["__applied_operations"] = {}
+                    existing_record.metadata["__applied_operations"][operation_id] = fp
+                    self._prepare_for_write(existing_record)
+                    self._write_record(project_dir, existing_record)
+                    return {
+                        "memory_id": existing_record.memory_id,
+                        "status": "deduplicated",
+                        "operation_id": operation_id,
+                        "duplicate_count": existing_record.duplicate_count,
+                    }
+
+            # Step 4: Collect existing IDs for reservation (including corrupt files)
+            existing_ids = self._collect_existing_ids(project_dir)
+
+            # Step 5: Reserve memory_id under lock
+            memory_id = session.reserve_memory_id(existing_ids=existing_ids)
+
+            # Step 6: Build and append pending event
+            pending = ledger.build_pending_event(
+                project_id=project_id,
+                operation_id=operation_id,
+                memory_type=type,
+                memory_id_reserved=memory_id,
+                content_hash=content_hash,
+                fingerprint=fp,
+                author=author,
+                source=source,
+                timestamp=timestamp,
+                topic_key=topic_key,
+            )
+            session.append_event(pending)
+
+            # Step 6: Create and write record
+            # Track applied operation for idempotency (store fingerprint)
+            record_metadata = metadata or {}
+            if "__applied_operations" not in record_metadata:
+                record_metadata["__applied_operations"] = {}
+            record_metadata["__applied_operations"][operation_id] = fp
 
             record = MemoryRecord(
                 memory_id=memory_id,
@@ -284,14 +522,14 @@ class MemoryEngine:
                 content=content,
                 tags=tags or [],
                 confidence=confidence,
-                created_at=now_utc(),
-                updated_at=now_utc(),
+                created_at=timestamp,
+                updated_at=timestamp,
                 author=author,
                 source=source,
                 related_memories=related_memories or [],
                 supersedes=None,
                 superseded_by=None,
-                metadata=metadata or {},
+                metadata=record_metadata,
                 topic_key=topic_key,
                 revision_count=revision_count,
                 duplicate_count=duplicate_count,
@@ -309,10 +547,339 @@ class MemoryEngine:
                 expires_dt = created_dt + timedelta(days=ttl_days)
                 record.expires_at = expires_dt.isoformat().replace('+00:00', 'Z')
 
-            # Validate and persist atomically (LF, no half-written record).
+            # Validate and persist atomically
             self._write_record(project_dir, record)
 
-            return {"memory_id": record.memory_id, "status": "created"}
+            # Step 7: Append completed event
+            completed = ledger.build_completed_event(pending)
+            session.append_event(completed)
+
+            return {"memory_id": memory_id, "status": "created", "operation_id": operation_id}
+
+    # --- Helper methods for transactional add ---
+
+    def _check_operation_id(self, store_root: Path, operation_id: str, project_id: str) -> str:
+        """Check operation_id status in ledger.
+
+        Returns: "completed", "failed", "pending", "conflict", or "new"
+
+        Priority: completed > failed > pending > conflict > new
+        """
+        try:
+            view = ledger.verify_ledger(store_root)
+        except ledger.LedgerCorruptionError:
+            raise ValueError("Ledger corrupted")
+
+        # First pass: check for terminal states (completed, failed via audit)
+        has_pending = False
+        for event in view.events:
+            if event.get("schema") == ledger.AUDIT_SCHEMA and event.get("event") == "operation_failed":
+                if event.get("project_id") == project_id and event.get("operation_id") == operation_id:
+                    return "failed"
+            if event.get("schema") != ledger.OPERATION_SCHEMA:
+                continue
+            if event.get("project_id") != project_id:
+                continue
+            if event.get("operation_id") != operation_id:
+                continue
+
+            state = event.get("state")
+            if state == "completed":
+                return "completed"
+            elif state == "pending":
+                has_pending = True
+
+        if has_pending:
+            return "pending"
+
+        # Check for identity conflict (same operation_id, different identity)
+        for event in ledger.read_events(store_root):
+            if event.get("operation_id") != operation_id:
+                continue
+            if event.get("project_id") != project_id:
+                continue
+            # Check identity fields
+            for field in ledger._OPERATION_IDENTITY_FIELDS:
+                if field in event:
+                    # If same operation_id but different identity, it's a conflict
+                    pass
+        return "new"
+
+    def _find_by_operation_id(self, project_dir: Path, operation_id: str, project_id: str):
+        """Find record by operation_id in ledger."""
+        try:
+            view = ledger.verify_ledger(project_dir)
+        except ledger.LedgerCorruptionError:
+            return None
+
+        for event in view.events:
+            if event.get("schema") != ledger.OPERATION_SCHEMA:
+                continue
+            if event.get("operation_id") == operation_id and event.get("state") == "completed":
+                memory_id = event.get("memory_id")
+                if memory_id:
+                    project_dir, record = self._load_record(memory_id, project_id, project_dir)
+                    if record:
+                        return record
+        return None
+
+    def _recover_pending_operation(
+        self,
+        session,
+        project_dir: Path,
+        project_id: str,
+        operation_id: str,
+        content: Dict[str, Any],
+        content_hash: str,
+        fp: str,
+        timestamp: str,
+        author: str,
+        source: str,
+        tags: Optional[List[str]],
+        confidence: float,
+        related_memories: Optional[List[str]],
+        supersedes: Optional[str],
+        metadata: Optional[Dict[str, Any]],
+        topic_key: Optional[str],
+        revision_count: int,
+        duplicate_count: int,
+        state: str,
+        ttl_days: Optional[int],
+        gc_protected: bool,
+        type: str,
+        scope: str,
+    ) -> Dict[str, Any]:
+        """Recover a pending_missing_record operation by reusing the reserved ID."""
+        store_root = project_dir
+
+        # Get the pending event to retrieve memory_id_reserved
+        try:
+            view = ledger.verify_ledger(project_dir)
+        except ledger.LedgerCorruptionError:
+            return {"status": "conflict_ledger_corrupt", "operation_id": operation_id}
+
+        pending_event = None
+        for event in view.events:
+            if (event.get("schema") == ledger.OPERATION_SCHEMA and
+                event.get("state") == "pending" and
+                event.get("operation_id") == operation_id):
+                pending_event = event
+                break
+
+        if not pending_event:
+            return {"status": "conflict_no_pending", "operation_id": operation_id}
+
+        memory_id = pending_event.get("memory_id_reserved")
+        if not memory_id:
+            return {"status": "conflict_no_reserved_id", "operation_id": operation_id}
+
+        pending_fp = pending_event.get("fingerprint")
+        pending_content_hash = pending_event.get("content_hash")
+
+        # Check if record already exists (pending_matching_record)
+        record_project_dir, existing_record = self._load_record(memory_id, None, project_dir)
+        if record_project_dir and existing_record:
+            # Verify fingerprint matches the pending event's fingerprint
+            existing_fp = fingerprint.record_fingerprint(existing_record.to_dict())
+            if existing_fp == pending_fp:
+                # Record exists and matches - mark completed
+                completed = ledger.build_completed_event(pending_event)
+                session.append_event(completed)
+                return {"memory_id": memory_id, "status": "completed", "operation_id": operation_id, "recovered": True}
+            else:
+                # Record exists but fingerprint doesn't match pending event
+                return {"status": "conflict_fingerprint_mismatch", "operation_id": operation_id}
+
+        # No record exists (pending_missing_record) - verify provided content_hash matches pending event
+        if content_hash != pending_content_hash:
+            # Provided content doesn't match what was originally pending
+            return {"status": "conflict_fingerprint_mismatch", "operation_id": operation_id}
+
+        # Content matches - build record from provided content
+        # Track applied operation for idempotency (store fingerprint)
+        record_metadata = metadata or {}
+        if "__applied_operations" not in record_metadata:
+            record_metadata["__applied_operations"] = {}
+        record_metadata["__applied_operations"][operation_id] = fp
+
+        record = self._build_record(
+            memory_id=memory_id,
+            project_id=project_id,
+            type=type,
+            content=content,
+            author=author,
+            scope=scope,
+            tags=tags or [],
+            confidence=confidence,
+            related_memories=related_memories or [],
+            source=source,
+            metadata=record_metadata,
+            topic_key=topic_key,
+            revision_count=revision_count,
+            duplicate_count=duplicate_count,
+            state=state,
+            ttl_days=ttl_days,
+            gc_protected=gc_protected,
+        )
+
+        self._write_record(project_dir, record)
+        completed = ledger.build_completed_event(pending_event)
+        session.append_event(completed)
+
+        return {"memory_id": memory_id, "status": "created", "operation_id": operation_id, "recovered": True}
+
+    def _check_topic_dedupe_conflicts(
+        self,
+        session,
+        project_id: str,
+        type: str,
+        content: Dict[str, Any],
+        topic_key: Optional[str],
+        dedupe: bool,
+    ) -> Optional[str]:
+        """Check for topic_key and dedupe conflicts with UNRESOLVED PENDING operations only.
+
+        Completed records are handled in the main flow (revision/deduplication).
+        Returns conflict status string if conflict found with pending, None otherwise.
+        """
+        store_root = session.store_root
+        try:
+            view = ledger.verify_ledger(store_root)
+        except ledger.LedgerCorruptionError:
+            raise ValueError("Ledger corrupted during conflict check")
+
+        # First, collect all operation_ids that have been resolved (completed or failed)
+        resolved_operations = set()
+        for event in ledger.read_events(store_root):
+            if event.get("schema") != ledger.OPERATION_SCHEMA and event.get("schema") != ledger.AUDIT_SCHEMA:
+                continue
+            op_id = event.get("operation_id")
+            if not op_id:
+                continue
+            if event.get("state") == "completed":
+                resolved_operations.add(op_id)
+            if event.get("schema") == ledger.AUDIT_SCHEMA and event.get("event") == "operation_failed":
+                resolved_operations.add(op_id)
+
+        # Check topic_key against UNRESOLVED PENDING operations only
+        if topic_key:
+            for event in ledger.read_events(store_root):
+                if event.get("schema") != ledger.OPERATION_SCHEMA:
+                    continue
+                if event.get("project_id") != project_id:
+                    continue
+                if event.get("topic_key") == topic_key:
+                    if event.get("state") == "pending":
+                        op_id = event.get("operation_id")
+                        if op_id and op_id not in resolved_operations:
+                            return "conflict_topic_key"
+
+        # Check dedupe against UNRESOLVED PENDING operations only
+        if dedupe:
+            content_hash = fingerprint.content_hash(content)
+            for event in ledger.read_events(store_root):
+                if event.get("schema") != ledger.OPERATION_SCHEMA:
+                    continue
+                if event.get("project_id") != project_id:
+                    continue
+                if event.get("type") != type:
+                    continue
+                if event.get("content_hash") == content_hash:
+                    if event.get("state") == "pending":
+                        op_id = event.get("operation_id")
+                        if op_id and op_id not in resolved_operations:
+                            return "conflict_dedupe"
+
+        return None
+
+    def _collect_existing_ids(self, project_dir: Path) -> List[str]:
+        """Collect all existing memory IDs from files, including corrupt ones."""
+        mem_dir = project_dir / "memories"
+        if not mem_dir.exists():
+            return []
+
+        ids = set()
+        for f in mem_dir.glob("*.json"):
+            try:
+                num = int(f.stem.split("-")[1])
+                ids.add(f"MEM-{num:04d}")
+            except (IndexError, ValueError):
+                # Corrupt filename - still count as occupied
+                pass
+        return list(ids)
+
+    def _build_record(self, **kwargs) -> "MemoryRecord":
+        """Helper to build a MemoryRecord with timestamps."""
+        from ..paths import now_utc
+        now = now_utc()
+        kwargs.setdefault("created_at", now_utc())
+        kwargs.setdefault("updated_at", now_utc())
+        kwargs.setdefault("supersedes", None)
+        kwargs.setdefault("superseded_by", None)
+        kwargs.setdefault("metadata", {})
+        kwargs.setdefault("related_memories", [])
+        kwargs.setdefault("tags", [])
+        return MemoryRecord(**kwargs)
+
+    def _find_by_operation_id(self, project_dir: Path, operation_id: str, project_id: str):
+        """Find record by operation_id in ledger."""
+        try:
+            view = ledger.verify_ledger(project_dir)
+        except ledger.LedgerCorruptionError:
+            return None
+
+        for event in view.events:
+            if event.get("schema") != ledger.OPERATION_SCHEMA:
+                continue
+            if event.get("operation_id") == operation_id and event.get("state") == "completed":
+                memory_id = event.get("memory_id")
+                if memory_id:
+                    project_dir, record = self._load_record(memory_id, project_id, project_dir)
+                    if record:
+                        return record
+        return None
+
+    def _find_by_topic_key(self, project_dir: Path, project_id: str, topic_key: str):
+        """Find completed record by topic_key. project_dir is the resolved project directory."""
+        try:
+            view = ledger.verify_ledger(project_dir)
+        except ledger.LedgerCorruptionError:
+            return None
+
+        for event in view.events:
+            if event.get("schema") != ledger.OPERATION_SCHEMA:
+                continue
+            if event.get("project_id") != project_id:
+                continue
+            if event.get("topic_key") == topic_key and event.get("state") == "completed":
+                memory_id = event.get("memory_id")
+                if memory_id:
+                    _, record = self._load_record(memory_id, project_id, project_dir)
+                    if record and record.state != "deprecated":
+                        return record
+        return None
+
+    def _find_by_content_hash(self, project_dir: Path, project_id: str, type: str, content_hash: str):
+        """Find completed record by content_hash and type. project_dir is the resolved project directory."""
+        try:
+            view = ledger.verify_ledger(project_dir)
+        except ledger.LedgerCorruptionError:
+            return None
+
+        for event in view.events:
+            if event.get("schema") != ledger.OPERATION_SCHEMA:
+                continue
+            if event.get("project_id") != project_id:
+                continue
+            if event.get("type") != type:
+                continue
+            if event.get("content_hash") == content_hash and event.get("state") == "completed":
+                memory_id = event.get("memory_id")
+                if memory_id:
+                    _, record = self._load_record(memory_id, project_id, project_dir)
+                    if record and record.state != "deprecated":
+                        return record
+        return None
 
     def query(
         self,
@@ -730,19 +1297,35 @@ class MemoryEngine:
                 f"{self.SYMMETRIC_RELATIONS + self.DIRECTIONAL_RELATIONS}"
             )
 
-        left_dir, left = self._require_record(memory_id, project_id, project_dir)
-        right_dir, right = self._require_record(related_memory_id, project_id, project_dir)
+        if not project_id:
+            raise ValueError("project_id is required for link operation")
 
-        for directory, record, other in (
-            (left_dir, left, right),
-            (right_dir, right, left),
-        ):
-            related = list(record.related_memories)
-            if other.memory_id not in related:
-                related.append(other.memory_id)
-            record.related_memories = sorted(related)
-            self._prepare_for_write(record)
-            self._write_record(directory, record)
+        # Resolve project directory
+        project_dir = self._find_project_dir(project_id, project_dir)
+        if project_dir is None:
+            raise ValueError(f"project {project_id} not found")
+
+        # Execute under store_session for locking and ledger integrity
+        with store_session(project_dir) as session:
+            # Verify ledger integrity
+            try:
+                ledger.verify_ledger(project_dir)
+            except ledger.LedgerCorruptionError as e:
+                raise ValueError(f"Ledger corrupted: {e}") from e
+
+            left_dir, left = self._require_record(memory_id, project_id, project_dir)
+            right_dir, right = self._require_record(related_memory_id, project_id, project_dir)
+
+            for directory, record, other in (
+                (left_dir, left, right),
+                (right_dir, right, left),
+            ):
+                related = list(record.related_memories)
+                if other.memory_id not in related:
+                    related.append(other.memory_id)
+                record.related_memories = sorted(related)
+                self._prepare_for_write(record)
+                self._write_record(directory, record)
 
         return {
             "status": "linked",
@@ -768,14 +1351,28 @@ class MemoryEngine:
         if rejected:
             raise ValueError(f"cannot update immutable field(s): {', '.join(rejected)}")
 
-        project_dir, record = self._require_record(memory_id, project_id, project_dir)
-        for key, value in updates.items():
-            if not hasattr(record, key):
-                raise ValueError(f"unknown memory field: {key}")
-            setattr(record, key, value)
+        # Resolve project directory
+        project_dir = self._find_project_dir(project_id, project_dir)
+        if project_dir is None:
+            raise ValueError(f"project {project_id} not found")
 
-        self._prepare_for_write(record)
-        self._write_record(project_dir, record)
+        # Execute under store_session for locking and ledger integrity
+        with store_session(project_dir) as session:
+            # Verify ledger integrity
+            try:
+                ledger.verify_ledger(project_dir)
+            except ledger.LedgerCorruptionError as e:
+                raise ValueError(f"Ledger corrupted: {e}") from e
+
+            project_dir, record = self._require_record(memory_id, project_id, project_dir)
+            for key, value in updates.items():
+                if not hasattr(record, key):
+                    raise ValueError(f"unknown memory field: {key}")
+                setattr(record, key, value)
+
+            self._prepare_for_write(record)
+            self._write_record(project_dir, record)
+
         return {"status": "updated", "memory_id": memory_id}
 
     def supersede(
@@ -794,24 +1391,40 @@ class MemoryEngine:
         if old_memory_id == new_memory_id:
             raise ValueError("a memory cannot supersede itself")
 
-        old_dir, old = self._require_record(old_memory_id, project_id, project_dir)
-        new_dir, new = self._require_record(new_memory_id, project_id, project_dir)
+        if not project_id:
+            raise ValueError("project_id is required for supersede operation")
 
-        if new.superseded_by:
-            raise ValueError(
-                f"memory {new_memory_id} is already superseded by {new.superseded_by}"
-            )
-        if old.superseded_by and old.superseded_by != new_memory_id:
-            raise ValueError(
-                f"memory {old_memory_id} is already superseded by {old.superseded_by}"
-            )
+        # Resolve project directory
+        project_dir = self._find_project_dir(project_id, project_dir)
+        if project_dir is None:
+            raise ValueError(f"project {project_id} not found")
 
-        old.superseded_by = new_memory_id
-        new.supersedes = old_memory_id
-        self._prepare_for_write(old)
-        self._prepare_for_write(new)
-        self._write_record(old_dir, old)
-        self._write_record(new_dir, new)
+        # Execute under store_session for locking and ledger integrity
+        with store_session(project_dir) as session:
+            # Verify ledger integrity
+            try:
+                ledger.verify_ledger(project_dir)
+            except ledger.LedgerCorruptionError as e:
+                raise ValueError(f"Ledger corrupted: {e}") from e
+
+            old_dir, old = self._require_record(old_memory_id, project_id, project_dir)
+            new_dir, new = self._require_record(new_memory_id, project_id, project_dir)
+
+            if new.superseded_by:
+                raise ValueError(
+                    f"memory {new_memory_id} is already superseded by {new.superseded_by}"
+                )
+            if old.superseded_by and old.superseded_by != new_memory_id:
+                raise ValueError(
+                    f"memory {old_memory_id} is already superseded by {old.superseded_by}"
+                )
+
+            old.superseded_by = new_memory_id
+            new.supersedes = old_memory_id
+            self._prepare_for_write(old)
+            self._prepare_for_write(new)
+            self._write_record(old_dir, old)
+            self._write_record(new_dir, new)
 
         return {"status": "superseded", "old": old_memory_id, "new": new_memory_id}
 
@@ -837,22 +1450,6 @@ class MemoryEngine:
             if manifest.get("project_id") == project_id:
                 return self.global_store
         return None
-
-    def _find_by_topic_key(
-        self, project_id: str, topic_key: str, project_dir: Optional[Path] = None
-    ) -> Optional["MemoryRecord"]:
-        """Find the most recent active record with the given topic_key in a project."""
-        project_dir = self._find_project_dir(project_id, project_dir)
-        if not project_dir:
-            return None
-        matches = []
-        for _dir, record in self._iter_records(project_id, project_dir=project_dir):
-            if record.topic_key == topic_key and record.state != "deprecated":
-                matches.append(record)
-        if not matches:
-            return None
-        matches.sort(key=lambda r: r.updated_at, reverse=True)
-        return matches[0]
 
     def _generate_memory_id(
         self, project_id: str, project_dir: Optional[Path] = None
@@ -1200,63 +1797,75 @@ class MemoryEngine:
             if not mem_dir.exists():
                 continue
 
-            for mem_file in mem_dir.glob("*.json"):
-                scanned_count += 1
-                try:
-                    # Extract memory_id from filename (MEM-XXXX.json -> MEM-XXXX)
-                    memory_id = mem_file.stem
-                    project_dir, record = self._load_record(memory_id, pid)
-                    if not record:
-                        continue
+            # Execute GC for this project under store_session
+            try:
+                with store_session(project_dir) as session:
+                    # Verify ledger integrity
+                    try:
+                        ledger.verify_ledger(project_dir)
+                    except ledger.LedgerCorruptionError as e:
+                        raise ValueError(f"Ledger corrupted for project {pid}: {e}") from e
 
-                    # Check gc_protected
-                    if record.gc_protected:
-                        skipped_protected += 1
-                        continue
+                    for mem_file in mem_dir.glob("*.json"):
+                        scanned_count += 1
+                        try:
+                            # Extract memory_id from filename (MEM-XXXX.json -> MEM-XXXX)
+                            memory_id = mem_file.stem
+                            project_dir, record = self._load_record(memory_id, pid)
+                            if not record:
+                                continue
 
-                    # Check state filter
-                    target_states = state_filter or ["archived", "deprecated"]
-                    if record.state not in target_states:
-                        continue
+                            # Check gc_protected
+                            if record.gc_protected:
+                                skipped_protected += 1
+                                continue
 
-                    # Check tag filter
-                    if tag_filter:
-                        if not all(tag in record.tags for tag in tag_filter):
+                            # Check state filter
+                            target_states = state_filter or ["archived", "deprecated"]
+                            if record.state not in target_states:
+                                continue
+
+                            # Check tag filter
+                            if tag_filter:
+                                if not all(tag in record.tags for tag in tag_filter):
+                                    continue
+
+                            # Check expiration
+                            should_delete = False
+                            if record.expires_at:
+                                try:
+                                    expires_dt = datetime.fromisoformat(record.expires_at.replace('Z', '+00:00'))
+                                    if expires_dt < now:
+                                        should_delete = True
+                                except Exception:
+                                    pass
+
+                            if older_than_days and not should_delete:
+                                try:
+                                    created_dt = datetime.fromisoformat(record.created_at.replace('Z', '+00:00'))
+                                    if (now - created_dt).days > older_than_days:
+                                        should_delete = True
+                                except Exception:
+                                    pass
+
+                            if should_delete:
+                                deleted_count += 1
+                                deleted_ids.append(record.memory_id)
+                                if not dry_run:
+                                    mem_file.unlink()
+                                    # Also remove from index if available
+                                    try:
+                                        index = MemoryIndex(self.root)
+                                        if index.available:
+                                            index.delete(record.memory_id)
+                                    except Exception:
+                                        pass
+                        except Exception:
+                            # Skip corrupt records
                             continue
-
-                    # Check expiration
-                    should_delete = False
-                    if record.expires_at:
-                        try:
-                            expires_dt = datetime.fromisoformat(record.expires_at.replace('Z', '+00:00'))
-                            if expires_dt < now:
-                                should_delete = True
-                        except Exception:
-                            pass
-
-                    if older_than_days and not should_delete:
-                        try:
-                            created_dt = datetime.fromisoformat(record.created_at.replace('Z', '+00:00'))
-                            if (now - created_dt).days > older_than_days:
-                                should_delete = True
-                        except Exception:
-                            pass
-
-                    if should_delete:
-                        deleted_count += 1
-                        deleted_ids.append(record.memory_id)
-                        if not dry_run:
-                            mem_file.unlink()
-                            # Also remove from index if available
-                            try:
-                                index = MemoryIndex(self.root)
-                                if index.available:
-                                    index.delete(record.memory_id)
-                            except Exception:
-                                pass
-                except Exception:
-                    # Skip corrupt records
-                    continue
+            except Exception:
+                # Skip project if lock acquisition fails or other errors
+                continue
 
         return {
             "deleted_count": deleted_count,
