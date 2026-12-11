@@ -3,16 +3,17 @@
 | Campo | Valor |
 |---|---|
 | Iniciativa | AEO |
-| Fase | PRE-D0 — documentacion, memoria, trazabilidad y continuidad |
-| Estado de fase | **Closed** — cierre documental 2026-12-10; D0 No Started |
+| Fase | D1 — diseno objetivo y diseno de implementacion |
+| Estado de fase | **In Progress** — diseño objetivo en curso; D0 cerrado (commit be854d7) |
 | Ciclo de vida SE | `DRAFT` |
 | Worktree | `<worktree-root>` (resolver con `git rev-parse --show-toplevel`) |
 | Rama | `feat/adaptive-engineering-orchestrator-foundation` |
 | Base / HEAD | Base `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328`; commit documental `667772303e879daa4822d5097966bd17d2cc418a`; merge PRE-D0 `b364929d706a2b4ac287e1a16626adeaeaac3186`; `origin/main` `b364929d706a2b4ac287e1a16626adeaeaac3186` |
 | Publicacion | PR #127 merged; CI obligatorio PASS; evidencia `AEO-EVD-0007` |
 | Ultima validacion | **MANAGED PASS** — `python SCRIPTS/se.py validate --project DOCS/initiatives/AEO` — 1.969 ms (ejecucion registrada) — 2026-12-10. Valida manifiesto, schemas y colecciones JSON; **no** valida enlaces ni semantica Markdown |
-| Ultima sesion | [`SESSIONS/AEO-SES-0001.md`](SESSIONS/AEO-SES-0001.md) — cerrada 2026-12-10; paquete historico: [`SESSIONS/AEO-SES-0001-CONTINUITY.md`](SESSIONS/AEO-SES-0001-CONTINUITY.md) |
-| Proxima accion autorizada | Ninguna dentro de PRE-D0; D0 No Started, requiere autorizacion separada |
+| Ultima sesion | [`SESSIONS/AEO-SES-D0-0001.md`](SESSIONS/AEO-SES-D0-0001.md) — cerrada (diagnostico completado); paquete: [`SESSIONS/AEO-SES-D0-0001-CONTINUITY.md`](SESSIONS/AEO-SES-D0-0001-CONTINUITY.md) |
+| Sesion actual | [`SESSIONS/AEO-SES-D1-0001.md`](SESSIONS/AEO-SES-D1-0001.md) — diseno objetivo en curso |
+| Proxima accion autorizada | Completar diseno objetivo D1 (TO_BE, componentes, flujos, memoria, orquestacion, observabilidad, gobernanza, SDD P0, backlog); D2 requiere autorizacion separada |
 | Implementacion | No autorizada |
 
 ## 1. Estado en una linea

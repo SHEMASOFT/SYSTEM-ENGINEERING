@@ -215,7 +215,78 @@
 3. `GOVERNANCE/WORKFLOW.md` documenta la via de promocion a JSON si una fase futura lo requiere.
 4. No se declara `se trace` operativo mientras no existan registros JSON.
 
-## AEO-REQ-0010 — Descubribilidad de la iniciativa
+## AEO-REQ-0011 — Arquitectura objetivo documentada (D1)
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0011` |
+| Tipo | REQUIREMENT |
+| Prioridad | critical |
+| Estado | In Progress |
+| Dependencias | `REQ-0001`, `REQ-0003` |
+| Decision | `ADR-1002` (propuesta) |
+| Evidencia | `ARCHITECTURE/TO_BE.md` (D1, DESIGN-ONLY) |
+
+**Descripcion:** AEO debe tener una arquitectura objetivo documentada que defina componentes, responsabilidades, flujos de datos, modelo de memoria, orquestación, observabilidad, gobernanza y estrategia de integración.
+
+**Justificacion:** sin arquitectura objetivo, el diseño de implementación carece de base y los componentes se duplican o se construyen sin coherencia.
+
+**Criterios de aceptacion:**
+1. `ARCHITECTURE/TO_BE.md` contiene la arquitectura objetivo con las nueve capacidades (C1-C9).
+2. Cada capacidad tiene responsabilidades y límites claros.
+3. Las brechas AS-IS están vinculadas a componentes o decisiones (`GAPS.md`).
+4. No existen componentes duplicados sin justificación.
+5. Las decisiones relevantes están documentadas en ADRs.
+
+---
+
+## AEO-REQ-0012 — Primer recorrido funcional (P0)
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0012` |
+| Tipo | REQUIREMENT |
+| Prioridad | critical |
+| Estado | Proposed (D1) |
+| Dependencias | `REQ-0011` |
+| Decision | `ADR-1005` (propuesta) |
+| Evidencia | `ARCHITECTURE/SDD-P0.md` (D1, DESIGN-ONLY) |
+
+**Descripcion:** AEO debe definir una primera entrega funcional (P0) que complete un recorrido real de extremo a extremo: recibir tarea, comprender intención, clasificar riesgo, recuperar contexto, planificar, seleccionar agentes, delegar, supervisar, recoger resultados, verificar, detectar bloqueos, producir informe verificable y cerrar sesión.
+
+**Justificacion:** evitar sobreingeniería construyendo todo horizontalmente; entregar valor funcional temprano y evolucionar después.
+
+**Criterios de aceptacion:**
+1. `ARCHITECTURE/SDD-P0.md` especifica el recorrido P0 de extremo a extremo.
+2. Cada paso del recorrido tiene criterios de aceptación comprobables.
+3. El recorrido funciona con capacidades disponibles, sin depender de funcionalidades futuras.
+4. El backlog de implementación tiene tareas, dependencias y criterios de aceptación.
+
+---
+
+## AEO-REQ-0013 — Estrategia de pruebas y trazabilidad (D1)
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0013` |
+| Tipo | REQUIREMENT |
+| Prioridad | high |
+| Estado | Proposed (D1) |
+| Dependencias | `REQ-0011`, `REQ-0012` |
+| Decision | `ADR-1002` (propuesta) |
+| Evidencia | `REGISTERS/TEST-STRATEGY.md` (D1, DESIGN-ONLY) |
+
+**Descripcion:** AEO debe definir una estrategia de pruebas escalonada y una matriz de trazabilidad que vincule requisitos, tareas, decisiones, evidencias y estados.
+
+**Justificacion:** sin estrategia de pruebas, no se puede verificar que el diseño se implemente correctamente; sin trazabilidad, no se puede auditar qué se hizo.
+
+**Criterios de aceptacion:**
+1. `REGISTERS/TEST-STRATEGY.md` define pruebas escalonadas (afectadas → integración → suite completa).
+2. La matriz de trazabilidad vincula requisitos → tareas → decisiones → evidencias → estados.
+3. Los vacíos se marcan como `Pendiente` o `N/A`, nunca se inventan.
+
+---
+
 
 | Campo | Valor |
 |---|---|

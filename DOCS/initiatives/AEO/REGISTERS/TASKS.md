@@ -31,6 +31,19 @@
 | `TASK-0007` | `AEO-TASK-0007` | Verificacion | Revalidar auditoria de memoria en D0 | `REQ-0004`, `REQ-0008` | Proposed |
 | `TASK-0008` | `AEO-TASK-0008` | Creacion | Resolver inconsistencia de `DOCS/README.md` | `REQ-0010` | Proposed |
 | `TASK-0009` | `AEO-TASK-0009` | Publicacion | Commit / publicacion de PRE-D0 | `REQ-0001` | Completed |
+| `TASK-0010` | `AEO-TASK-0010` | Planificacion | Autorizar y planificar D1 | `REQ-0011`, `REQ-0012` | Proposed |
+| `TASK-0011` | `AEO-TASK-0011` | Creacion | Diseno arquitectura objetivo (TO_BE) | `REQ-0011` | In Progress |
+| `TASK-0012` | `AEO-TASK-0012` | Creacion | Modelo lógico de componentes y responsabilidades | `REQ-0011` | Proposed |
+| `TASK-0013` | `AEO-TASK-0013` | Creacion | Flujos de datos y secuencias de ejecución | `REQ-0011` | Proposed |
+| `TASK-0014` | `AEO-TASK-0014` | Creacion | Modelo de contexto y memoria | `REQ-0004`, `REQ-0011` | Proposed |
+| `TASK-0015` | `AEO-TASK-0015` | Creacion | Modelo de orquestación y selección de agentes | `REQ-0011` | Proposed |
+| `TASK-0016` | `AEO-TASK-0016` | Creacion | Modelo de observabilidad, evaluación y aprendizaje | `REQ-0011` | Proposed |
+| `TASK-0017` | `AEO-TASK-0017` | Creacion | Modelo de permisos, aprobaciones y gobernanza | `REQ-0005`, `REQ-0011` | Proposed |
+| `TASK-0018` | `AEO-TASK-0018` | Creacion | Estrategia de integración con OpenCode y otros harnesses | `REQ-0011` | Proposed |
+| `TASK-0019` | `AEO-TASK-0019` | Creacion | ADRs de decisiones arquitectónicas D1 | `REQ-0011` | Proposed |
+| `TASK-0020` | `AEO-TASK-0020` | Creacion | SDD de primera entrega funcional (P0) | `REQ-0012` | Proposed |
+| `TASK-0021` | `AEO-TASK-0021` | Planificacion | Backlog de implementación con tareas, dependencias y criterios | `REQ-0012` | Proposed |
+| `TASK-0022` | `AEO-TASK-0022` | Creacion | Estrategia de pruebas y matriz de trazabilidad | `REQ-0013` | Proposed |
 
 ## AEO-TASK-0001 â€” Crear worktree y rama aislados
 
@@ -202,4 +215,251 @@
 | Evidencia | `AEO-EVD-0007` |
 
 **Resultado:** commit `667772303e879daa4822d5097966bd17d2cc418a`; push a `feat/adaptive-engineering-orchestrator-foundation`; PR #127 merged; merge `b364929d706a2b4ac287e1a16626adeaeaac3186`; CI obligatorio PASS. No se reescribieron commits. El cierre documental del parche de cierre (commit de cierre del parche) no esta versionado y queda pendiente de autorizacion especifica.
+
+## AEO-TASK-0010 — Autorizar y planificar D1
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0010` |
+| Clase | Planificacion |
+| Fase | D1 |
+| Prioridad | critical |
+| Dependencias | `TASK-0005` |
+| Requisitos | `REQ-0011`, `REQ-0012` |
+| Responsable | SHEMASOFT + SHEMA-AI Coordinador |
+| Autorizacion | Requiere autorizacion expresa del propietario |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** obtener autorizacion de D1 y aprobar su alcance, metodo y entregables de diseño objetivo.
+
+**Criterios de finalizacion:** autorizacion de D1 registrada; alcance, metodo y entregables de D1 aprobados; G1 evaluado.
+
+## AEO-TASK-0011 — Diseño arquitectura objetivo (TO_BE)
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0011` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | critical |
+| Dependencias | `TASK-0010` |
+| Requisitos | `REQ-0011` |
+| Responsable | SHEMA-AI Coordinador (Architect delegado) |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | In Progress |
+| Evidencia | `ARCHITECTURE/TO_BE.md` (DESIGN-ONLY) |
+
+**Objetivo:** definir la arquitectura objetivo de AEO como Engineering Control Plane con las nueve capacidades (C1-C9).
+
+**Criterios de finalizacion:** `ARCHITECTURE/TO_BE.md` cubre las nueve capacidades con responsabilidades y límites claros; brechas AS-IS vinculadas a componentes; no hay componentes duplicados sin justificación; decisiones documentadas en ADR.
+
+## AEO-TASK-0012 — Modelo lógico de componentes y responsabilidades
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0012` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0011` |
+| Requisitos | `REQ-0011` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir componentes, responsabilidades, entradas y salidas para cada capacidad (C1-C9).
+
+**Criterios de finalizacion:** modelo lógico completo con mapeo requisito → tarea → componente; sin duplicación injustificada.
+
+## AEO-TASK-0013 — Flujos de datos y secuencias de ejecución
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0013` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0012` |
+| Requisitos | `REQ-0011` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir flujos de datos y secuencias de ejecución de extremo a extremo para el recorrido P0.
+
+**Criterios de finalizacion:** flujos documentados desde recepción de tarea hasta cierre de sesión; puntos de decisión y handoffs identificados.
+
+## AEO-TASK-0014 — Modelo de contexto y memoria
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0014` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0011` |
+| Requisitos | `REQ-0004`, `REQ-0011` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir el modelo de memoria con tres capas (contexto de sesión, memoria canónica, Experience Memory) y reglas de recuperación, deduplicación, retención y trazabilidad.
+
+**Criterios de finalizacion:** modelo de memoria sin almacenes paralelos sin justificación; memoria auxiliar subordinada como recuperación, no fuente de verdad.
+
+## AEO-TASK-0015 — Modelo de orquestación y selección de agentes
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0015` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0012` |
+| Requisitos | `REQ-0011` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir cómo se seleccionan, delegan y coordinan agentes; perfiles de capacidades; control de concurrencia; fallback y recuperación.
+
+**Criterios de finalizacion:** modelo de selección basado en evidencia; un agente no aprueba su propio trabajo; revisión independiente por agente distinto.
+
+## AEO-TASK-0016 — Modelo de observabilidad, evaluación y aprendizaje
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0016` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0012` |
+| Requisitos | `REQ-0011` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir métricas de observabilidad, ciclo de aprendizaje adaptativo, reglas para propuesta y adopción de cambios.
+
+**Criterios de finalizacion:** métricas definidas con umbrales; ciclo de aprendizaje con aprobación humana; nunca modificar contratos autónomamente.
+
+## AEO-TASK-0017 — Modelo de permisos, aprobaciones y gobernanza
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0017` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0011` |
+| Requisitos | `REQ-0005`, `REQ-0011` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir matriz de permisos, reglas de gobernanza, separación recomendación-autorización, protección de operaciones destructivas.
+
+**Criterios de finalizacion:** matriz de permisos completa; ningún agente aprueba su propio trabajo; operaciones destructivas protegidas.
+
+## AEO-TASK-0018 — Estrategia de integración con OpenCode y otros harnesses
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0018` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0012` |
+| Requisitos | `REQ-0011` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir integración con OpenCode como harness inicial y adaptadores gobernados para otros harnesses.
+
+**Criterios de finalizacion:** interfaz común de adaptadores; selección de harness basada en evidencia; sin dependencia de un único proveedor.
+
+## AEO-TASK-0019 — ADRs de decisiones arquitectónicas D1
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0019` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | critical |
+| Dependencias | `TASK-0011` |
+| Requisitos | `REQ-0011` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** registrar decisiones arquitectónicas como ADR con alternativas, criterios y consecuencias.
+
+**Criterios de finalizacion:** ADR-1002 (arquitectura objetivo), ADR-1003 (modelo de memoria), ADR-1004 (integración OpenCode), ADR-1005 (estrategia P0) creadas y en estado Proposed pendiente de aprobación del propietario.
+
+## AEO-TASK-0020 — SDD de primera entrega funcional (P0)
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0020` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | critical |
+| Dependencias | `TASK-0011`, `TASK-0012` |
+| Requisitos | `REQ-0012` |
+| Responsable | Architect |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** especificar la primera entrega funcional (P0) que complete el recorrido de extremo a extremo: recibir tarea, comprender, clasificar, recuperar contexto, planificar, seleccionar agentes, delegar, supervisar, recoger resultados, verificar, detectar bloqueos, producir informe verificable y cerrar sesión.
+
+**Criterios de finalizacion:** `ARCHITECTURE/SDD-P0.md` especifica el recorrido P0 con criterios de aceptación comprobables; funciona con capacidades disponibles sin depender de P1/P2.
+
+## AEO-TASK-0021 — Backlog de implementación
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0021` |
+| Clase | Planificacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0020` |
+| Requisitos | `REQ-0012` |
+| Responsable | Planner |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir el backlog de implementación con tareas, dependencias, prioridades y criterios de aceptación para el primer incremento.
+
+**Criterios de finalizacion:** backlog con tareas ordenadas por valor, dependencias, criterios de aceptación, estrategia de pruebas vinculada.
+
+## AEO-TASK-0022 — Estrategia de pruebas y matriz de trazabilidad
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0022` |
+| Clase | Creacion |
+| Fase | D1 |
+| Prioridad | high |
+| Dependencias | `TASK-0011` |
+| Requisitos | `REQ-0013` |
+| Responsable | Tester |
+| Autorizacion | Requiere autorizacion de D1 |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** definir estrategia de pruebas escalonada y matriz de trazabilidad que vincule requisitos, tareas, decisiones, evidencias y estados.
+
+**Criterios de finalizacion:** pruebas escalonadas (afectadas → integración → suite completa); matriz de trazabilidad con vacíos marcados como Pendiente o N/A, nunca inventados.
 

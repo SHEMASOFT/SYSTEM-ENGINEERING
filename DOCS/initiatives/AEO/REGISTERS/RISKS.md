@@ -30,6 +30,11 @@
 | AEO-RSK-0010 | Confundir REPORTED con VERIFIED | Medium | High | High | Open |
 | AEO-RSK-0011 | Ampliación de alcance implícita durante el diagnóstico | Medium | High | High | Open |
 | AEO-RSK-0012 | D0 se prolonga sin criterio de salida claro | Medium | Medium | Medium | Open |
+| AEO-RSK-D1-0001 | Sobreingeniería: construir todas las capacidades horizontalmente | Medium | High | High | Open |
+| AEO-RSK-D1-0002 | Duplicación de capacidades existentes de SYSTEM-ENGINEERING | Medium | High | High | Open |
+| AEO-RSK-D1-0003 | Auto-aprobación de decisiones arquitectónicas | Medium | High | High | Open |
+| AEO-RSK-D1-0004 | Dependencia excesiva de un único proveedor/modelo | Medium | High | High | Open |
+| AEO-RSK-D1-0005 | Memoria auxiliar como fuente de verdad | Medium | High | High | Open |
 
 ## AEO-RSK-0001 â€” Deriva Markdown vs JSON
 
@@ -159,4 +164,64 @@
 **Mitigación:** Criterios de aceptación definidos de antemano; revisión de propietario en hitos intermedios.
 
 **Responsable:** Planner. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0001 — Sobreingeniería: construir todas las capacidades horizontalmente
+
+**Causa:** AEO es ambicioso y existe tendencia a diseñar todas las capacidades (C1-C9) de forma simultánea y completa.
+
+**Efecto:** sobreingeniería, delays en la entrega de valor, componentes sin uso inmediato, mayor complejidad de mantenimiento.
+
+**Mitigación:** construir verticalmente (P0 primero); entregar recorrido funcional completo antes de añadir capacidades; priorizar por valor funcional y dependencias.
+
+**Responsable:** Planner / Architect. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0002 — Duplicación de capacidades existentes de SYSTEM-ENGINEERING
+
+**Causa:** AEO aspira a cubrir áreas que ya están cubiertas por SYSTEM-ENGINEERING (agentes, skills, schemas, comandos, gates, lifecycle, políticas, CI).
+
+**Efecto:** componentes duplicados sin justificación, confusión sobre qué usar, mayor costo de mantenimiento.
+
+**Mitigación:** reutilizar mecanismos existentes; cada componente nuevo debe justificar por qué no puede resolverse con lo existente; adaptadores gobernados en lugar de duplicación.
+
+**Responsable:** Architect. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0003 — Auto-aprobación de decisiones arquitectónicas
+
+**Causa:** el coordinador (agente) podría aprobar sus propias decisiones de arquitectura sin intervención del propietario.
+
+**Efecto:** decisiones arquitectónicas sin supervisión humana, posible desalineación con los objetivos del propietario.
+
+**Mitigación:** todas las ADR de D1 requieren aprobación explícita del propietario; ningún agente aprueba su propia decisión.
+
+**Responsable:** Architect / Reviewer. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0004 — Dependencia excesiva de un único proveedor/modelo
+
+**Causa:** diseñar componentes que dependan de un único proveedor de IA o harness sin capa de abstracción.
+
+**Efecto:** bloqueo ante cambios de proveedor, falta de portabilidad, mayor costo si el proveedor cambia precios o condiciones.
+
+**Mitigación:** independencia de proveedor y modelo; adaptadores gobernados; selección de modelos basada en evidencia, no en popularidad.
+
+**Responsable:** Architect. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0005 — Memoria auxiliar como fuente de verdad
+
+**Causa:** usar `se memory` (almacenamiento global, no versionado) como registro histórico o fuente de decisión en lugar de documentos versionados en Git.
+
+**Efecto:** decisiones sin respaldo versionado, pérdida de contexto, memoria no auditable.
+
+**Mitigación:** memoria solo como recuperación; documentos versionados como fuente de verdad; escritura de memoria solo con autorización y confirmación `query`/`get`.
+
+**Responsable:** Coordinator / Analyst. **Estado:** Open.
 

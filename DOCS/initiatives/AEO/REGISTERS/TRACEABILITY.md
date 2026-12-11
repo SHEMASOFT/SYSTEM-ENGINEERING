@@ -30,6 +30,9 @@
 | `AEO-REQ-0008` Deuda de memoria D0 | `AEO-TASK-0006` (propuesta) | `AEO-TASK-0007` (D0, completado) | `ADR-1001` | `AEO-EVD-0004` | Proposed |
 | `AEO-REQ-0009` Markdown-first | `AEO-TASK-0002` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0003`, `AEO-EVD-0006` | In Progress |
 | `AEO-REQ-0010` Descubribilidad | `AEO-TASK-0002`, `AEO-TASK-0008` (propuesta) | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0001`, `AEO-EVD-0003` | In Progress |
+| `AEO-REQ-0011` Arquitectura objetivo | `AEO-TASK-0011` | `AEO-TASK-0019` (ADR) | `ADR-1002` (propuesta) | `ARCHITECTURE/TO_BE.md` | In Progress |
+| `AEO-REQ-0012` Primer recorrido P0 | `AEO-TASK-0020` (SDD), `AEO-TASK-0021` (backlog) | `AEO-TASK-0022` (pruebas) | `ADR-1005` (propuesta) | `ARCHITECTURE/SDD-P0.md`, `REGISTERS/BACKLOG-P0.md` | Proposed |
+| `AEO-REQ-0013` Estrategia de pruebas y trazabilidad | `AEO-TASK-0022` | `AEO-TASK-0022` | `ADR-1002` (propuesta) | `REGISTERS/TEST-STRATEGY.md` | Proposed |
 
 ## Metodo
 
@@ -70,6 +73,10 @@
 | `REQ-0008` â†’ verificacion de los 17 hallazgos | Pendiente | D0 no iniciado |
 | `REQ-0010` â†’ enlace desde `DOCS/README.md` | Pendiente | `TASK-0008` `Proposed`; modificar `DOCS/README.md` no esta autorizado |
 | `TASK-0008` â†’ evidencia | Vacio | Tarea propuesta sin ejecucion |
+| `REQ-0011` â†’ arquitectura objetivo (TO_BE) | Pendiente | `TASK-0011` a `TASK-0019` en `Proposed` o `In Progress`; D1 en curso |
+| `REQ-0012` â†’ primer recorrido P0 | Pendiente | `TASK-0020` a `TASK-0022` en `Proposed`; D1 en curso |
+| `REQ-0013` â†’ estrategia de pruebas y trazabilidad | Pendiente | `TASK-0022` en `Proposed`; D1 en curso |
+| `TASK-0012` a `TASK-0022` â†’ evidencia | Vacio | Tareas propuestas sin ejecucion |
 
 **Resueltas el 2026-12-10:** `REQ-0002` â†’ cierre formal (sesion cerrada sin memoria; `AEO-SES-0001` y `AEO-EVD-0007`); `TASK-0009` â†’ evidencia (`AEO-EVD-0007`).
 ## Promocion futura

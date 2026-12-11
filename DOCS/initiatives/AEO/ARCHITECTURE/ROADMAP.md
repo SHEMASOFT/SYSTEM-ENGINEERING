@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | Iniciativa | AEO |
-| Fase actual | PRE-D0 |
-| Estado | Listo para revision del propietario |
+| Fase actual | D1 — diseno objetivo y diseno de implementacion |
+| Estado | In Progress |
 | Ultima actualizacion | 2026-12-10 |
 
 ## 1. Principios
@@ -19,8 +19,8 @@
 | Fase | Objetivo | Estado | Entrada | Salida | Autorizacion requerida |
 |---|---|---|---|---|---|
 | PRE-D0 | Documentacion, memoria, trazabilidad y continuidad | **Listo para revision** | Diseno aprobado y Puerta B | Estructura validada + revision del propietario | Aprobacion de PRE-D0 |
-| D0 | Diagnostico AS-IS real | No iniciado | PRE-D0 aprobado; G0 | `AS_IS.md` y `GAPS.md` verificados | Autorizacion expresa para D0 |
-| D1 | Diseno TO-BE | No iniciado | D0 aprobado; G1 | Arquitectura, alternativas, ADRs y plan | Aprobacion de diseno |
+| D0 | Diagnostico AS-IS real | Cerrado | PRE-D0 aprobado; G0 | `AS_IS.md` y `GAPS.md` verificados | Autorizacion expresa para D0 |
+| D1 | Diseno TO-BE | In Progress | D0 aprobado; G1 | Arquitectura, alternativas, ADRs y plan | Aprobacion de diseno |
 | D2 | Implementacion (si se autoriza) | No iniciado | G2 + G3 | Implementacion verificable | Autorizacion de implementacion |
 | D3 | Verificacion | No iniciado | G4 | Evidencia de verificacion | Autorizacion de verificacion |
 | D4 | Aceptacion | No iniciado | G5 | Aceptacion formal | Aceptacion del propietario |

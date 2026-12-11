@@ -1,0 +1,102 @@
+# BACKLOG-P0 — Backlog de implementación, primera entrega (D1)
+
+| Campo | Valor |
+|---|---|
+| ID | BACKLOG-P0 |
+| Título | Backlog de implementación para P0 (recorrido de extremo a extremo) |
+| Estado | Proposed (D1) |
+| Fecha | 2026-12-10 |
+| Autor | SHEMA-AI Coordinador (rol Planner delegado) |
+| Clasificacion | DESIGN-ONLY |
+| Depende de | `ARCHITECTURE/SDD-P0.md`, `ARCHITECTURE/TO_BE.md` |
+| Requisitos | `REQ-0011`, `REQ-0012` |
+
+## 1. Proposito
+
+Definir el backlog de implementación para la primera entrega funcional (P0) de AEO, con tareas, dependencias, prioridades y criterios de aceptación. El backlog sigue la estrategia de construir verticalmente (P0 primero): entregar un recorrido completo de extremo a extremo antes de añadir capacidades avanzadas.
+
+## 2. Tareas del backlog P0
+
+| ID | Tarea | Descripción | Dependencias | Prioridad | Criterios de aceptación | Estado |
+|---|---|---|---|---|---|---|
+| P0-T1 | Validar arquitectura TO_BE con propietario | Revisar y aprobar `ARCHITECTURE/TO_BE.md` | — | High | Propietario aprueba TO_BE | Proposed |
+| P0-T2 | Validar componentes C1-C9 con propietario | Revisar y aprobar `ARCHITECTURE/COMPONENTS.md` | P0-T1 | High | Propietario aprueba componentes | Proposed |
+| P0-T3 | Validar flujos de ejecución P0 | Revisar y aprobar `ARCHITECTURE/FLOWS.md` | P0-T1 | High | Propietario aprueba flujos | Proposed |
+| P0-T4 | Validar modelo de memoria C6 | Revisar y aprobar `ARCHITECTURE/MEMORY.md` | P0-T1 | Medium | Propietario aprueba modelo de memoria | Proposed |
+| P0-T5 | Validar orquestación C3 y ejecución C4 | Revisar y aprobar `ARCHITECTURE/ORCHESTRATION.md` | P0-T2 | Medium | Propietario aprueba orquestación | Proposed |
+| P0-T6 | Validar observabilidad C7 | Revisar y aprobar `ARCHITECTURE/OBSERVABILITY.md` | P0-T2 | Medium | Propietario aprueba observabilidad | Proposed |
+| P0-T7 | Validar gobernanza C9 | Revisar y aprobar `ARCHITECTURE/GOVERNANCE.md` | P0-T2 | Medium | Propietario aprueba gobernanza | Proposed |
+| P0-T8 | Validar integración OpenCode | Revisar y aprobar `ARCHITECTURE/INTEGRATION.md` | P0-T2 | Medium | Propietario aprueba integración | Proposed |
+| P0-T9 | Ejecutar recorrido P0 de prueba (tarea simple) | Ejecutar P0 con tarea de baja complejidad | P0-T1 a P0-T8 | High | Recorrido completo ejecuta sin errores | Proposed |
+| P0-T10 | Verificar resultados con pruebas y revisión | Ejecutar C5 sobre resultado de P0-T9 | P0-T9 | High | Pruebas y revisión pasan | Proposed |
+| P0-T11 | Producir informe final verificable | Documentar resultado en `SESSIONS/` o `REGISTERS/EVIDENCE.md` | P0-T10 | High | Informe verificable existe | Proposed |
+| P0-T12 | Cerrar sesión P0 y conservar continuidad | Generar paquete de continuidad | P0-T11 | High | Sesión cerrada, paquete de continuidad existe | Proposed |
+| P0-T13 | Revisión de propietario de P0 | Propietario revisa todo el recorrido P0 | P0-T12 | High | Propietario aprueba P0 | Proposed |
+| P0-T14 | Decisión sobre iniciar D2 | Propietario decide si iniciar implementación D2 | P0-T13 | High | Decisión documentada | Proposed |
+
+## 3. Dependencias entre tareas
+
+```
+P0-T1 --> P0-T2 --> P0-T3
+            |         |
+            v         v
+          P0-T4   P0-T5
+            |         |
+            v         v
+          P0-T6   P0-T7
+            |         |
+            v         v
+          P0-T8
+            |
+            v
+          P0-T9 --> P0-T10 --> P0-T11 --> P0-T12 --> P0-T13 --> P0-T14
+```
+
+## 4. Priorización
+
+| Prioridad | Criterio | Tareas |
+|---|---|---|
+| High | Crítico para el recorrido P0 de extremo a extremo | P0-T1, P0-T2, P0-T3, P0-T9, P0-T10, P0-T11, P0-T12, P0-T13 |
+| Medium | Importante pero no bloquea el recorrido mínimo | P0-T4, P0-T5, P0-T6, P0-T7, P0-T8, P0-T14 |
+
+## 5. Estimación de esfuerzo (relativa)
+
+| Tarea | Esfuerzo estimado | Unidades |
+|---|---|---|
+| P0-T1 | 1 | día |
+| P0-T2 | 0.5 | día |
+| P0-T3 | 0.5 | día |
+| P0-T4 | 0.5 | día |
+| P0-T5 | 0.5 | día |
+| P0-T6 | 0.5 | día |
+| P0-T7 | 0.5 | día |
+| P0-T8 | 0.5 | día |
+| P0-T9 | 2 | días |
+| P0-T10 | 1 | día |
+| P0-T11 | 0.5 | día |
+| P0-T12 | 0.5 | día |
+| P0-T13 | 1 | día |
+| P0-T14 | 0.5 | día |
+
+**Total estimado:** ~9 días de trabajo efectivo (distribuidos en varias sesiones).
+
+## 6. Reglas de ejecución del backlog
+
+| Regla | Descripción |
+|---|---|
+| B-1: Solo tareas autorizadas | Ninguna tarea de P0 se ejecuta sin autorización del propietario. |
+| B-2: No implementar código de sistema | P0 no modifica código, agentes, skills, policies, prompts o CI de SYSTEM-ENGINEERING. |
+| B-3: No escribir memoria auxiliar | P0 no usa `se memory` para escribir; usa documentos versionados en Git. |
+| B-4: No commit sin autorización | Ningún commit se crea sin autorización explícita del propietario. |
+| B-5: Prioridad por valor | Las tareas de mayor prioridad (High) se ejecutan antes que las de menor prioridad (Medium). |
+
+## 7. Relación con otros documentos
+
+| Documento | Relación |
+|---|---|
+| `ARCHITECTURE/SDD-P0.md` | Especificación de diseño de P0 (este backlog implementa el SDD) |
+| `ARCHITECTURE/TO_BE.md` | Arquitectura objetivo (P0 es subconjunto) |
+| `ARCHITECTURE/COMPONENTS.md` | Modelo lógico de componentes (P0 implementa subconjunto) |
+| `ARCHITECTURE/FLOWS.md` | Flujos de ejecución (P0 sigue el flujo principal) |
+| `REGISTERS/TEST-STRATEGY.md` | Estrategia de pruebas (P0-T9 a P0-T11 usan esta estrategia) |
+| `REGISTERS/TASKS.md` | Registra TASK-0020 (SDD-P0) y TASK-0021 (backlog P0) como tareas de D1 |
