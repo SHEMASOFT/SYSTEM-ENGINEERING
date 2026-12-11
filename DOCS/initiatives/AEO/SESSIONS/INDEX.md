@@ -18,9 +18,10 @@
 | ID | Fecha | Fase | Titulo | Estado | Evidencia |
 |---|---|---|---|---|---|
 | `AEO-SES-0001` | 2026-12-10 | PRE-D0 | Creacion y validacion del sistema documental | Cerrada | `AEO-EVD-0001`, `AEO-EVD-0002`, `AEO-EVD-0003`, `AEO-EVD-0006`, `AEO-EVD-0007` |
+| `AEO-SES-D0-0001` | 2026-12-10 | D0 | Diagnostico AS-IS de AEO | Cerrada (diagnostico completado) | `AEO-EVD-0002`, `AEO-EVD-0004` |
 
 ## Paquetes de continuidad
 
 | Sesion | Documento | Estado | Nota |
 |---|---|---|---|
-| `AEO-SES-0001` | [`AEO-SES-0001-CONTINUITY.md`](AEO-SES-0001-CONTINUITY.md) | Historico | Sesion cerrada 2026-12-10; paquete conservado para trazabilidad |
+| `AEO-SES-D0-0001` | [`AEO-SES-D0-0001-CONTINUITY.md`](AEO-SES-D0-0001-CONTINUITY.md) | Historico | Sesion D0 cerrada 2026-12-10; diagnostico AS-IS completado; paquete conservado para trazabilidad |

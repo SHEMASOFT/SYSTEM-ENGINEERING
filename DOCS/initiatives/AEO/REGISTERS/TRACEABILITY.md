@@ -1,4 +1,4 @@
-# TRACEABILITY — Matriz de trazabilidad
+﻿# TRACEABILITY â€” Matriz de trazabilidad
 
 | Campo | Valor |
 |---|---|
@@ -23,11 +23,11 @@
 | `AEO-REQ-0001` Seguimiento versionado | `AEO-TASK-0001`, `AEO-TASK-0002`, `AEO-TASK-0009` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0001`, `AEO-EVD-0002`, `AEO-EVD-0003`, `AEO-EVD-0007` | In Progress |
 | `AEO-REQ-0002` Continuidad | `AEO-TASK-0004` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0003` | In Progress |
 | `AEO-REQ-0003` Trazabilidad | `AEO-TASK-0002`, `AEO-TASK-0004` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0003`, `AEO-EVD-0006` | In Progress |
-| `AEO-REQ-0004` Memoria auxiliar | `AEO-TASK-0002` | `AEO-TASK-0005`, `AEO-TASK-0007` (D0, propuesta) | `ADR-1001` | `AEO-EVD-0004` | In Progress |
+| `AEO-REQ-0004` Memoria auxiliar | `AEO-TASK-0002` | `AEO-TASK-0005`, `AEO-TASK-0007` (D0, completado) | `ADR-1001` | `AEO-EVD-0004` | In Progress |
 | `AEO-REQ-0005` Gobernanza | `AEO-TASK-0001`, `AEO-TASK-0002`, `AEO-TASK-0004` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0001`, `AEO-EVD-0003` | In Progress |
 | `AEO-REQ-0006` Validacion MANAGED | `AEO-TASK-0002`, `AEO-TASK-0003` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0002`, `AEO-EVD-0006` | In Progress |
-| `AEO-REQ-0007` Clasificacion epistemica | `AEO-TASK-0002` | `AEO-TASK-0005`, `AEO-TASK-0007` (D0, propuesta) | `ADR-1001` | `AEO-EVD-0002`, `AEO-EVD-0004`, `AEO-EVD-0006` | In Progress |
-| `AEO-REQ-0008` Deuda de memoria D0 | `AEO-TASK-0006` (propuesta) | `AEO-TASK-0007` (D0, propuesta) | `ADR-1001` | `AEO-EVD-0004` | Proposed |
+| `AEO-REQ-0007` Clasificacion epistemica | `AEO-TASK-0002` | `AEO-TASK-0005`, `AEO-TASK-0007` (D0, completado) | `ADR-1001` | `AEO-EVD-0002`, `AEO-EVD-0004`, `AEO-EVD-0006` | In Progress |
+| `AEO-REQ-0008` Deuda de memoria D0 | `AEO-TASK-0006` (propuesta) | `AEO-TASK-0007` (D0, completado) | `ADR-1001` | `AEO-EVD-0004` | Proposed |
 | `AEO-REQ-0009` Markdown-first | `AEO-TASK-0002` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0003`, `AEO-EVD-0006` | In Progress |
 | `AEO-REQ-0010` Descubribilidad | `AEO-TASK-0002`, `AEO-TASK-0008` (propuesta) | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0001`, `AEO-EVD-0003` | In Progress |
 
@@ -39,7 +39,7 @@
 - `TASK-0004` preparo la sesion inicial y el registro de evidencia/autorizaciones (`REQ-0002`, `REQ-0003`, `REQ-0005`).
 - `TASK-0005` es la revision del propietario; se completo con la aprobacion del propietario del informe de auditoria post-merge y el patch de cierre el 2026-12-10, y el cierre formal del parche de cierre documental con el commit de cierre del parche.
 - `TASK-0009` fue la publicacion de PRE-D0; se completo con commit `6677723`, push, PR #127 y merge `b364929`; evidencia `AEO-EVD-0007`. No se reescribieron commits.
-- `TASK-0007` y `TASK-0008` siguen `Proposed`; sus columnas no se rellenan con trabajo no ejecutado.
+- `TASK-0007` se completo en D0 con `AEO-EVD-0004` revalidado (17 hallazgos, 8 VERIFIED, 9 REPORTED). `TASK-0008` sigue `Proposed`; sus columnas no se rellenan con trabajo no ejecutado.
 
 ## Requisitos cumplidos
 
@@ -66,12 +66,13 @@
 
 | Relacion | Estado | Nota |
 |---|---|---|
-| `REQ-0004` → verificacion independiente de limitaciones | Pendiente | `TASK-0007` esta `Proposed`; D0 no iniciado |
-| `REQ-0008` → verificacion de los 17 hallazgos | Pendiente | D0 no iniciado |
-| `REQ-0010` → enlace desde `DOCS/README.md` | Pendiente | `TASK-0008` `Proposed`; modificar `DOCS/README.md` no esta autorizado |
-| `TASK-0008` → evidencia | Vacio | Tarea propuesta sin ejecucion |
+| `REQ-0004` â†’ verificacion independiente de limitaciones | Pendiente | `TASK-0007` esta `Proposed`; D0 no iniciado |
+| `REQ-0008` â†’ verificacion de los 17 hallazgos | Pendiente | D0 no iniciado |
+| `REQ-0010` â†’ enlace desde `DOCS/README.md` | Pendiente | `TASK-0008` `Proposed`; modificar `DOCS/README.md` no esta autorizado |
+| `TASK-0008` â†’ evidencia | Vacio | Tarea propuesta sin ejecucion |
 
-**Resueltas el 2026-12-10:** `REQ-0002` → cierre formal (sesion cerrada sin memoria; `AEO-SES-0001` y `AEO-EVD-0007`); `TASK-0009` → evidencia (`AEO-EVD-0007`).
+**Resueltas el 2026-12-10:** `REQ-0002` â†’ cierre formal (sesion cerrada sin memoria; `AEO-SES-0001` y `AEO-EVD-0007`); `TASK-0009` â†’ evidencia (`AEO-EVD-0007`).
 ## Promocion futura
 
 Si una fase posterior introduce registros JSON canonicos, la matriz se regenerara desde las colecciones y se mantendra este documento como vista o se archivara mediante ADR. No se mantendran dos fuentes de verdad. La conversion exigira auditoria de schemas, mapeo de categorias y estados, conservacion de informacion semantica, contrato de sucesores, ADR especifico y aprobacion del propietario (ver `../TEMPLATES/README.md` y `../GOVERNANCE/WORKFLOW.md`).
+

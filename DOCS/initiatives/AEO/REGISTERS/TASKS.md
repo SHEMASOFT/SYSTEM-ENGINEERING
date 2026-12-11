@@ -1,4 +1,4 @@
-# TASKS — Trabajo planificado y ejecutado
+﻿# TASKS â€” Trabajo planificado y ejecutado
 
 | Campo | Valor |
 |---|---|
@@ -32,7 +32,7 @@
 | `TASK-0008` | `AEO-TASK-0008` | Creacion | Resolver inconsistencia de `DOCS/README.md` | `REQ-0010` | Proposed |
 | `TASK-0009` | `AEO-TASK-0009` | Publicacion | Commit / publicacion de PRE-D0 | `REQ-0001` | Completed |
 
-## AEO-TASK-0001 — Crear worktree y rama aislados
+## AEO-TASK-0001 â€” Crear worktree y rama aislados
 
 | Campo | Valor |
 |---|---|
@@ -51,7 +51,7 @@
 
 **Criterios de finalizacion:** worktree en `<worktree-root>`; rama `feat/adaptive-engineering-orchestrator-foundation`; `HEAD` igual a `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328`; sin tocar otros worktrees.
 
-## AEO-TASK-0002 — Crear `PROJECT.json` y estructura documental
+## AEO-TASK-0002 â€” Crear `PROJECT.json` y estructura documental
 
 | Campo | Valor |
 |---|---|
@@ -70,7 +70,7 @@
 
 **Criterios de finalizacion:** `PROJECT.json` MANAGED valido; 35 archivos creados; sin JSON adicional; sin modificar documentacion ajena.
 
-## AEO-TASK-0003 — Ejecutar validacion MANAGED
+## AEO-TASK-0003 â€” Ejecutar validacion MANAGED
 
 | Campo | Valor |
 |---|---|
@@ -89,7 +89,7 @@
 
 **Criterios de finalizacion:** `python SCRIPTS/se.py validate --project DOCS/initiatives/AEO` con resultado PASS; comando, duracion y salida registrados; sin efectos sobre datos ajenos.
 
-## AEO-TASK-0004 — Preparar sesion inicial y continuidad
+## AEO-TASK-0004 â€” Preparar sesion inicial y continuidad
 
 | Campo | Valor |
 |---|---|
@@ -108,7 +108,7 @@
 
 **Criterios de finalizacion:** `SESSIONS/AEO-SES-0001.md` creada; `SESSIONS/INDEX.md` la referencia; paquete de continuidad completo; estado "preparada para revision".
 
-## AEO-TASK-0005 — Revision del propietario sobre PRE-D0
+## AEO-TASK-0005 â€” Revision del propietario sobre PRE-D0
 
 | Campo | Valor |
 |---|---|
@@ -129,7 +129,7 @@
 
 **Resultado:** el propietario aprobo la auditoria post-merge y el patch documental de cierre el 2026-12-10. Cierre formal completado con el commit de cierre del parche.
 
-## AEO-TASK-0006 — Autorizar y planificar D0
+## AEO-TASK-0006 â€” Autorizar y planificar D0
 
 | Campo | Valor |
 |---|---|
@@ -148,7 +148,7 @@
 
 **Criterios de finalizacion:** autorizacion de D0 registrada; alcance, metodo y entregables de D0 aprobados; G0 evaluado.
 
-## AEO-TASK-0007 — Revalidar auditoria de memoria en D0
+## AEO-TASK-0007 â€” Revalidar auditoria de memoria en D0
 
 | Campo | Valor |
 |---|---|
@@ -160,14 +160,14 @@
 | Requisitos | `REQ-0004`, `REQ-0008` |
 | Responsable | Analyst / Tester |
 | Autorizacion | Requiere autorizacion de D0 |
-| Estado | Proposed |
-| Evidencia | `AEO-EVD-0004` (insumo `REPORTED`) |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0004` (17 hallazgos revalidados contra código y pruebas; clasificación VERIFIED/REPORTED por hallazgo) |
 
 **Objetivo:** verificar contra codigo y pruebas los 17 hallazgos de memoria y su impacto en AEO.
 
 **Criterios de finalizacion:** cada uno de los 17 hallazgos verificado contra codigo y pruebas; resultado clasificado; impacto y recomendacion propuestos.
 
-## AEO-TASK-0008 — Resolver inconsistencia de `DOCS/README.md`
+## AEO-TASK-0008 â€” Resolver inconsistencia de `DOCS/README.md`
 
 | Campo | Valor |
 |---|---|
@@ -186,7 +186,7 @@
 
 **Criterios de finalizacion:** decision sobre si se enlaza AEO desde `DOCS/README.md` o se mantiene la excepcion; cambio minimo autorizado y verificado.
 
-## AEO-TASK-0009 — Commit / publicacion de PRE-D0
+## AEO-TASK-0009 â€” Commit / publicacion de PRE-D0
 
 | Campo | Valor |
 |---|---|
@@ -202,3 +202,4 @@
 | Evidencia | `AEO-EVD-0007` |
 
 **Resultado:** commit `667772303e879daa4822d5097966bd17d2cc418a`; push a `feat/adaptive-engineering-orchestrator-foundation`; PR #127 merged; merge `b364929d706a2b4ac287e1a16626adeaeaac3186`; CI obligatorio PASS. No se reescribieron commits. El cierre documental del parche de cierre (commit de cierre del parche) no esta versionado y queda pendiente de autorizacion especifica.
+
