@@ -20,6 +20,7 @@
 | `AEO-SES-0001` | 2026-12-10 | PRE-D0 | Creacion y validacion del sistema documental | Cerrada | `AEO-EVD-0001`, `AEO-EVD-0002`, `AEO-EVD-0003`, `AEO-EVD-0006`, `AEO-EVD-0007` |
 | `AEO-SES-D0-0001` | 2026-12-10 | D0 | Diagnostico AS-IS de AEO | Cerrada (diagnostico completado) | `AEO-EVD-0002`, `AEO-EVD-0004` |
 | `AEO-SES-D1-0001` | 2026-12-10 | D1 | Diseno objetivo y diseno de implementacion | En Progreso | `AEO-EVD-0002` |
+| `AEO-SES-D2-0001` | 2026-12-11 | D2 | Piloto P0.1: orquestacion minima funcional | Cerrado | `AEO-EVD-0002`, `AEO-EVD-0004`, `AEO-EVD-0007` |
 
 ## Paquetes de continuidad
 
@@ -27,3 +28,4 @@
 |---|---|---|---|
 | `AEO-SES-D0-0001` | [`AEO-SES-D0-0001-CONTINUITY.md`](AEO-SES-D0-0001-CONTINUITY.md) | Historico | Sesion D0 cerrada 2026-12-10; diagnostico AS-IS completado; paquete conservado para trazabilidad |
 | `AEO-SES-D1-0001` | [`AEO-SES-D1-0001-CONTINUITY.md`](AEO-SES-D1-0001-CONTINUITY.md) | Vigente | Sesion D1 en progreso; diseno objetivo en curso; paquete conservado para trazabilidad |
+| `AEO-SES-D2-0001` | [`AEO-SES-D2-0001-CONTINUITY.md`](AEO-SES-D2-0001-CONTINUITY.md) | Cerrado | Sesion D2 cerrada 2026-12-11; piloto P0.1 completado; paquete conservado para trazabilidad |
