@@ -7,14 +7,15 @@ Indice principal de la iniciativa. Este documento permite a un agente nuevo ente
 | Campo | Valor |
 |---|---|
 | Iniciativa | AEO |
-| Fase | PRE-D0 — documentacion, memoria, trazabilidad y continuidad |
+| Fase | PRE-D0 — documentacion, memoria, trazabilidad y continuidad (cerrada 2026-12-10; D0 Not Started) |
 | Ciclo de vida SE | `DRAFT` |
 | Propietario | SHEMASOFT |
 | Documentacion canonica | `DOCS/initiatives/AEO/` |
 | Material interno | `DOCS/internal/AEO/` (no creado; solo si hay necesidad concreta) |
 | Validacion | MANAGED **PASS** — 2026-12-10 (`python SCRIPTS/se.py validate --project DOCS/initiatives/AEO`); valida manifiesto, schemas y colecciones JSON; **no** valida enlaces ni la semantica del contenido Markdown |
-| Ultima sesion | [`SESSIONS/AEO-SES-0001.md`](SESSIONS/AEO-SES-0001.md) — preparada para revision; paquete: [`SESSIONS/AEO-SES-0001-CONTINUITY.md`](SESSIONS/AEO-SES-0001-CONTINUITY.md) |
-| Proxima accion autorizada | Revision del propietario sobre PRE-D0 |
+| Publicacion | PR #127 merged; merge `b364929d706a2b4ac287e1a16626adeaeaac3186`; CI obligatorio PASS (`AEO-EVD-0007`) |
+| Ultima sesion | [`SESSIONS/AEO-SES-0001.md`](SESSIONS/AEO-SES-0001.md) — cerrada 2026-12-10; paquete historico: [`SESSIONS/AEO-SES-0001-CONTINUITY.md`](SESSIONS/AEO-SES-0001-CONTINUITY.md) |
+| Proxima accion autorizada | Ninguna dentro de PRE-D0; D0 No Started, requiere autorizacion separada |
 | Implementacion | No autorizada |
 
 ## Que es AEO

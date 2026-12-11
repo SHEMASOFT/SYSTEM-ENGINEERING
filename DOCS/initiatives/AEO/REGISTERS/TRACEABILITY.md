@@ -20,7 +20,7 @@
 
 | Requisito | Tareas de produccion (creacion, preparacion o publicacion) | Tareas de verificacion/revision | Decision | Evidencia | Estado |
 |---|---|---|---|---|---|
-| `AEO-REQ-0001` Seguimiento versionado | `AEO-TASK-0001`, `AEO-TASK-0002`, `AEO-TASK-0009` (propuesta) | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0001`, `AEO-EVD-0002`, `AEO-EVD-0003` | In Progress |
+| `AEO-REQ-0001` Seguimiento versionado | `AEO-TASK-0001`, `AEO-TASK-0002`, `AEO-TASK-0009` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0001`, `AEO-EVD-0002`, `AEO-EVD-0003`, `AEO-EVD-0007` | In Progress |
 | `AEO-REQ-0002` Continuidad | `AEO-TASK-0004` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0003` | In Progress |
 | `AEO-REQ-0003` Trazabilidad | `AEO-TASK-0002`, `AEO-TASK-0004` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0003`, `AEO-EVD-0006` | In Progress |
 | `AEO-REQ-0004` Memoria auxiliar | `AEO-TASK-0002` | `AEO-TASK-0005`, `AEO-TASK-0007` (D0, propuesta) | `ADR-1001` | `AEO-EVD-0004` | In Progress |
@@ -37,15 +37,16 @@
 - `TASK-0002` creo el manifiesto y la estructura documental, incluidos `GOVERNANCE/MEMORY_PROTOCOL.md` (`REQ-0004`), `GOVERNANCE/APPROVALS.md` y `GOVERNANCE/WORKFLOW.md` (`REQ-0005`), `REGISTERS/TRACEABILITY.md` (`REQ-0003`), `GOVERNANCE/VALIDATION.md` y `PROJECT.json` (`REQ-0006`) y `README.md`/`STATUS.md`/`CHARTER.md` (`REQ-0010`).
 - `TASK-0003` ejecuto la validacion MANAGED y produjo `AEO-EVD-0002`.
 - `TASK-0004` preparo la sesion inicial y el registro de evidencia/autorizaciones (`REQ-0002`, `REQ-0003`, `REQ-0005`).
-- `TASK-0005` es la revision del propietario; no produce evidencia hasta que ocurra.
-- `TASK-0009` es de publicacion, no de verificacion; aparece como productor potencial de evidencia de publicacion.
-- `TASK-0007`, `TASK-0008` y `TASK-0009` estan `Proposed`; sus columnas no se rellenan con trabajo no ejecutado.
+- `TASK-0005` es la revision del propietario; se completo con la aprobacion del propietario del informe de auditoria post-merge y el patch de cierre el 2026-12-10, y el cierre formal del parche de cierre documental con el commit de cierre del parche.
+- `TASK-0009` fue la publicacion de PRE-D0; se completo con commit `6677723`, push, PR #127 y merge `b364929`; evidencia `AEO-EVD-0007`. No se reescribieron commits.
+- `TASK-0007` y `TASK-0008` siguen `Proposed`; sus columnas no se rellenan con trabajo no ejecutado.
 
 ## Requisitos cumplidos
 
 | Requisito | Criterio cumplido | Evidencia | Nota |
 |---|---|---|---|
 | `REQ-0001` | Criterio 1: existe `DOCS/initiatives/AEO/` con `PROJECT.json` valido | `AEO-EVD-0002`, `AEO-EVD-0003` | El requisito global sigue `In Progress` hasta la revision del propietario |
+| `REQ-0001` | Integracion versionada: commit `6677723` integrado en `main` por el merge `b364929` | `AEO-EVD-0007` | El requisito global sigue `In Progress`; la aprobacion no eleva automaticamente a `Verified` |
 | `REQ-0006` | Criterio 3: `se validate --project` PASS | `AEO-EVD-0002` | PASS registrado el 2026-12-10; el requisito global sigue `In Progress` |
 | `REQ-0009` | Criterios 1-2: sin colecciones JSON; `PROJECT.json` unico JSON | `AEO-EVD-0003` | Cumplido en PRE-D0 |
 
@@ -56,7 +57,7 @@
 | `REQ-0001`..`REQ-0005`, `REQ-0007`, `REQ-0010` | Verificacion y aprobacion del propietario | `TASK-0005` | Propietario |
 | `REQ-0006` | Aprobacion del propietario sobre el requisito global; el criterio PASS ya esta cumplido | `TASK-0005` | Propietario |
 | `REQ-0009` | Aprobacion del propietario sobre el requisito global; los criterios 1-2 ya estan cumplidos | `TASK-0005` | Propietario |
-| `REQ-0002` | Cierre formal de la sesion; no se autorizo memoria ni confirmacion de persistencia | `TASK-0005` | Propietario |
+| `REQ-0002` | Cierre formal declarado 2026-12-10 sin memoria; no aplica confirmacion de persistencia. Cerrado con el commit de cierre del parche documental. | `TASK-0005` | Propietario |
 | `REQ-0004` | Verificacion independiente de las limitaciones de memoria | `TASK-0007` (D0) | Analyst / Tester |
 | `REQ-0008` | Revalidacion de los 17 hallazgos y evaluacion de impacto | `TASK-0006`, `TASK-0007` (D0) | Analyst / Tester |
 | `REQ-0010` | Enlace o excepcion documentada en `DOCS/README.md` | `TASK-0008` | Documentation |
@@ -65,13 +66,12 @@
 
 | Relacion | Estado | Nota |
 |---|---|---|
-| `REQ-0002` → cierre formal de sesion | Pendiente | Memoria no autorizada; la sesion queda preparada para revision |
 | `REQ-0004` → verificacion independiente de limitaciones | Pendiente | `TASK-0007` esta `Proposed`; D0 no iniciado |
 | `REQ-0008` → verificacion de los 17 hallazgos | Pendiente | D0 no iniciado |
 | `REQ-0010` → enlace desde `DOCS/README.md` | Pendiente | `TASK-0008` `Proposed`; modificar `DOCS/README.md` no esta autorizado |
 | `TASK-0008` → evidencia | Vacio | Tarea propuesta sin ejecucion |
-| `TASK-0009` → evidencia | Vacio | Tarea propuesta sin ejecucion; commit no autorizado |
 
+**Resueltas el 2026-12-10:** `REQ-0002` → cierre formal (sesion cerrada sin memoria; `AEO-SES-0001` y `AEO-EVD-0007`); `TASK-0009` → evidencia (`AEO-EVD-0007`).
 ## Promocion futura
 
 Si una fase posterior introduce registros JSON canonicos, la matriz se regenerara desde las colecciones y se mantendra este documento como vista o se archivara mediante ADR. No se mantendran dos fuentes de verdad. La conversion exigira auditoria de schemas, mapeo de categorias y estados, conservacion de informacion semantica, contrato de sucesores, ADR especifico y aprobacion del propietario (ver `../TEMPLATES/README.md` y `../GOVERNANCE/WORKFLOW.md`).

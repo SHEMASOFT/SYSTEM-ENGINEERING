@@ -24,7 +24,7 @@
 | `AEO-RSK-0004` | Floor de version desactualizado al subir `VERSION` | Medium | Medium | Medium | Open |
 | `AEO-RSK-0005` | Auto-aprobacion accidental de estados | Medium | High | High | Open |
 | `AEO-RSK-0006` | Scope creep o implementacion no autorizada | Medium | High | High | Open |
-| `AEO-RSK-0007` | Sesion no cerrada formalmente por falta de memoria | Medium | Medium | Medium | Open |
+| `AEO-RSK-0007` | Sesion no cerrada formalmente por falta de memoria | Medium | Medium | Medium | Closed |
 
 ## AEO-RSK-0001 — Deriva Markdown vs JSON
 
@@ -94,4 +94,6 @@
 
 **Mitigacion:** el paquete de continuidad y `STATUS.md` son la fuente de verdad; la memoria se escribira solo con autorizacion y confirmacion; no declarar cierre sin evidencia.
 
-**Responsable:** Coordinator. **Estado:** Open.
+**Resolucion:** cerrado con el commit de cierre del parche documental 2026-12-10: sesion cerrada sin memoria autorizada; no aplica confirmacion de persistencia. Evidencia: `AEO-EVD-0007`.
+
+**Responsable:** Coordinator. **Estado:** Closed.

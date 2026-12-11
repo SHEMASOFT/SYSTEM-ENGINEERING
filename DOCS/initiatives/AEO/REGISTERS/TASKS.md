@@ -26,11 +26,11 @@
 | `TASK-0002` | `AEO-TASK-0002` | Creacion | Crear `PROJECT.json` y estructura documental | `REQ-0001`, `REQ-0003`, `REQ-0004`, `REQ-0005`, `REQ-0006`, `REQ-0009`, `REQ-0010` | Completed |
 | `TASK-0003` | `AEO-TASK-0003` | Verificacion | Ejecutar validacion MANAGED | `REQ-0006` | Completed |
 | `TASK-0004` | `AEO-TASK-0004` | Preparacion | Preparar sesion inicial, evidencia, autorizaciones y continuidad | `REQ-0002`, `REQ-0003`, `REQ-0005` | Completed |
-| `TASK-0005` | `AEO-TASK-0005` | Revision | Revision del propietario sobre PRE-D0 | `REQ-0001`..`REQ-0010` | In Progress |
+| `TASK-0005` | `AEO-TASK-0005` | Revision | Revision del propietario sobre PRE-D0 | `REQ-0001`..`REQ-0010` | Completed |
 | `TASK-0006` | `AEO-TASK-0006` | Planificacion | Autorizar y planificar D0 | `REQ-0008` | Proposed |
 | `TASK-0007` | `AEO-TASK-0007` | Verificacion | Revalidar auditoria de memoria en D0 | `REQ-0004`, `REQ-0008` | Proposed |
 | `TASK-0008` | `AEO-TASK-0008` | Creacion | Resolver inconsistencia de `DOCS/README.md` | `REQ-0010` | Proposed |
-| `TASK-0009` | `AEO-TASK-0009` | Publicacion | Commit / publicacion de PRE-D0 | `REQ-0001` | Proposed |
+| `TASK-0009` | `AEO-TASK-0009` | Publicacion | Commit / publicacion de PRE-D0 | `REQ-0001` | Completed |
 
 ## AEO-TASK-0001 — Crear worktree y rama aislados
 
@@ -120,12 +120,14 @@
 | Requisitos | `REQ-0001`..`REQ-0010` |
 | Responsable | SHEMASOFT (propietario) |
 | Autorizacion | No requiere; es la revision |
-| Estado | In Progress |
-| Evidencia | Pendiente |
+| Estado | Completed |
+| Evidencia | Aprobacion del propietario del informe de auditoria (2026-12-10); `AEO-EVD-0007` acredita publicacion, PR #127, merge y CI. Cierre formal del parche documental completado con este commit. |
 
 **Objetivo:** revisar el paquete PRE-D0 completo y decidir si se aprueba, se corrige o se rechaza.
 
 **Criterios de finalizacion:** el propietario revisa inventario, validacion, estado Git y paquete de continuidad; aprueba, corrige o rechaza.
+
+**Resultado:** el propietario aprobo la auditoria post-merge y el patch documental de cierre el 2026-12-10. Cierre formal completado con el commit de cierre del parche.
 
 ## AEO-TASK-0006 — Autorizar y planificar D0
 
@@ -195,10 +197,8 @@
 | Dependencias | `TASK-0005` |
 | Requisitos | `REQ-0001` |
 | Responsable | SHEMA-AI Coordinador |
-| Autorizacion | **No autorizado**; requiere aprobacion separada |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (staging, commit, push, PR y merge) |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0007` |
 
-**Objetivo:** publicar PRE-D0 en Git solo tras aprobacion explicita y autorizaciones separadas por etapa.
-
-**Criterios de finalizacion:** revision de diff; aprobacion de staging; commit autorizado; push/PR/merge autorizados por separado. No se ejecuta en Puerta B.
+**Resultado:** commit `667772303e879daa4822d5097966bd17d2cc418a`; push a `feat/adaptive-engineering-orchestrator-foundation`; PR #127 merged; merge `b364929d706a2b4ac287e1a16626adeaeaac3186`; CI obligatorio PASS. No se reescribieron commits. El cierre documental del parche de cierre (commit de cierre del parche) no esta versionado y queda pendiente de autorizacion especifica.

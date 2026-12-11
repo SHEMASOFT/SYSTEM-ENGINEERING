@@ -4,19 +4,20 @@
 |---|---|
 | Iniciativa | AEO |
 | Fase | PRE-D0 — documentacion, memoria, trazabilidad y continuidad |
-| Estado de fase | **Ready for Owner Review** |
+| Estado de fase | **Closed** — cierre documental 2026-12-10; D0 No Started |
 | Ciclo de vida SE | `DRAFT` |
 | Worktree | `<worktree-root>` (resolver con `git rev-parse --show-toplevel`) |
 | Rama | `feat/adaptive-engineering-orchestrator-foundation` |
-| Base / HEAD | `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328` (sin commits nuevos) |
+| Base / HEAD | Base `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328`; commit documental `667772303e879daa4822d5097966bd17d2cc418a`; merge PRE-D0 `b364929d706a2b4ac287e1a16626adeaeaac3186`; `origin/main` `b364929d706a2b4ac287e1a16626adeaeaac3186` |
+| Publicacion | PR #127 merged; CI obligatorio PASS; evidencia `AEO-EVD-0007` |
 | Ultima validacion | **MANAGED PASS** — `python SCRIPTS/se.py validate --project DOCS/initiatives/AEO` — 1.969 ms (ejecucion registrada) — 2026-12-10. Valida manifiesto, schemas y colecciones JSON; **no** valida enlaces ni semantica Markdown |
-| Ultima sesion | [`SESSIONS/AEO-SES-0001.md`](SESSIONS/AEO-SES-0001.md) — preparada para revision; paquete: [`SESSIONS/AEO-SES-0001-CONTINUITY.md`](SESSIONS/AEO-SES-0001-CONTINUITY.md) |
-| Proxima accion autorizada | Revision del propietario sobre PRE-D0 |
+| Ultima sesion | [`SESSIONS/AEO-SES-0001.md`](SESSIONS/AEO-SES-0001.md) — cerrada 2026-12-10; paquete historico: [`SESSIONS/AEO-SES-0001-CONTINUITY.md`](SESSIONS/AEO-SES-0001-CONTINUITY.md) |
+| Proxima accion autorizada | Ninguna dentro de PRE-D0; D0 No Started, requiere autorizacion separada |
 | Implementacion | No autorizada |
 
 ## 1. Estado en una linea
 
-El sistema documental versionado de AEO existe, valida como proyecto MANAGED y esta listo para revision del propietario. **No hay implementacion, no hay memoria escrita, no hay commit y no se ha iniciado D0.**
+El sistema documental de AEO esta versionado (36 archivos), valida como proyecto MANAGED y quedo integrado en `main` por el PR #127 (merge `b364929`). PRE-D0 esta cerrada documentalmente al 2026-12-10. **No hay implementacion, no se escribio memoria autorizada y D0 no se ha iniciado (Not Started).**
 
 ## 2. Hecho y verificado
 
@@ -30,13 +31,16 @@ El sistema documental versionado de AEO existe, valida como proyecto MANAGED y e
 | Sesion inicial y paquete de continuidad | `AEO-EVD-0003`, `AEO-EVD-0006` | VERIFIED |
 | Saneamiento documental y validaciones finales | `AEO-EVD-0006` | VERIFIED |
 | Estado Git sin cambios ajenos | `AEO-EVD-0003`, `AEO-EVD-0006` | VERIFIED |
+| Commit documental `6677723` con 36 archivos | `AEO-EVD-0007` | VERIFIED |
+| PR #127 merged (merge `b364929`) | `AEO-EVD-0007` | VERIFIED |
+| CI obligatorio PASS en PR y post-merge | `AEO-EVD-0007` | VERIFIED |
+| 36/36 archivos y blobs integrados; diff vacio | `AEO-EVD-0007` | VERIFIED |
 
 ## 3. Hecho pero no verificado
 
 | Elemento | Que falta | Clasificacion |
 |---|---|---|
 | Auditoria de memoria (17 hallazgos) | Revalidar contra codigo y pruebas en D0 | REPORTED |
-| Revision del propietario | Aprobacion formal de PRE-D0 | Pendiente |
 
 ## 4. No hecho / fuera de alcance
 
@@ -46,17 +50,19 @@ El sistema documental versionado de AEO existe, valida como proyecto MANAGED y e
 - Escritura o migracion de memorias.
 - Correccion de `DOCS/README.md` o del indice de ADRs.
 - `se trace` y gates automaticos sobre registros Markdown.
-- Commit, push, PR o merge.
+- Commit de cierre del patch documental; pendiente de autorizacion especifica.
 
 ## 5. Tareas abiertas
 
 | Tarea | Estado | Dependencia | Responsable |
 |---|---|---|---|
-| `AEO-TASK-0005` Revision del propietario | In Progress | `TASK-0001`..`TASK-0004` | Propietario |
+| `AEO-TASK-0005` Revision del propietario | Completed | `TASK-0001`..`TASK-0004` | Propietario |
 | `AEO-TASK-0006` Autorizar y planificar D0 | Proposed | `TASK-0005` | Propietario + Coordinador |
 | `AEO-TASK-0007` Revalidar auditoria de memoria | Proposed | `TASK-0006` | Analyst / Tester |
 | `AEO-TASK-0008` Resolver inconsistencia `DOCS/README.md` | Proposed | `TASK-0005` | Documentation |
-| `AEO-TASK-0009` Commit / publicacion | Proposed (no autorizado) | `TASK-0005` | Coordinador |
+| `AEO-TASK-0009` Commit / publicacion | Completed | `TASK-0005` | Coordinador |
+
+`TASK-0005` (revision del propietario) y `TASK-0009` (publicacion de PRE-D0: commit `6677723`, PR #127, merge `b364929`) estan completadas con `AEO-EVD-0007`. `TASK-0006`, `TASK-0007` y `TASK-0008` siguen abiertas.
 
 ## 6. Decisiones vigentes
 
@@ -76,11 +82,13 @@ El sistema documental versionado de AEO existe, valida como proyecto MANAGED y e
 | `AEO-RSK-0004` Floor de version desactualizado | Medium | Open |
 | `AEO-RSK-0005` Auto-aprobacion accidental | High | Open |
 | `AEO-RSK-0006` Scope creep / implementacion no autorizada | High | Open |
-| `AEO-RSK-0007` Sesion no cerrada formalmente | Medium | Open |
+| `AEO-RSK-0007` Sesion no cerrada formalmente | Medium | Closed |
+
+`AEO-RSK-0007` se cerro con el commit de cierre del parche documental 2026-12-10: sesion cerrada sin memoria autorizada; no aplica confirmacion de persistencia. Evidencia: `AEO-EVD-0007`.
 
 ## 8. Bloqueos
 
-Ninguno tecnico. El unico pendiente es la **revision del propietario**; hasta entonces no se declara cierre ni se publica nada.
+Ninguno. PRE-D0 esta cerrada documentalmente al 2026-12-10; D0 No Started, requiere autorizacion separada.
 
 ## 9. Autorizaciones
 
@@ -88,8 +96,10 @@ Ninguno tecnico. El unico pendiente es la **revision del propietario**; hasta en
 |---|---|
 | Creacion, validacion e informe de PRE-D0 | Autorizada y utilizada |
 | Saneamiento documental de PRE-D0 (12 hallazgos no bloqueantes) | Autorizada y utilizada |
+| Publicacion: staging, commit, push, PR y merge | Autorizada y utilizada (commit `6677723`, PR #127, merge `b364929`) |
+| Cierre documental de PRE-D0 | Autorizada y utilizada (commit de cierre del parche documental, 2026-12-10) |
+| Commit de cierre del patch documental | Autorizado y ejecutado (este commit) |
 | Escribir memoria | No autorizada |
-| Commit / push / PR / merge | No autorizada |
 | Modificar `DOCS/README.md` | No autorizada |
 | Crear `DOCS/internal/AEO/` | No autorizada / no necesaria |
 | Modificar codigo, agentes, skills, policies, CI | No autorizada |
@@ -99,11 +109,11 @@ Ninguno tecnico. El unico pendiente es la **revision del propietario**; hasta en
 
 1. Leer [`README.md`](README.md) y este `STATUS.md`.
 2. Leer [`SESSIONS/AEO-SES-0001.md`](SESSIONS/AEO-SES-0001.md) y su paquete de continuidad [`SESSIONS/AEO-SES-0001-CONTINUITY.md`](SESSIONS/AEO-SES-0001-CONTINUITY.md).
-3. Revisar [`REGISTERS/EVIDENCE.md`](REGISTERS/EVIDENCE.md) (`AEO-EVD-0001`..`AEO-EVD-0006`).
+3. Revisar [`REGISTERS/EVIDENCE.md`](REGISTERS/EVIDENCE.md) (`AEO-EVD-0001`..`AEO-EVD-0007`).
 4. Revisar [`REGISTERS/TASKS.md`](REGISTERS/TASKS.md) y [`REGISTERS/TRACEABILITY.md`](REGISTERS/TRACEABILITY.md).
 5. Verificar `git status` y `HEAD` en el worktree.
 6. Reproducir la validacion si se necesita: `python SCRIPTS/se.py validate --project DOCS/initiatives/AEO`.
-7. No ampliar alcance sin autorizacion expresa.
+7. No ampliar alcance sin autorizacion expresa; D0 No Started, no se inicia automaticamente.
 
 ## 11. Deuda conocida
 

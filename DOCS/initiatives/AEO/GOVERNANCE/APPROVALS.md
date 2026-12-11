@@ -42,6 +42,8 @@
 | Push / PR | Si | Si (con autorizacion) | No |
 | Merge | Si | No | No |
 | Cerrar fase | Si | Propone | No |
+| Cierre documental de PRE-D0 (patch aprobado) | Si | Si (aplicado 2026-12-10) | No |
+| Commit de cierre del patch documental | Si | Si (autorizado y ejecutado, 2026-12-10) | No |
 
 ## 3. Secuencia de autorizacion
 
@@ -85,8 +87,10 @@ Cada autorizacion es independiente y no implica la siguiente:
 | Modificar `DOCS/README.md` | **No autorizado** |
 | Crear `DOCS/internal/AEO/` | **No autorizado / no necesario** |
 | Modificar codigo, agentes, skills, policies, CI | **No autorizado** |
-| Commit | **No autorizado** |
-| Push / PR / merge | **No autorizado** |
+| Commit | **Autorizada y utilizada** (commit `6677723`, PR #127, merge `b364929`) |
+| Push / PR / merge | **Autorizada y utilizada** (commit `6677723`, PR #127, merge `b364929`) |
+| Cierre documental de PRE-D0 | **Autorizada y utilizada** (commit de cierre del parche documental, 2026-12-10) |
+| Commit de cierre del patch documental | **Autorizado y ejecutado** (este commit) |
 
 ## 6. Evidencia de aprobacion
 
