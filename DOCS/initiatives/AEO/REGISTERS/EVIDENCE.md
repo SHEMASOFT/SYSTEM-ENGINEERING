@@ -35,6 +35,8 @@
 | `AEO-EVD-0010` | Aprobación y cierre formal del propietario | BLOCKED | FORMAL_CLOSURE BLOCKED |
 | `AEO-EVD-0011` | Cierre técnico/documental D2-P0.1 y preparación del siguiente incremento | VERIFIED | Cierre técnico PASS |
 | `AEO-EVD-0011` | Cierre formal del propietario sobre `6c9a87b` y publicación | BLOCKED | FORMAL_CLOSURE BLOCKED |
+| `AEO-EVD-0012` | Implementación funcional `se audit ids` como declared support | VERIFIED | Implementación técnica PASS |
+| `AEO-EVD-0012` | Cierre formal y promoción a contrato gobernado del propietario | BLOCKED | FORMAL_CLOSURE BLOCKED |
 
 **Nota:** `AEO-EVD-0005` contiene dos afirmaciones de distinta procedencia. Se listan por separado y comparten el mismo ID; no se duplica la definicion del registro.
 
@@ -467,3 +469,49 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 - `AEO-EVD-0009` conserva sus métricas como snapshot del corpus en `6c9a87b`; `AEO-EVD-0010` conserva su revisión PARTIAL → CORRECTION_REVIEW PASS como antecedente.
 
 **Relaciones:** `AEO-EVD-0009`, `AEO-EVD-0010`, `TASK-0025`, `TASK-0026`, `TASK-0027`, `TASK-0028`, `REQ-0005`, `REQ-0012`, `AEO-RSK-D2-0001`.
+
+---
+
+## AEO-EVD-0012 — Implementación funcional `se audit ids` como declared support
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-12 |
+| Fuente | Implementación del Implementer y ejecuciones del coordinador/Tester/Revisor sobre la baseline inmutable `34a90b0` y el commit de implementación `270a0f8` |
+| Clasificación | Una etiqueta por afirmación; ver tabla siguiente. |
+| Resultado | VERIFIED (implementación técnica); BLOCKED (cierre formal y promoción a contrato gobernado, decisión del propietario) |
+| Relación | Separa de `AEO-EVD-0009`/`AEO-EVD-0010`/`AEO-EVD-0011`; no las reemplaza. |
+
+**Archivos involucrados (implementación):**
+- `SCRIPTS/se_core/cli.py` — comandos `--project`, `--json`, `--report`, `--ref`, `--compare-ref`, `--fail-on-unresolved`.
+- `SCRIPTS/se_core/commands.py` — registro del comando `audit ids`.
+- `TESTS/test_aeo_id_audit_cli.py` — 9 pruebas nuevas.
+- `TESTS/test_cli_contract_boundary.py` — pruebas de frontera del contrato.
+- `COMMANDS/README.md` — documentación del declared support.
+
+**Afirmaciones separadas:**
+
+| # | Afirmación | Fuente | Clasificación | Resultado |
+|---|---|---|---|---|
+| A | Motor y 22 pruebas intactos; `commands.json`, `VERSION`, adaptadores sin cambios | `SCRIPTS/se_core/`, `TESTS/test_aeo_id_audit.py`, `COMMANDS/commands.json` | VERIFIED | Sin cambios |
+| B | CLI expone `--project`, `--json`, `--report`, `--ref`, `--compare-ref`, `--fail-on-unresolved` | `SCRIPTS/se_core/cli.py` | VERIFIED | Interfaz documentada |
+| C | JSON de salida: `se.report/1`, operación `audit.ids`, `details.audit` schema `aeo.id-audit/1` | Ejecución del coordinador | VERIFIED | Schema verificado |
+| D | Resultados PASS/WARN/FAIL; códigos de salida 0/1; errores de proyecto/ref/escritura exit 2; `--report` solo con ruta explícita | Ejecución del coordinador | VERIFIED | Contrato de salida |
+| E | Tester: 9/9 pruebas CLI (15.929 s); frontera 5/5 (0.114 s); motor 22/22 (3.978 s); `se validate` PASS (2062 ms) | Ejecución del Tester | VERIFIED | Todas PASS |
+| F | Revisor: 73 pruebas específicas PASS; `IMPLEMENTATION_REVIEW=PASS`; observación README corregida posteriormente por Implementer | Sesión Revisor | VERIFIED | Revisión PASS |
+| G | Suite completa coordinador: 1834 tests OK (skipped=2), 300.010 s (wrapper 302.234 s), exit 0 | `python -X utf8 TESTS/run_tests.py` | VERIFIED | Suite final OK |
+| H | Sesión nueva `AEO-SES-D2-0002` creada por Documentation; commit de implementación pendiente (hash en informe final) | `SESSIONS/AEO-SES-D2-0002.md` | VERIFIED | Sesión creada |
+| I | `TASK-0028` Completed con `AEO-EVD-0012` y sesión D2-0002; `TASK-0025` Blocked; `TASK-0027` Proposed; `FORMAL_CLOSURE` BLOCKED | `REGISTERS/TASKS.md`, `REGISTERS/TRACEABILITY.md` | VERIFIED | Estados de tareas |
+| J | `6c9a87b` no autorizado; `34a90b0`/`270a0f8` no aprobación retroactiva; `P0.1-5`, `P0.1-8`, `P0.1-12` INCUMPLIDO | `STATUS.md`, `REGISTERS/RISKS.md` | VERIFIED | No aprobación retroactiva |
+| K | `profiles.work` sigue ausente, no se inventó; promoción futura de `se audit ids` a contrato gobernado exigiría ADR+`VERSION` y no se inicia | `SCRIPTS/se_core/ceremony.py`, `PROJECT.json` | VERIFIED | Limitación explícita |
+| L | Declared support permitido por `test_cli_contract_boundary` y documentado en `COMMANDS/README.md`; no es contrato gobernado, no ADR, no `VERSION` | `COMMANDS/README.md`, `TESTS/test_cli_contract_boundary.py` | VERIFIED | Declared support no gobernado |
+
+**Observaciones:**
+
+- `AEO-EVD-0012` registra una implementación funcional como declared support; no es un contrato gobernado ni eleva `VERSION` ni requiere ADR.
+- El cierre técnico de la implementación (`TASK-0028` Completed) no es cierre formal de D2. `TASK-0025` sigue `Blocked`, `RSK-D2-0001` sigue `Open`, `FORMAL_CLOSURE` sigue `BLOCKED` a la espera de la decisión del propietario sobre `6c9a87b`.
+- `D2` no se declara cerrada; no se ejecutaron push, PR, merge ni publicación.
+- No se crea evidencia adicional de la secuencia ni nuevas tareas.
+- `AEO-EVD-0009` conserva sus métricas como snapshot del corpus en `6c9a87b`.
+
+**Relaciones:** `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0011`, `TASK-0025`, `TASK-0027`, `TASK-0028`, `REQ-0012`, `AEO-RSK-D2-0001`, `SESSIONS/AEO-SES-D2-0002`.

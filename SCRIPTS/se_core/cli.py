@@ -530,6 +530,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_validate.add_argument("--json", action="store_true", help="Emit a machine-readable se.report/1 envelope")
     p_validate.set_defaults(func=commands.cmd_validate)
 
+    # audit (DECLARED_SUPPORT: read-only reproducible audit, outside the governed contract)
+    p_audit = sub.add_parser(
+        "audit",
+        help="Read-only reproducible audits (support command; not a governed contract command)",
+    )
+    p_audit_sub = p_audit.add_subparsers(dest="audit_command", required=True)
+    p_audit_ids = p_audit_sub.add_parser("ids", help="Reproducible AEO identifier audit")
+    p_audit_ids.add_argument("--project", required=True, help="Markdown root to audit")
+    p_audit_ids.add_argument("--json", action="store_true", help="Emit se.report/1 envelope")
+    p_audit_ids.add_argument("--report", help="Write the Markdown report to this path")
+    p_audit_ids.add_argument("--ref", help="Git ref to audit instead of the working tree")
+    p_audit_ids.add_argument(
+        "--compare-ref", help="Second git ref for the comparison block"
+    )
+    p_audit_ids.add_argument(
+        "--fail-on-unresolved",
+        action="store_true",
+        help="Exit 1 if there are non-external unresolved IDs",
+    )
+    p_audit_ids.set_defaults(func=commands.cmd_audit_ids)
 
     # capabilities
     p_capabilities = sub.add_parser("capabilities", help="Capability governance: registry, policy check and resolution")

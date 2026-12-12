@@ -120,51 +120,55 @@ Evidencia de la corrección: `AEO-EVD-0009` cubre solo la auditoría de IDs (0 s
 
 El estado del backlog se mantiene **Design-Only (D1) / corrección D2**. No hay implementación aprobada, no se autoriza push, PR ni merge, y `P0-T13`/`P0-T14` no se inician sin decision del propietario. No se añaden IDs nuevos al backlog.
 
-## 9. Propuesta D2-P0.2 (no iniciada)
+## 9. Propuesta D2-P0.2 — entrega funcional local completada
 
-**Estado:** no iniciada. La implementación NO comienza hasta autorización del propietario.
+**Estado:** entregada localmente (`DECLARED_SUPPORT`). La implementación NO se promueve a comando oficial hasta autorización del propietario.
 
-### 9.1 Comando aditivo: `se audit ids --project <ruta>`
+### 9.1 Comando entregado: `se audit ids --project <ruta>`
 
-Se propone añadir el comando `se audit ids --project <ruta>` como adaptador fino sobre el auditor existente `SCRIPTS/aeo_id_audit.py` (no se reconstruye el auditor). El comando debe devolver JSON/resumen legible, soportar `--fail-on-unresolved` y `--report` si corresponde, y ser invocable sobre una ruta de proyecto AEO.
+Uso: `python SCRIPTS/se.py audit ids --project DOCS/initiatives/AEO [--json] [--report PATH] [--ref REF] [--compare-ref REF] [--fail-on-unresolved]`.
 
-### 9.2 Archivos candidatos
+Se entrega como adaptador fino sobre el auditor existente `SCRIPTS/aeo_id_audit.py` (no se reconstruye el motor). Devuelve JSON/resumen legible, soporta `--fail-on-unresolved`, `--ref REF`, `--compare-ref REF` y `--report PATH`.
 
-- `SCRIPTS/se_core/cli.py` — registro del nuevo comando `audit ids`.
+**Soporte declarado (`DECLARED_SUPPORT`)**, no registrado en `commands.json` ni en adaptadores. La alternativa standalone (`SCRIPTS/se_audit_ids.py`) no se utiliza.
+
+### 9.2 Archivos entregados
+
+- `SCRIPTS/se_core/cli.py` — registro del comando `audit ids`.
 - `SCRIPTS/se_core/commands.py` — implementación del adaptador fino sobre `SCRIPTS/aeo_id_audit.py`.
-- Nuevas pruebas CLI para `se audit ids`.
+- `TESTS/test_aeo_id_audit_cli.py` — pruebas CLI nuevas.
+- `TESTS/test_cli_contract_boundary.py` — pruebas de contrato.
+- `COMMANDS/README.md` — documentación del comando.
 
-El motor de auditoría y las 22 pruebas existentes de `TESTS/test_aeo_id_audit.py` **no se reconstruyen ni se modifican**.
+El motor de auditoría, las 22 pruebas existentes de `TESTS/test_aeo_id_audit.py`, `commands.json`, `VERSION` y los adaptadores **no se reconstruyen ni se modifican**.
 
 ### 9.3 Impacto de contrato
 
-Puede requerir ADR y/o aprobación previa del propietario. El perfil `profiles.work` está ausente (limitación documentada en `TASK-0027`); no se inventan campos ni se declara existencia de perfiles no verificados.
+La vía `DECLARED_SUPPORT` no exige ADR ni VERSION para esta entrega. La futura promoción a una entrada en `COMMANDS/commands.json` (sin ID asignada) requeriría contrato gobernado con ADR + VERSION y no se inicia.
 
 ### 9.4 Roles, dependencias y evidencias
 
 | Rol | Participación |
 |---|---|
-| Analyst | Define alcance de auditoría y valida coincidencia herramienta–informe. |
+| Analyst | Registra `AEO-EVD-0012`; valida coincidencia herramienta–informe. |
 | Planner | Planifica tareas, dependencias y criterios de aceptación. |
-| Architect | Evalúa impacto de contrato y necesidad de ADR. |
+| Architect | Evalúa que C1-C9 no se elevan por esta entrega. |
 | Implementer | Implementa `se audit ids` y nuevas pruebas CLI. |
-| Tester | Ejecuta nuevas pruebas CLI, 22 pruebas de auditoría sin modificar, `test_doc_links`, `se validate`. |
-| Reviewer | Revisión independiente de la implementación. |
-| Documentation | Documenta el comando y actualiza registros. |
+| Tester | Ejecuta 73 pruebas específicas (9 nuevas + 5 frontera + 37 commands + 22 motor), suite completa 1834 tests OK, `se validate`. |
+| Reviewer | `IMPLEMENTATION_REVIEW=PASS`. |
+| Documentation | Documenta el comando en `COMMANDS/README.md` y actualiza registros. |
 
-Dependencias: `TASK-0025` (decision del propietario sobre `6c9a87b`), `TASK-0027` (profiles.work y ceremonia), aprobación de contrato/ADR. Evidencia: `AEO-EVD-0009` (auditoría de IDs), `AEO-EVD-0010` (revisión independiente), futuro `AEO-EVD-0011` (cierre D2-P0.1).
+Dependencias: `TASK-0025` (decision del propietario sobre `6c9a87b`, sigue `Blocked`), `TASK-0027` (profiles.work y ceremonia, sigue `Proposed`). Evidencia: `AEO-EVD-0009` (auditoría de IDs), `AEO-EVD-0010` (revisión independiente), `AEO-EVD-0012` (implementación local, registrada por Analyst).
 
 ### 9.5 Pruebas
 
-- Nuevas pruebas CLI para `se audit ids`.
-- 22 pruebas de auditoría existentes (`TESTS/test_aeo_id_audit.py`) sin modificar.
-- `test_doc_links` y `se validate` sobre los documentos afectados.
-- Suite completa solo si se justifica por el alcance de la implementación.
+- 9 pruebas nuevas de CLI (`TESTS/test_aeo_id_audit_cli.py`).
+- 5 pruebas de frontera.
+- 37 pruebas de commands.
+- 22 pruebas de motor existentes (`TESTS/test_aeo_id_audit.py`) sin modificar.
+- Total específicas: 73 pruebas PASS.
+- `test_doc_links`, `se validate`, suite completa 1834 tests `OK (skipped=2)`, 300.010 s, exit 0.
 
-### 9.6 Alternativa menor con código
-
-Implementar `SCRIPTS/se_audit_ids.py` como script standalone con sus propias pruebas, sin tocar `SCRIPTS/se_core` ni el motor de auditoría.
-
-### 9.7 Rollback local y prohibiciones
+### 9.6 Rollback local y prohibiciones
 
 Rollback local disponible (revertir cambios en los cuatro archivos del trabajo y en `SCRIPTS/se_core` si se tocan). Prohibido push, PR, merge y release sin autorización del propietario. No se crea commit aquí; el coordinador lo creará tras la última validación y entrega su hash en el informe final.

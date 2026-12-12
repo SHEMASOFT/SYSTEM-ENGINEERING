@@ -49,7 +49,7 @@
 | `TASK-0025` | `AEO-TASK-0025` | Publicacion | Decision del propietario sobre `6c9a87b` y publicacion | `REQ-0005`, `REQ-0012` | Blocked |
 | `TASK-0026` | `AEO-TASK-0026` | Cierre | Cierre tecnico y documentalmente de D2-P0.1 | `REQ-0005`, `REQ-0012` | Completed |
 | `TASK-0027` | `AEO-TASK-0027` | Planificacion | Declarar profiles.work y revisar ceremonia | `REQ-0005` | Proposed |
-| `TASK-0028` | `AEO-TASK-0028` | Creacion | Autorizar e implementar `se audit ids` | `REQ-0012` | Blocked |
+| `TASK-0028` | `AEO-TASK-0028` | Creacion | Autorizar e implementar `se audit ids` | `REQ-0012` | Completed |
 
 ## AEO-TASK-0001 — Crear worktree y rama aislados
 
@@ -591,15 +591,13 @@
 | Dependencias | `TASK-0025`, `TASK-0027` |
 | Requisitos | `REQ-0012` |
 | Responsable | SHEMA-AI Coordinador (Implementer delegado) |
-| Autorizacion | Requiere aprobacion de contrato/ADR y decision del propietario |
-| Estado | Blocked |
-| Evidencia | Pendiente |
+| Autorizacion | Propietario autorizó implementación local (DECLARED_SUPPORT); no exige ADR ni VERSION para esta entrega |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0012` (registrada por Analyst) |
 
-**Objetivo:** autorizar e implementar el comando `se audit ids` como adaptador fino sobre el auditor existente `SCRIPTS/aeo_id_audit.py`.
+**Objetivo:** implementar `se audit ids` como DECLARED_SUPPORT sobre el auditor existente `SCRIPTS/aeo_id_audit.py`, sin reconstruir el motor, sin tocar `commands.json`, `VERSION` ni adaptadores.
 
-**Criterios de finalizacion:** contrato y ADR aprobados por el propietario; comando `se audit ids --project <ruta>` implementado con JSON/resumen, `--fail-on-unresolved` y `--report` si corresponde; nuevas pruebas CLI verificadas; las 22 pruebas existentes del auditor sin modificar; rollback local disponible.
+**Criterios de finalizacion:** `se audit ids --project <ruta>` implementado con JSON/resumen, `--fail-on-unresolved`, `--ref REF`, `--compare-ref REF`, `--report PATH`; 9 pruebas nuevas + 5 frontera + 37 commands + 22 motor = 73 pruebas específicas PASS; revisor IMPLEMENTATION_REVIEW=PASS; suite completa 1834 tests OK (skipped=2), 300.010 s, exit 0; `se validate` PASS; motor, 22 pruebas, commands.json, VERSION y adaptadores sin cambios.
 
-**Causa del bloqueo:** depende de la decisión del propietario sobre `6c9a87b` (`TASK-0025`), de `TASK-0027` (profiles.work y ceremonia) y de la aprobación de contrato/ADR. No iniciado.
-
-**Ruta de resolucion:** decision del propietario sobre `6c9a87b`; aprobacion de `TASK-0027`; aprobacion de contrato/ADR; entonces implementar sin reconstruir el auditor (reutilizar `SCRIPTS/aeo_id_audit.py`). No se ejecuta push, PR, merge ni release.
+**Resultado:** `SCRIPTS/se_core/cli.py`, `SCRIPTS/se_core/commands.py`, `TESTS/test_aeo_id_audit_cli.py`, `TESTS/test_cli_contract_boundary.py` y `COMMANDS/README.md` entregados como DECLARED_SUPPORT. La autorización del propietario cubrió la implementación local; la vía DECLARED_SUPPORT no exige ADR ni VERSION. La futura promoción a una entrada en `COMMANDS/commands.json` (sin ID asignada) requeriría contrato gobernado con ADR + VERSION y no se inicia. `TASK-0025` sigue `Blocked` (publicación/formal closure) y `TASK-0027` sigue `Proposed` (perfil/futura promoción gobernada).
 

@@ -3457,6 +3457,145 @@ def cmd_ceremony(args) -> int:
     return 0
 
 
+def cmd_audit_ids(args) -> int:
+    """Reproducible AEO identifier audit (support command, outside the governed contract)."""
+    root = Path(args.project)
+    if not root.is_dir():
+        message = f"project not found: {root}"
+        if wants_json(args):
+            print(
+                render_json(
+                    error_envelope(
+                        "audit.ids",
+                        message,
+                        status="FAIL",
+                        scope="audit",
+                        source_root=str(repo_root()),
+                    )
+                )
+            )
+        else:
+            print(f"FAIL: {message}")
+        return 2
+    try:
+        from aeo_id_audit import scan, render_markdown
+
+        audit = scan(root, ref=args.ref)
+    except (subprocess.CalledProcessError, ValueError, OSError) as exc:
+        message = f"cannot read audit sources: {exc}"
+        if wants_json(args):
+            print(
+                render_json(
+                    error_envelope(
+                        "audit.ids",
+                        message,
+                        status="FAIL",
+                        scope="audit",
+                        source_root=str(repo_root()),
+                    )
+                )
+            )
+        else:
+            print(f"FAIL: {message}")
+        return 2
+    if args.compare_ref:
+        try:
+            other = scan(root, ref=args.compare_ref)
+            audit.comparison = {
+                "ref": other.ref,
+                "summary": other.summary,
+                "legacy": other.legacy,
+            }
+        except (subprocess.CalledProcessError, ValueError, OSError) as exc:
+            message = f"cannot read comparison reference {args.compare_ref}: {exc}"
+            if wants_json(args):
+                print(
+                    render_json(
+                        error_envelope(
+                            "audit.ids",
+                            message,
+                            status="FAIL",
+                            scope="audit",
+                            source_root=str(repo_root()),
+                        )
+                    )
+                )
+            else:
+                print(f"FAIL: {message}")
+            return 2
+    if args.report:
+        try:
+            Path(args.report).write_text(
+                render_markdown(audit), encoding="utf-8", newline="\n"
+            )
+        except OSError as exc:
+            message = f"cannot write report {args.report}: {exc}"
+            if wants_json(args):
+                print(
+                    render_json(
+                        error_envelope(
+                            "audit.ids",
+                            message,
+                            status="FAIL",
+                            scope="audit",
+                            source_root=str(repo_root()),
+                        )
+                    )
+                )
+            else:
+                print(f"FAIL: {message}")
+            return 2
+    unresolved = audit.unresolved
+    if unresolved and args.fail_on_unresolved:
+        status = "FAIL"
+        exit_code = 1
+    elif unresolved:
+        status = "WARN"
+        exit_code = 0
+    else:
+        status = "PASS"
+        exit_code = 0
+    envelope = build_envelope(
+        "audit.ids",
+        status,
+        scope="audit",
+        project={"root": str(root)},
+        details={"audit": audit.as_dict()},
+        source_root=str(repo_root()),
+    )
+    if wants_json(args):
+        print(render_json(envelope))
+        return exit_code
+    s = audit.summary
+    print("AEO ID AUDIT")
+    print(f"  files_scanned={s['files_scanned']}")
+    print(f"  unique_ids={s['unique_ids']}")
+    print(f"  total_textual_occurrences={s['total_textual_occurrences']}")
+    print(f"  definition_occurrences={s['definition_occurrences']}")
+    print(f"  reference_occurrences={s['reference_occurrences']}")
+    print(f"  code_block_occurrences={s['code_block_occurrences']}")
+    print(f"  id_file_pairs={s['id_file_pairs']}")
+    print(f"  unique_reference_pairs={s['unique_reference_pairs']}")
+    print(f"  statuses={s['statuses']}")
+    legacy = audit.legacy
+    print(
+        "  legacy="
+        f"files:{legacy['files_scanned']} "
+        f"occ:{legacy['textual_occurrences']} "
+        f"unique:{legacy['unique_ids']} "
+        f"pairs:{legacy['id_file_pairs']} "
+        f"heading_defs:{legacy['heading_only_definitions']} "
+        f"heuristic_fp:{legacy['heuristic_false_positives']}"
+    )
+    if audit.unresolved:
+        print("  unresolved=" + ", ".join(audit.unresolved))
+    if audit.ambiguous:
+        print("  ambiguous=" + ", ".join(audit.ambiguous))
+    if args.report:
+        print(f"  report={args.report}")
+    return exit_code
+
+
 def cmd_validate(args) -> int:
     """Validate schemas, agents, domains, and optionally a project."""
     root = repo_root()

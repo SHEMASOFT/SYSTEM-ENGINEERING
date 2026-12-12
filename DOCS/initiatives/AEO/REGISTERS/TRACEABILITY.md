@@ -31,7 +31,7 @@
 | `AEO-REQ-0009` Markdown-first | `AEO-TASK-0002` | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0003`, `AEO-EVD-0006` | In Progress |
 | `AEO-REQ-0010` Descubribilidad | `AEO-TASK-0002`, `AEO-TASK-0008` (propuesta) | `AEO-TASK-0005` | `ADR-1001` | `AEO-EVD-0001`, `AEO-EVD-0003` | In Progress |
 | `AEO-REQ-0011` Arquitectura objetivo | `AEO-TASK-0010` (planificación), `AEO-TASK-0011`, `AEO-TASK-0012`, `AEO-TASK-0013`, `AEO-TASK-0014`, `AEO-TASK-0015`, `AEO-TASK-0016`, `AEO-TASK-0017`, `AEO-TASK-0018`, `AEO-TASK-0019` | `AEO-TASK-0019` (ADRs; aprobación del propietario pendiente) | `ADR-1002` (propuesta) | `ARCHITECTURE/TO_BE.md`, `ARCHITECTURE/COMPONENTS.md`, `ARCHITECTURE/FLOWS.md`, `ARCHITECTURE/MEMORY.md`, `ARCHITECTURE/ORCHESTRATION.md`, `ARCHITECTURE/OBSERVABILITY.md`, `ARCHITECTURE/GOVERNANCE.md`, `ARCHITECTURE/INTEGRATION.md`, `DECISIONS/ADR-1002`..`ADR-1005`, commit `ef5f4ae` | In Progress |
-| `AEO-REQ-0012` Primer recorrido P0 | `AEO-TASK-0020` (SDD), `AEO-TASK-0021` (backlog), `AEO-TASK-0023` (piloto P0.1), `AEO-TASK-0025` (decisión y publicación; Blocked), `AEO-TASK-0026` (Completed) | `AEO-TASK-0022` (pruebas), `AEO-TASK-0024` (auditoría reproducible) | `ADR-1005` (propuesta) | `ARCHITECTURE/SDD-P0.md`, `REGISTERS/BACKLOG-P0.md`, `REGISTERS/ID-AUDIT.md`, `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0011`, commit `ef5f4ae` | Proposed |
+| `AEO-REQ-0012` Primer recorrido P0 | `AEO-TASK-0020` (SDD), `AEO-TASK-0021` (backlog), `AEO-TASK-0023` (piloto P0.1), `AEO-TASK-0025` (decisión y publicación; Blocked), `AEO-TASK-0026` (Completed), `AEO-TASK-0028` (Completed) | `AEO-TASK-0022` (pruebas), `AEO-TASK-0024` (auditoría reproducible) | `ADR-1005` (propuesta) | `ARCHITECTURE/SDD-P0.md`, `REGISTERS/BACKLOG-P0.md`, `REGISTERS/ID-AUDIT.md`, `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0011`, `AEO-EVD-0012`, commit `ef5f4ae` | Proposed |
 | `AEO-REQ-0013` Estrategia de pruebas y trazabilidad | `AEO-TASK-0022`, `AEO-TASK-0024` (auditoría y estados D2) | `AEO-TASK-0022`, `AEO-TASK-0024` | `ADR-1002` (propuesta) | `REGISTERS/TEST-STRATEGY.md`, `REGISTERS/ID-AUDIT.md`, commit `ef5f4ae` | Proposed |
 
 ## Metodo
@@ -55,7 +55,7 @@
 | `AEO-TASK-0025` Decisión del propietario sobre `6c9a87b` y publicación | Blocked | Pendiente | `STATUS.md` |
 | `AEO-TASK-0026` Cierre técnico/documental D2-P0.1 y preparación del siguiente incremento | Completed | `AEO-EVD-0011` | `REGISTERS/EVIDENCE.md` |
 | `AEO-TASK-0027` Preparación del siguiente incremento (D2-P0.2) | Proposed | `TASK-0026` | `AEO-EVD-0011` |
-| `AEO-TASK-0028` Implementar adaptador fino `se audit ids` (standalone `SCRIPTS/se_audit_ids.py`) | Blocked | `TASK-0025`, `TASK-0027`, `ADR` | `AEO-EVD-0011` |
+| `AEO-TASK-0028` Implementar adaptador fino `se audit ids` (standalone `SCRIPTS/se_audit_ids.py`) | Completed | `AEO-EVD-0012`, sesión `AEO-SES-D2-0002` | `REGISTERS/EVIDENCE.md`, `SESSIONS/AEO-SES-D2-0002.md` |
 
 `AEO-EVD-0009` registra la auditoría reproducible: 0 IDs sin definición, 0 ambiguas y la retractación de la afirmación histórica de 280 huérfanas. `AEO-EVD-0010` registra la delegación multiagente y la revisión independiente adversarial de la corrección D2-P0.1 (fecha 2026-12-12; antecedente PARTIAL superado, CORRECTION_REVIEW PASS final). `AEO-EVD-0011` registra el cierre técnico/documental D2-P0.1 (VERIFIED) y el cierre formal BLOCKED a la espera de la decisión del propietario. El piloto no tuvo revisión independiente real en su ejecución original y `P0.1-12` quedo incumplido por el commit no autorizado. D2 no se declara cerrada.
 
@@ -99,7 +99,7 @@
 - 2026-12-10: `REQ-0002` → cierre formal (sesion cerrada sin memoria; `AEO-SES-0001` y `AEO-EVD-0007`); `TASK-0009` → evidencia (`AEO-EVD-0007`).
 - D0: `TASK-0007` → revalidacion de memoria (`AEO-EVD-0004`, 17 hallazgos: 8 VERIFIED y 9 REPORTED); `REQ-0004` y `REQ-0008` dejan de estar bloqueados por D0.
 - D1: `TASK-0010`..`TASK-0022` → `Completed` con commit `ef5f4ae` y documentos D1; `REQ-0011`..`REQ-0013` quedan a la espera de aprobacion del propietario.
-- D2-P0.1: `TASK-0023` → `Completed` (piloto documental); `TASK-0024` → `Completed` (corrección, revisión final CORRECTION_REVIEW PASS y suite final OK); `TASK-0025` → `Blocked` (decisión del propietario sobre `6c9a87b`; FORMAL_CLOSURE BLOCKED); `TASK-0026` → `Completed` (cierre técnico/documental, `AEO-EVD-0011`); `TASK-0027` → `Proposed` (preparación del siguiente incremento); `TASK-0028` → `Blocked` (depende de `TASK-0025`, `TASK-0027`, `ADR`; sin implementación iniciada).
+- D2-P0.1: `TASK-0023` → `Completed` (piloto documental); `TASK-0024` → `Completed` (corrección, revisión final CORRECTION_REVIEW PASS y suite final OK); `TASK-0025` → `Blocked` (decisión del propietario sobre `6c9a87b`; FORMAL_CLOSURE BLOCKED); `TASK-0026` → `Completed` (cierre técnico/documental, `AEO-EVD-0011`); `TASK-0027` → `Proposed` (preparación del siguiente incremento); `TASK-0028` → `Completed` (implementación funcional `se audit ids`, `AEO-EVD-0012`, sesión `AEO-SES-D2-0002`; declared support, no contrato gobernado).
 
 ## Promocion futura
 

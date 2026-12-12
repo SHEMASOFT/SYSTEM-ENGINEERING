@@ -4,7 +4,7 @@
 |---|---|
 | Iniciativa | AEO |
 | Fase | D2 — Piloto P0.1 y corrección de auditoría |
-| Estado de fase | **In Progress** — cierre técnico y documentalmente de D2-P0.1 completado tras esta edición; H2-H8 resueltos; N1-N4 resueltas; CORRECTION_REVIEW=PASS; FORMAL_CLOSURE=BLOCKED solo por propietario; commit `6c9a87b` no autorizado y sin publicar; D2 no cerrada |
+| Estado de fase | **In Progress** — cierre técnico y documentalmente de D2-P0.1 completado; implementación local `se audit ids` entregada (`DECLARED_SUPPORT`); H2-H8 resueltos; N1-N4 resueltas; CORRECTION_REVIEW=PASS; FORMAL_CLOSURE=BLOCKED solo por propietario; commit `6c9a87b` no autorizado y sin publicar; D2 no cerrada |
 | Ciclo de vida SE | `DRAFT` |
 | Worktree | `D:/servidor-ia/SYSTEM-ENGINEERING-worktrees/aeo-foundation` |
 | Rama | `feat/adaptive-engineering-orchestrator-foundation` |
@@ -14,7 +14,7 @@
 | Base / origin | `origin/main` `b364929d706a2b4ac287e1a16626adeaeaac3186` |
 | Hitos | D0 cerrada en `be854d7`; D1 cerrada en `ef5f4ae`; D2 con commit `6c9a87b` **no autorizado y sin publicar** |
 | Publicacion | PRE-D0: PR #127 merged (merge `b364929`); D2: sin push, PR ni merge; publicacion no autorizada |
-| Ultima validacion | **PASS** — `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` — 7.651 ms (2026-12-11); revisión final: auditor 122 IDs / 118 definidas + 4 externas / 0 sin definición (575 ms); auditor 22/22 (4.927 s revisor; 4.323 s coordinador), `test_doc_links` 5/5 (0.262 s), `se validate` PASS (2.105 ms), `git diff --check` PASS — 2026-12-12. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. |
+| Ultima validacion | **PASS** — `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` — 7.651 ms (2026-12-11); implementación local: auditor 122 IDs / 118 definidas + 4 externas / 0 sin definición (575 ms); auditor 22/22, 73 pruebas específicas PASS (9 nuevas + 5 frontera + 37 commands + 22 motor), revisor IMPLEMENTATION_REVIEW=PASS; `test_doc_links` 5/5 (0.262 s); `se validate` PASS (2.105 ms); `git diff --check` PASS — 2026-12-12. Suite final: 1834 tests, `OK (skipped=2)`, 300.010 s, exit 0. |
 | Corpus | Snapshot D2 original `6c9a87b`: 55 archivos `.md` versionados (53 de D1 + 2 de D2), sin cambiar valores historicos 53/55 ni 919/927/360/343. Snapshot corrección local `34a90b0`: 56 archivos `.md` escaneados (`REGISTERS/ID-AUDIT.md` excluido del escaneo). El conteo vigente se remite al informe `REGISTERS/ID-AUDIT.md` regenerado porque las nuevas tareas/evidencia cambian el conteo. |
 | IDs | Snapshot D2 original `6c9a87b` (base `AEO-EVD-0009`): 116 IDs únicas (112 definidas + 4 externas), 0 sin definición, 0 ambiguas — valores historicos inalterados. Snapshot corrección local `34a90b0`: 122 IDs = 118 definidas + 4 externas, 0 sin definición y 0 ambiguas. El conteo vigente se remite al informe `REGISTERS/ID-AUDIT.md` regenerado porque las nuevas tareas/evidencia cambian el conteo. |
 | Sesion anterior | [`SESSIONS/AEO-SES-D1-0001.md`](SESSIONS/AEO-SES-D1-0001.md) — cerrada con el commit `ef5f4ae` |
@@ -42,10 +42,10 @@ AEO esta en D2 (piloto documental P0.1), **In Progress**. D0 y D1 estan cerradas
 | 55 archivos `.md` versionados en HEAD (snapshot D2 original `6c9a87b`: 53 D1 + 2 D2) | `git ls-files "DOCS/initiatives/AEO/*.md"` | VERIFIED |
 | 116 IDs base (snapshot `6c9a87b`, 112 definidas + 4 externas); 122 IDs snapshot `34a90b0` (118 definidas + 4 externas); 0 sin definicion en ambos | `AEO-EVD-0009`; `REGISTERS/ID-AUDIT.md` | VERIFIED (snapshot) |
 | Conteo vigente de IDs/corpus | Remite al informe `REGISTERS/ID-AUDIT.md` regenerado (las nuevas tareas/evidencia cambian el conteo) | Pendiente de regeneración |
-| Pruebas auditor: 122 IDs / 118 definidas + 4 externas / 0 sin definición (575 ms); auditor 22/22 (4.927 s revisor; 4.323 s coordinador); `test_doc_links`: 5/5 (0.262 s); `se validate`: PASS (2.105 ms); `git diff --check`: PASS | `TESTS/test_aeo_id_audit.py`; `TESTS/test_doc_links.py`; repositorio | VERIFIED (revisión final) |
-| Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0 | `TESTS/run_tests.py` | VERIFIED (revisión final) |
+| Pruebas implementación local: 73 pruebas específicas PASS (9 nuevas + 5 frontera + 37 commands + 22 motor), revisor IMPLEMENTATION_REVIEW=PASS; `test_doc_links`: 5/5 (0.262 s); `se validate`: PASS (2.105 ms); `git diff --check`: PASS | `TESTS/test_aeo_id_audit_cli.py`, `TESTS/test_cli_contract_boundary.py`, `TESTS/test_aeo_id_audit.py`, `TESTS/test_doc_links.py`; repositorio | VERIFIED (implementación local) |
+| Suite final: 1834 tests, `OK (skipped=2)`, 300.010 s, exit 0 | `TESTS/run_tests.py` | VERIFIED (implementación local) |
 | Revisión adversarial final: CORRECTION_REVIEW=PASS (H2-H8 resueltos; N1-N4 resueltas; PARTIAL de segunda revisión queda como antecedente superado); FORMAL_CLOSURE=BLOCKED solo por propietario | Revisor independiente (`AEO-EVD-0010`) | PASS (revisión); FORMAL_CLOSURE bloqueado |
-| `AEO-EVD-0009` y `AEO-EVD-0010` registradas | `REGISTERS/EVIDENCE.md` | VERIFIED (registro); aprobación del propietario pendiente |
+| `AEO-EVD-0009`, `AEO-EVD-0010` y `AEO-EVD-0012` registradas | `REGISTERS/EVIDENCE.md` | VERIFIED (registro); aprobación del propietario pendiente |
 | Auditor reproducible de IDs | `SCRIPTS/aeo_id_audit.py`; `REGISTERS/ID-AUDIT.md` (ambos no versionados) | VERIFIED (artefactos generados en worktree) |
 | PRE-D0 publicada e integrada | `AEO-EVD-0007`; PR #127; merge `b364929` | VERIFIED |
 
@@ -78,7 +78,7 @@ AEO esta en D2 (piloto documental P0.1), **In Progress**. D0 y D1 estan cerradas
 | `AEO-TASK-0025` Decision del propietario sobre `6c9a87b` y publicacion | **Blocked** | `TASK-0023`, `TASK-0024` | SHEMASOFT (propietario) |
 | D2-P0.2 (incremento siguiente) | No iniciada | Decision del propietario | Propietario + Coordinador |
 
-`TASK-0006` y `TASK-0007` quedaron `Completed` con la entrega D0 (`be854d7`, `AEO-EVD-0004`). `TASK-0010` a `TASK-0022` quedaron `Completed` con la entrega D1 (`ef5f4ae`). `TASK-0023` quedó `Completed` como ejecución histórica del piloto (no aprobado; `P0.1-5`, `P0.1-8` y `P0.1-12` sin reclasificar). `TASK-0024` está `Completed` (evidencia `AEO-EVD-0009` y `AEO-EVD-0010`; CORRECTION_REVIEW=PASS, suite final PASS). `TASK-0026` está `Completed` (cierre técnico y documentalmente de D2-P0.1; evidencia futura `AEO-EVD-0011` a registrar por Analyst; commit local de cierre pendiente de creación por coordinador). `TASK-0027` está `Proposed` (declarar profiles.work y revisar ceremonia; `REQ-0005`; perfil ausente y early return de `se ceremony`, sin inventar campos). `TASK-0028` está `Blocked` (autorizar e implementar `se audit ids`; depende de `TASK-0025`, `TASK-0027` y aprobación de contrato/ADR; `REQ-0012`; no iniciado). `TASK-0025` está `Blocked` por el commit no autorizado; no incluye push, PR ni merge.
+`TASK-0006` y `TASK-0007` quedaron `Completed` con la entrega D0 (`be854d7`, `AEO-EVD-0004`). `TASK-0010` a `TASK-0022` quedaron `Completed` con la entrega D1 (`ef5f4ae`). `TASK-0023` quedó `Completed` como ejecución histórica del piloto (no aprobado; `P0.1-5`, `P0.1-8` y `P0.1-12` sin reclasificar; `P0.1-7` PARTIAL). `TASK-0024` está `Completed` (evidencia `AEO-EVD-0009` y `AEO-EVD-0010`; CORRECTION_REVIEW=PASS). `TASK-0026` está `Completed` (cierre técnico y documentalmente de D2-P0.1; evidencia futura `AEO-EVD-0011` a registrar por Analyst; commit local de cierre pendiente de creación por coordinador). `TASK-0027` está `Proposed` (declarar profiles.work y revisar ceremonia; `REQ-0005`; perfil ausente y early return de `se ceremony`, sin inventar campos). `TASK-0028` está `Completed` (implementación local `se audit ids` como `DECLARED_SUPPORT`; evidencia `AEO-EVD-0012` registrada por Analyst; autorización del propietario cubrió implementación local; vía `DECLARED_SUPPORT` no exige ADR ni VERSION). `TASK-0025` está `Blocked` por el commit no autorizado; no incluye push, PR ni merge.
 
 ## 6. Decisiones vigentes
 
