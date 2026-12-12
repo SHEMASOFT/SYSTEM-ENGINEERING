@@ -4,8 +4,8 @@
 |---|---|
 | ID | BACKLOG-P0 |
 | Título | Backlog de implementación para P0 (recorrido de extremo a extremo) |
-| Estado | Proposed (D1) |
-| Fecha | 2026-12-10 |
+| Estado | Design-Only (D1) / corrección D2 |
+| Fecha | 2026-12-10 (D1); corrección 2026-12-12 |
 | Autor | SHEMA-AI Coordinador (rol Planner delegado) |
 | Clasificacion | DESIGN-ONLY |
 | Depende de | `ARCHITECTURE/SDD-P0.md`, `ARCHITECTURE/TO_BE.md` |
@@ -27,12 +27,14 @@ Definir el backlog de implementación para la primera entrega funcional (P0) de 
 | P0-T6 | Validar observabilidad C7 | Revisar y aprobar `ARCHITECTURE/OBSERVABILITY.md` | P0-T2 | Medium | Propietario aprueba observabilidad | Proposed |
 | P0-T7 | Validar gobernanza C9 | Revisar y aprobar `ARCHITECTURE/GOVERNANCE.md` | P0-T2 | Medium | Propietario aprueba gobernanza | Proposed |
 | P0-T8 | Validar integración OpenCode | Revisar y aprobar `ARCHITECTURE/INTEGRATION.md` | P0-T2 | Medium | Propietario aprueba integración | Proposed |
-| P0-T9 | Ejecutar recorrido P0 de prueba (tarea simple) | Ejecutar P0 con tarea de baja complejidad | P0-T1 a P0-T8 | High | Recorrido completo ejecuta sin errores | Proposed |
-| P0-T10 | Verificar resultados con pruebas y revisión | Ejecutar C5 sobre resultado de P0-T9 | P0-T9 | High | Pruebas y revisión pasan | Proposed |
-| P0-T11 | Producir informe final verificable | Documentar resultado en `SESSIONS/` o `REGISTERS/EVIDENCE.md` | P0-T10 | High | Informe verificable existe | Proposed |
-| P0-T12 | Cerrar sesión P0 y conservar continuidad | Generar paquete de continuidad | P0-T11 | High | Sesión cerrada, paquete de continuidad existe | Proposed |
+| P0-T9 | Ejecutar recorrido P0 de prueba (tarea simple) | Ejecutar P0 con tarea de baja complejidad | P0-T1 a P0-T8 | High | Recorrido completo ejecuta sin errores | Partial |
+| P0-T10 | Verificar resultados con pruebas y revisión | Ejecutar C5 sobre resultado de P0-T9 | P0-T9 | High | Pruebas y revisión pasan | Partial |
+| P0-T11 | Producir informe final verificable | Documentar resultado en `SESSIONS/` o `REGISTERS/EVIDENCE.md` | P0-T10 | High | Informe verificable existe | Partial |
+| P0-T12 | Cerrar sesión P0 y conservar continuidad | Generar paquete de continuidad | P0-T11 | High | Sesión cerrada, paquete de continuidad existe | Partial |
 | P0-T13 | Revisión de propietario de P0 | Propietario revisa todo el recorrido P0 | P0-T12 | High | Propietario aprueba P0 | Proposed |
 | P0-T14 | Decisión sobre iniciar D2 | Propietario decide si iniciar implementación D2 | P0-T13 | High | Decisión documentada | Proposed |
+
+El piloto D2 ejecutó un recorrido documental parcial: no completó el recorrido P0 real ni la revisión independiente. Las tareas `P0-T9` a `P0-T12` quedan `Partial`; `P0-T13` y `P0-T14` siguen `Proposed` a la espera de la decisión del propietario. Ver sección 8.
 
 ## 3. Dependencias entre tareas
 
@@ -100,3 +102,20 @@ P0-T1 --> P0-T2 --> P0-T3
 | `ARCHITECTURE/FLOWS.md` | Flujos de ejecución (P0 sigue el flujo principal) |
 | `REGISTERS/TEST-STRATEGY.md` | Estrategia de pruebas (P0-T9 a P0-T11 usan esta estrategia) |
 | `REGISTERS/TASKS.md` | Registra TASK-0020 (SDD-P0) y TASK-0021 (backlog P0) como tareas de D1 |
+
+## 8. Corrección D2 (2026-12-12)
+
+| ID | Estado | Evidencia | Lectura |
+|---|---|---|---|
+| P0-T9 | Partial | `AEO-EVD-0009` | El piloto documental no completo el recorrido P0 real; no hubo delegacion real ni revision independiente. |
+| P0-T10 | Partial | `AEO-EVD-0009` | La verificacion se limito a una auditoria de solo lectura; no se ejecuto C5 sobre un resultado P0 completo. |
+| P0-T11 | Partial | `AEO-EVD-0009` | El informe del piloto existe, pero su afirmacion de IDs huerfanas fue desmentida y no fue aprobado. |
+| P0-T12 | Partial | `AEO-EVD-0009` | El paquete de continuidad existe; la sesion D2 no se reconoce cerrada formalmente. |
+| P0-T13 | Proposed | — | Revision del propietario pendiente. |
+| P0-T14 | Proposed | — | Decision sobre iniciar D2 pendiente. |
+
+No existe una tarea de corregir IDs huérfanas: la auditoría reproducible demuestra 0 IDs sin definición. La deuda real es formalizar el auditor, corregir métricas/estados y decidir sobre `6c9a87b`.
+
+Evidencia de la corrección: `AEO-EVD-0009` cubre solo la auditoría de IDs (0 sin definición); `AEO-EVD-0010` cubre la coordinación y la revisión independiente multiagente de la corrección D2-P0.1 (CORRECTION_REVIEW=PASS; no aprueba el piloto ni el commit `6c9a87b`). Revisión final: H2-H8 resueltos; N1-N4 resueltas; la revisión PARTIAL previa queda como antecedente superado. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. No se declara P0 completo ni D2 cerrada; `P0.1-5`, `P0.1-8` y `P0.1-12` del informe original quedan INCUMPLIDO.
+
+El estado del backlog se mantiene **Design-Only (D1) / corrección D2**. No hay implementación aprobada, no se autoriza push, PR ni merge, y `P0-T13`/`P0-T14` no se inician sin decision del propietario. No se añaden IDs nuevos al backlog.

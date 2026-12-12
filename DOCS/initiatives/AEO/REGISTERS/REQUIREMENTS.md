@@ -4,7 +4,7 @@
 |---|---|
 | Fuente de verdad | Este documento (PRE-D0, Markdown-first) |
 | Estados | Semanticos; traduccion a enums en `../GOVERNANCE/WORKFLOW.md` |
-| Ultima actualizacion | 2026-12-10 |
+| Ultima actualizacion | 2026-12-12 |
 
 ## Reglas
 
@@ -71,7 +71,7 @@
 | Estado | In Progress |
 | Dependencias | `REQ-0001` |
 | Decision | `ADR-1001` |
-| Evidencia | `AEO-EVD-0003` |
+| Evidencia | `AEO-EVD-0003`, `AEO-EVD-0009` |
 
 **Descripcion:** debe existir una matriz navegable requisito → tarea → decision → evidencia → estado.
 
@@ -178,7 +178,7 @@
 | ID canonico | `REQ-0008` |
 | Tipo | REQUIREMENT |
 | Prioridad | medium |
-| Estado | Proposed (D0 no iniciado) |
+| Estado | Proposed (D0 cerrado; revalidación completada, pendiente de revisión del propietario) |
 | Dependencias | `REQ-0004`, `REQ-0007` |
 | Decision | `ADR-1001` |
 | Evidencia | `AEO-EVD-0004` |
@@ -287,6 +287,7 @@
 
 ---
 
+## AEO-REQ-0010 — Descubribilidad
 
 | Campo | Valor |
 |---|---|

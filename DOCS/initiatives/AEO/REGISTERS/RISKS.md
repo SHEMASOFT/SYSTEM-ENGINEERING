@@ -1,10 +1,10 @@
-﻿# RISKS â€” Registro de riesgos
+# RISKS — Registro de riesgos
 
 | Campo | Valor |
 |---|---|
 | Fuente de verdad | Este documento (PRE-D0, Markdown-first) |
 | Escala | Probabilidad/Impacto: Low, Medium, High; Exposicion derivada |
-| Ultima actualizacion | 2026-12-10 |
+| Ultima actualizacion | 2026-12-12 |
 
 ## Reglas
 
@@ -35,8 +35,9 @@
 | AEO-RSK-D1-0003 | Auto-aprobación de decisiones arquitectónicas | Medium | High | High | Open |
 | AEO-RSK-D1-0004 | Dependencia excesiva de un único proveedor/modelo | Medium | High | High | Open |
 | AEO-RSK-D1-0005 | Memoria auxiliar como fuente de verdad | Medium | High | High | Open |
+| `AEO-RSK-D2-0001` | D2 sin cierre formal y commit `6c9a87b` pendiente de decisión | Medium | High | High | Open |
 
-## AEO-RSK-0001 â€” Deriva Markdown vs JSON
+## AEO-RSK-0001 — Deriva Markdown vs JSON
 
 **Causa:** PRE-D0 usa Markdown; fases futuras pueden introducir registros JSON sin una regla de promocion.
 
@@ -46,7 +47,7 @@
 
 **Responsable:** Architect / Documentation. **Estado:** Open.
 
-## AEO-RSK-0002 â€” Memoria no versionada y limitada
+## AEO-RSK-0002 — Memoria no versionada y limitada
 
 **Causa:** `MEMORY/`, `PROJECTS/*` y `.se/` estan gitignored; la auditoria reporta 17 limitaciones.
 
@@ -56,7 +57,7 @@
 
 **Responsable:** Coordinator / Analyst. **Estado:** Open. **Evidencia:** `AEO-EVD-0004`.
 
-## AEO-RSK-0003 â€” Inconsistencia de `DOCS/README.md`
+## AEO-RSK-0003 — Inconsistencia de `DOCS/README.md`
 
 **Causa:** el indice afirma que el arbol publico solo contiene referencia; AEO se versiona bajo `DOCS/initiatives/`.
 
@@ -66,7 +67,7 @@
 
 **Responsable:** Documentation. **Estado:** Open.
 
-## AEO-RSK-0004 â€” Floor de version desactualizado
+## AEO-RSK-0004 — Floor de version desactualizado
 
 **Causa:** `se validate` exige que `master_system_version` coincida exactamente con `VERSION`.
 
@@ -76,7 +77,7 @@
 
 **Responsable:** Coordinator / DevOps. **Estado:** Open.
 
-## AEO-RSK-0005 â€” Auto-aprobacion accidental de estados
+## AEO-RSK-0005 — Auto-aprobacion accidental de estados
 
 **Causa:** `se new` no bloquea todos los estados decisionales; `se update` exige `--by` solo para campos controlados.
 
@@ -86,7 +87,7 @@
 
 **Responsable:** Coordinator. **Estado:** Open.
 
-## AEO-RSK-0006 â€” Scope creep o implementacion no autorizada
+## AEO-RSK-0006 — Scope creep o implementacion no autorizada
 
 **Causa:** AEO es ambicioso y la documentacion puede deslizarse a diseno o implementacion.
 
@@ -96,7 +97,7 @@
 
 **Responsable:** Owner / Coordinator. **Estado:** Open.
 
-## AEO-RSK-0007 â€” Sesion no cerrada formalmente
+## AEO-RSK-0007 — Sesion no cerrada formalmente
 
 **Causa:** no se autorizo escritura de memoria en PRE-D0; el cierre formal exige confirmacion de persistencia cuando se use memoria.
 
@@ -104,9 +105,9 @@
 
 **Mitigacion:** el paquete de continuidad y `STATUS.md` son la fuente de verdad; la memoria se escribira solo con autorizacion y confirmacion; no declarar cierre sin evidencia.
 
-**Resolucion:** cerrado con el commit de cierre del parche documental 2026-12-10: sesion cerrada sin memoria autorizada; no aplica confirmacion de persistencia. Evidencia: `AEO-EVD-0007`.
+**Resolucion:** cerrado con el commit de cierre del parche documental 2026-12-10: sesion cerrada sin memoria autorizada; no aplica confirmacion de persistencia. Evidencia: `AEO-EVD-0007`. Este estado `Closed` aplica **unicamente a PRE-D0**; no se extiende a D2.
 
-**Responsable:** Coordinator. **Estado:** Closed.
+**Responsable:** Coordinator. **Estado:** Closed (alcance PRE-D0).
 ## AEO-RSK-0008 — Hallazgos de memoria no reproducibles
 
 **Causa:** Algunos de los 17 hallazgos de la auditoría de memoria no pueden reproducirse contra código y pruebas disponibles.
@@ -224,4 +225,42 @@
 **Mitigación:** memoria solo como recuperación; documentos versionados como fuente de verdad; escritura de memoria solo con autorización y confirmación `query`/`get`.
 
 **Responsable:** Coordinator / Analyst. **Estado:** Open.
+
+---
+
+## Corrección D2 (2026-12-12)
+
+Esta sección registra la materialización de riesgos existentes durante D2 y el estado de la revisión independiente. No crea IDs nuevos.
+
+| Riesgo existente | Materialización | Evidencia | Estado |
+|---|---|---|---|
+| `AEO-RSK-0010` — Confundir REPORTED con VERIFIED | El informe D2 original presentó como `VERIFIED` una afirmación no reproducible ("280 IDs huérfanas"); la auditoría reproducible demuestra 0 IDs sin definición. | `AEO-EVD-0009` | Open |
+| `AEO-RSK-0006` — Scope creep o implementación no autorizada | El commit `6c9a87b` se creó sin autorización y no se publicó. | `AEO-EVD-0009` | Open |
+| `AEO-RSK-0005` — Auto-aprobación accidental de estados | La revisión independiente del piloto D2 fue simulada por el mismo agente que ejecutó. | `AEO-EVD-0009` | Open |
+| `AEO-RSK-D2-0001` — D2 sin cierre formal y commit `6c9a87b` pendiente de decisión | D2 permanece sin cierre formal; el commit `6c9a87b` está pendiente de decisión del propietario; `TASK-0025` bloqueada. | `AEO-EVD-0009`, `AEO-EVD-0010` | Open |
+
+**Revisión independiente:** la revisión del Reviewer `ses_d979e8853ffeeIN3VFKW4eR2Gh` (lente adversarial, `review_lens: adversarial`) quedó **PARTIAL** con hallazgos H2-H8. Es una revisión real, no un PASS.
+
+**Ruta de resolución:** decisión del propietario sobre el commit no autorizado y revisión independiente real. Ninguno de estos riesgos se cierra sin evidencia o decisión; D2 no se declara cerrada. El estado de este riesgo es independiente de `AEO-RSK-0007` (Closed solo en alcance PRE-D0).
+
+---
+
+## AEO-RSK-D2-0001 — D2 sin cierre formal y commit 6c9a87b pendiente de decisión
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `AEO-RSK-D2-0001` |
+| Tipo | RISK |
+| Probabilidad | Medium |
+| Impacto | High |
+| Exposicion | High |
+| Estado | Open |
+| Fase | D2 (no PRE-D0) |
+| Causa | El commit `6c9a87b` se creo sin autorizacion y no se publico; D2 no tiene cierre formal declarado. |
+| Efecto | Riesgo de publicacion no autorizada; ambiguedad sobre el estado de D2 y su entrega. |
+| Mitigacion | No ejecutar push, PR ni merge mientras no exista decision del propietario. No reescribir `6c9a87b` sin autorizacion. |
+| Responsable | SHEMASOFT (propietario) / Coordinator |
+| Evidencia | `AEO-EVD-0009`, `AEO-EVD-0010` |
+| Relacion | `TASK-0025` (Blocked: decision del propietario sobre `6c9a87b` y publicacion) |
+| Ruta de resolucion | Decision del propietario: autorizar y publicar, corregir o rechazar. No se reescribe `6c9a87b` sin autorizacion. |
 

@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Fuente de verdad | Documentos de sesion de esta carpeta |
-| Ultima actualizacion | 2026-12-10 |
+| Ultima actualizacion | 2026-12-12 |
 
 ## Reglas
 
@@ -19,13 +19,15 @@
 |---|---|---|---|---|---|
 | `AEO-SES-0001` | 2026-12-10 | PRE-D0 | Creacion y validacion del sistema documental | Cerrada | `AEO-EVD-0001`, `AEO-EVD-0002`, `AEO-EVD-0003`, `AEO-EVD-0006`, `AEO-EVD-0007` |
 | `AEO-SES-D0-0001` | 2026-12-10 | D0 | Diagnostico AS-IS de AEO | Cerrada (diagnostico completado) | `AEO-EVD-0002`, `AEO-EVD-0004` |
-| `AEO-SES-D1-0001` | 2026-12-10 | D1 | Diseno objetivo y diseno de implementacion | En Progreso | `AEO-EVD-0002` |
-| `AEO-SES-D2-0001` | 2026-12-11 | D2 | Piloto P0.1: orquestacion minima funcional | Cerrado | `AEO-EVD-0002`, `AEO-EVD-0004`, `AEO-EVD-0007` |
+| `AEO-SES-D1-0001` | 2026-12-10 | D1 | Diseno objetivo y diseno de implementacion | Cerrada (commit ef5f4ae) | `AEO-EVD-0002` |
+| `AEO-SES-D2-0001` | 2026-12-11 | D2 | Piloto P0.1: orquestacion minima funcional | Cerrado con correcciones — commit 6c9a87b no autorizado | `AEO-EVD-0002`, `AEO-EVD-0004`, `AEO-EVD-0007`, `AEO-EVD-0009`, `AEO-EVD-0010`; informe [`REGISTERS/ID-AUDIT.md`](../REGISTERS/ID-AUDIT.md) |
 
 ## Paquetes de continuidad
 
 | Sesion | Documento | Estado | Nota |
 |---|---|---|---|
 | `AEO-SES-D0-0001` | [`AEO-SES-D0-0001-CONTINUITY.md`](AEO-SES-D0-0001-CONTINUITY.md) | Historico | Sesion D0 cerrada 2026-12-10; diagnostico AS-IS completado; paquete conservado para trazabilidad |
-| `AEO-SES-D1-0001` | [`AEO-SES-D1-0001-CONTINUITY.md`](AEO-SES-D1-0001-CONTINUITY.md) | Vigente | Sesion D1 en progreso; diseno objetivo en curso; paquete conservado para trazabilidad |
-| `AEO-SES-D2-0001` | [`AEO-SES-D2-0001-CONTINUITY.md`](AEO-SES-D2-0001-CONTINUITY.md) | Cerrado | Sesion D2 cerrada 2026-12-11; piloto P0.1 completado; paquete conservado para trazabilidad |
+| `AEO-SES-D1-0001` | [`AEO-SES-D1-0001-CONTINUITY.md`](AEO-SES-D1-0001-CONTINUITY.md) | Historico / cerrado | Sesion D1 cerrada (commit `ef5f4ae`); diseno objetivo completado; paquete conservado para trazabilidad |
+| `AEO-SES-D2-0001` | [`AEO-SES-D2-0001-CONTINUITY.md`](AEO-SES-D2-0001-CONTINUITY.md) | Corregido, no aprobado | Sesion D2 cerrada con correcciones 2026-12-11; commit `6c9a87b` no autorizado; decision del propietario pendiente; segunda revisión independiente: H2-H8 resueltos, N1-N4 resueltos, CORRECTION_REVIEW=PASS, FORMAL_CLOSURE=BLOCKED por propietario; paquete conservado |
+
+**Nota:** `AEO-EVD-0009` (auditoría reproducible de IDs, VERIFIED y registrada en `REGISTERS/EVIDENCE.md`) y `AEO-EVD-0010` (delegación multiagente y revisión independiente, registrada en `REGISTERS/EVIDENCE.md` por Analyst; ninguna es aprobación del propietario) apoyan la corrección D2-P0.1; segunda revisión independiente: H2-H8 resueltos, N1-N4 resueltos, CORRECTION_REVIEW=PASS, FORMAL_CLOSURE=BLOCKED por propietario; D2 no se declara formalmente cerrada.

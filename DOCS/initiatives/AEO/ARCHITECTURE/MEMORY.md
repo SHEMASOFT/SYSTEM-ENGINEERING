@@ -4,7 +4,7 @@
 |---|---|
 | Estado | **DESIGN-ONLY** — propuesta de diseño, no implementada |
 | Fase | D1 — diseno objetivo |
-| Ultima actualizacion | 2026-12-10 |
+| Ultima actualizacion | 2026-12-11 |
 | Clasificacion | DESIGN-ONLY |
 
 ## 1. Proposito
@@ -66,6 +66,6 @@ La recuperación busca primero en la sesión actual, luego en la memoria canóni
 
 ## 6. Limitaciones conocidas
 
-- La memoria auxiliar (`se memory`) no es versionada y tiene limitaciones conocidas (17 hallazgos de `AEO-EVD-0004`, reclasificados en D0).
-- El MCP de memoria no resuelve correctamente la ruta de proyecto AEO bajo `DOCS/initiatives/` (`AEO-RSK-0011`).
-- Los comandos de memoria pueden inicializar el store global aunque la operación sea de lectura (`AEO-RSK-0012`).
+- La memoria auxiliar (`se memory`) no es versionada y tiene limitaciones conocidas (17 hallazgos de `AEO-EVD-0004`; `AEO-EVD-0008` registra una escritura no autorizada durante PRE-D0).
+- El MCP de memoria no resuelve correctamente la ruta de proyecto AEO bajo `DOCS/initiatives/`; es una manifestación de `AEO-RSK-0002` (memoria no versionada y limitada).
+- Los comandos de memoria pueden inicializar el store global aunque la operación sea de lectura; también es una manifestación de `AEO-RSK-0002`.

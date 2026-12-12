@@ -3,75 +3,91 @@
 | Campo | Valor |
 |---|---|
 | Iniciativa | AEO |
-| Fase | D1 — diseno objetivo y diseno de implementacion |
-| Estado de fase | **In Progress** — diseño objetivo en curso; D0 cerrado (commit be854d7) |
+| Fase | D2 — Piloto P0.1 y corrección de auditoría |
+| Estado de fase | **In Progress** — piloto documental ejecutado y corregido localmente; H2-H8 resueltos; N1-N4 resueltas; CORRECTION_REVIEW=PASS; FORMAL_CLOSURE=BLOCKED solo por propietario; commit `6c9a87b` no autorizado y sin publicar; D2 no cerrada |
 | Ciclo de vida SE | `DRAFT` |
-| Worktree | `<worktree-root>` (resolver con `git rev-parse --show-toplevel`) |
+| Worktree | `D:/servidor-ia/SYSTEM-ENGINEERING-worktrees/aeo-foundation` |
 | Rama | `feat/adaptive-engineering-orchestrator-foundation` |
-| Base / HEAD | Base `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328`; commit documental `667772303e879daa4822d5097966bd17d2cc418a`; merge PRE-D0 `b364929d706a2b4ac287e1a16626adeaeaac3186`; `origin/main` `b364929d706a2b4ac287e1a16626adeaeaac3186` |
-| Publicacion | PR #127 merged; CI obligatorio PASS; evidencia `AEO-EVD-0007` |
-| Ultima validacion | **MANAGED PASS** — `python SCRIPTS/se.py validate --project DOCS/initiatives/AEO` — 1.969 ms (ejecucion registrada) — 2026-12-10. Valida manifiesto, schemas y colecciones JSON; **no** valida enlaces ni semantica Markdown |
-| Ultima sesion | [`SESSIONS/AEO-SES-D0-0001.md`](SESSIONS/AEO-SES-D0-0001.md) — cerrada (diagnostico completado); paquete: [`SESSIONS/AEO-SES-D0-0001-CONTINUITY.md`](SESSIONS/AEO-SES-D0-0001-CONTINUITY.md) |
-| Sesion actual | [`SESSIONS/AEO-SES-D1-0001.md`](SESSIONS/AEO-SES-D1-0001.md) — diseno objetivo en curso |
-| Proxima accion autorizada | Completar diseno objetivo D1 (TO_BE, componentes, flujos, memoria, orquestacion, observabilidad, gobernanza, SDD P0, backlog); D2 requiere autorizacion separada |
+| HEAD de inicio / base de corrección | `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a` |
+| Hash del commit local de corrección | Se obtiene con `git rev-parse HEAD` después del commit y se entrega en el informe final; no se inventa. El coordinador creará ese commit después de la última validación. |
+| Base / origin | `origin/main` `b364929d706a2b4ac287e1a16626adeaeaac3186` |
+| Hitos | D0 cerrada en `be854d7`; D1 cerrada en `ef5f4ae`; D2 con commit `6c9a87b` **no autorizado y sin publicar** |
+| Publicacion | PRE-D0: PR #127 merged (merge `b364929`); D2: sin push, PR ni merge; publicacion no autorizada |
+| Ultima validacion | **PASS** — `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` — 7.651 ms (2026-12-11); revisión final: auditor 122 IDs / 118 definidas + 4 externas / 0 sin definición (575 ms); auditor 22/22 (4.927 s revisor; 4.323 s coordinador), `test_doc_links` 5/5 (0.262 s), `se validate` PASS (2.105 ms), `git diff --check` PASS — 2026-12-12. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. |
+| Corpus | Snapshot D2 original `6c9a87b`: 55 archivos `.md` versionados (53 de D1 + 2 de D2), sin cambiar valores historicos 53/55 ni 919/927/360/343. Corpus corregido vigente: 56 archivos escaneados (`REGISTERS/ID-AUDIT.md` excluido del escaneo); historial 53/55 de D1 inalterado. |
+| IDs | Snapshot `6c9a87b` (base `AEO-EVD-0009`): 116 IDs únicas (112 definidas + 4 externas), 0 sin definición, 0 ambiguas — valores historicos inalterados. Corpus corregido vigente: 122 IDs = 118 definidas + 4 externas, 0 sin definición y 0 ambiguas; ver informe regenerado `REGISTERS/ID-AUDIT.md`. |
+| Sesion anterior | [`SESSIONS/AEO-SES-D1-0001.md`](SESSIONS/AEO-SES-D1-0001.md) — cerrada con el commit `ef5f4ae` |
+| Sesion actual | [`SESSIONS/AEO-SES-D2-0001.md`](SESSIONS/AEO-SES-D2-0001.md) — piloto con correcciones; **no cerrada formalmente** |
+| Proxima accion | Decision del propietario sobre `6c9a87b` y su publicacion; no iniciar D2-P0.2 sin autorizacion |
 | Implementacion | No autorizada |
 
 ## 1. Estado en una linea
 
-El sistema documental de AEO esta versionado (36 archivos), valida como proyecto MANAGED y quedo integrado en `main` por el PR #127 (merge `b364929`). PRE-D0 esta cerrada documentalmente al 2026-12-10. **No hay implementacion, no se escribio memoria autorizada y D0 no se ha iniciado (Not Started).**
+AEO esta en D2 (piloto documental P0.1), **In Progress**. D0 y D1 estan cerradas (`be854d7`, `ef5f4ae`). El piloto D2 se ejecuto y su informe fue corregido: la auditoria base `AEO-EVD-0009` encontro 116 IDs unicas (112 definidas + 4 externas), 0 sin definicion y 0 ambiguas sobre 55 archivos `.md` (snapshot `6c9a87b`, valores historicos inalterados). Corpus corregido vigente: 56 archivos escaneados (`REGISTERS/ID-AUDIT.md` excluido), 122 IDs = 118 definidas + 4 externas, 0 sin definicion y 0 ambiguas. Revisión final: H2-H8 resueltos; N1-N4 resueltas; CORRECTION_REVIEW=PASS; FORMAL_CLOSURE=BLOCKED solo por propietario. El commit `6c9a87b` (sesion D2, continuidad e `INDEX.md`) **no esta autorizado ni publicado**; D2 no se reconoce cerrada formalmente. No hay implementacion autorizada, no se escribio memoria auxiliar y G2/G3 siguen pendientes de aprobacion del propietario.
 
 ## 2. Hecho y verificado
 
 | Elemento | Evidencia | Clasificacion |
 |---|---|---|
-| Worktree aislado desde la base aprobada | `AEO-EVD-0001` | VERIFIED |
-| `PROJECT.json` MANAGED valido | `AEO-EVD-0002` | VERIFIED |
-| Validacion `se validate --project` PASS | `AEO-EVD-0002` | VERIFIED |
-| 36 archivos bajo `DOCS/initiatives/AEO/` (35 iniciales + paquete de continuidad) | `AEO-EVD-0003`, `AEO-EVD-0006` | VERIFIED |
-| ADR-1001 registrada | `AEO-EVD-0003` | VERIFIED |
-| Sesion inicial y paquete de continuidad | `AEO-EVD-0003`, `AEO-EVD-0006` | VERIFIED |
-| Saneamiento documental y validaciones finales | `AEO-EVD-0006` | VERIFIED |
-| Estado Git sin cambios ajenos | `AEO-EVD-0003`, `AEO-EVD-0006` | VERIFIED |
-| Commit documental `6677723` con 36 archivos | `AEO-EVD-0007` | VERIFIED |
-| PR #127 merged (merge `b364929`) | `AEO-EVD-0007` | VERIFIED |
-| CI obligatorio PASS en PR y post-merge | `AEO-EVD-0007` | VERIFIED |
-| 36/36 archivos y blobs integrados; diff vacio | `AEO-EVD-0007` | VERIFIED |
+| D0 cerrada (diagnostico AS-IS y GAPS) | Commit `be854d7`; `ARCHITECTURE/AS_IS.md`, `ARCHITECTURE/GAPS.md` | VERIFIED |
+| D1 cerrada con arquitectura, ADRs, SDD-P0, backlog P0 y estrategia de pruebas | Commit `ef5f4ae`; 53 archivos `.md` | VERIFIED |
+| D1 entrega ADR-1002 a ADR-1005 en estado `Proposed` | Commit `ef5f4ae`; `DECISIONS/` | VERIFIED |
+| Validacion MANAGED PASS | `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` — 7.651 ms — 2026-12-11 | VERIFIED |
+| Worktree, rama y HEAD actuales | `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` | VERIFIED |
+| HEAD `6c9a87b` con 3 archivos y +368 lineas sobre D1 (HEAD de inicio / base de corrección; el hash del commit de corrección se obtiene con `git rev-parse HEAD` tras el commit) | `git show --stat 6c9a87b` | VERIFIED |
+| Commit `6c9a87b` local, no autorizado y no publicado | `git status`; sin push, PR ni merge | VERIFIED |
+| 55 archivos `.md` versionados en HEAD (snapshot D2 original `6c9a87b`: 53 D1 + 2 D2) | `git ls-files "DOCS/initiatives/AEO/*.md"` | VERIFIED |
+| 56 archivos escaneados en corpus corregido vigente (`REGISTERS/ID-AUDIT.md` excluido) | ejecucion de `SCRIPTS/aeo_id_audit.py` sobre HEAD `6c9a87b` | VERIFIED |
+| 116 IDs base (snapshot `6c9a87b`, 112 definidas + 4 externas); 122 IDs vigentes (118 definidas + 4 externas); 0 sin definicion en ambos | `AEO-EVD-0009`; `REGISTERS/ID-AUDIT.md` | VERIFIED |
+| Pruebas auditor: 122 IDs / 118 definidas + 4 externas / 0 sin definición (575 ms); auditor 22/22 (4.927 s revisor; 4.323 s coordinador); `test_doc_links`: 5/5 (0.262 s); `se validate`: PASS (2.105 ms); `git diff --check`: PASS | `TESTS/test_aeo_id_audit.py`; `TESTS/test_doc_links.py`; repositorio | VERIFIED (revisión final) |
+| Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0 | `TESTS/run_tests.py` | VERIFIED (revisión final) |
+| Revisión adversarial final: CORRECTION_REVIEW=PASS (H2-H8 resueltos; N1-N4 resueltas; PARTIAL de segunda revisión queda como antecedente superado); FORMAL_CLOSURE=BLOCKED solo por propietario | Revisor independiente (`AEO-EVD-0010`) | PASS (revisión); FORMAL_CLOSURE bloqueado |
+| `AEO-EVD-0009` y `AEO-EVD-0010` registradas | `REGISTERS/EVIDENCE.md` | VERIFIED (registro); aprobación del propietario pendiente |
+| Auditor reproducible de IDs | `SCRIPTS/aeo_id_audit.py`; `REGISTERS/ID-AUDIT.md` (ambos no versionados) | VERIFIED (artefactos generados en worktree) |
+| PRE-D0 publicada e integrada | `AEO-EVD-0007`; PR #127; merge `b364929` | VERIFIED |
 
 ## 3. Hecho pero no verificado
 
 | Elemento | Que falta | Clasificacion |
 |---|---|---|
-| Auditoria de memoria (17 hallazgos) | Revalidar contra codigo y pruebas en D0 | REPORTED |
+| Informe original del piloto D2 (secciones 11-16) afirma cierre y `P0.1-12` sin exceder permisos | La revision no fue independiente y el commit `6c9a87b` se creo sin autorizacion; la seccion 0 de la sesion corrige el informe y `P0.1-12` queda INCUMPLIDO | REPORTED — historico, no aceptado |
+| Auditoria de enlaces relativos del piloto (64 enlaces, 0 rotos) | No fue reproducida por un revisor distinto; la seccion 0 de la sesion la marca NO REPRODUCIDA | REPORTED |
+| Resultado del piloto como "completado" | Falta decision del propietario; el piloto no se considera aprobado | REPORTED |
 
 ## 4. No hecho / fuera de alcance
 
-- Diagnostico AS-IS (D0) y diseno TO-BE (D1).
-- Implementacion del coordinador o de cualquier capacidad futura.
-- Cambios en codigo, agentes, skills, policies, prompts o CI.
-- Escritura o migracion de memorias.
+- D2-P0.2 no iniciada; implementacion del coordinador o de cualquier capacidad futura no autorizada.
+- Revision independiente real del piloto D2: no hubo delegacion a un agente distinto.
+- Aprobacion formal de la sesion D2 corregida y de su continuidad: pendiente del propietario.
+- Publicacion de `6c9a87b`: sin push, PR ni merge; decision del propietario pendiente.
+- Reescritura, revert o enmienda del commit `6c9a87b`: no autorizada.
+- Cambios en codigo, agentes, skills, policies, prompts o CI; el auditor `SCRIPTS/aeo_id_audit.py` no esta versionado ni formalizado.
+- Escritura o migracion de memorias (`se memory`).
+- Aprobacion de G2/G3 y de las ADRs D1 (`ADR-1002` a `ADR-1005` siguen `Proposed`).
 - Correccion de `DOCS/README.md` o del indice de ADRs.
-- `se trace` y gates automaticos sobre registros Markdown.
-- Commit de cierre del patch documental; pendiente de autorizacion especifica.
+- Tarea de "corregir IDs huerfanas": no existe; la auditoria reproducible demuestra 0 IDs sin definicion.
 
 ## 5. Tareas abiertas
 
 | Tarea | Estado | Dependencia | Responsable |
 |---|---|---|---|
-| `AEO-TASK-0005` Revision del propietario | Completed | `TASK-0001`..`TASK-0004` | Propietario |
-| `AEO-TASK-0006` Autorizar y planificar D0 | Proposed | `TASK-0005` | Propietario + Coordinador |
-| `AEO-TASK-0007` Revalidar auditoria de memoria | Proposed | `TASK-0006` | Analyst / Tester |
 | `AEO-TASK-0008` Resolver inconsistencia `DOCS/README.md` | Proposed | `TASK-0005` | Documentation |
-| `AEO-TASK-0009` Commit / publicacion | Completed | `TASK-0005` | Coordinador |
+| `AEO-TASK-0025` Decision del propietario sobre `6c9a87b` y publicacion | **Blocked** | `TASK-0023`, `TASK-0024` | SHEMASOFT (propietario) |
+| D2-P0.2 (incremento siguiente) | No iniciada | Decision del propietario | Propietario + Coordinador |
 
-`TASK-0005` (revision del propietario) y `TASK-0009` (publicacion de PRE-D0: commit `6677723`, PR #127, merge `b364929`) estan completadas con `AEO-EVD-0007`. `TASK-0006`, `TASK-0007` y `TASK-0008` siguen abiertas.
+`TASK-0006` y `TASK-0007` quedaron `Completed` con la entrega D0 (`be854d7`, `AEO-EVD-0004`). `TASK-0010` a `TASK-0022` quedaron `Completed` con la entrega D1 (`ef5f4ae`). `TASK-0023` quedó `Completed` como ejecución histórica del piloto (no aprobado; `P0.1-5`, `P0.1-8` y `P0.1-12` sin reclasificar). `TASK-0024` está `Completed` (evidencia `AEO-EVD-0009` y `AEO-EVD-0010`; revisión final: H2-H8 resueltos, N1-N4 resueltas, CORRECTION_REVIEW=PASS, suite final PASS). `TASK-0025` está `Blocked` por el commit no autorizado; no incluye push, PR ni merge.
 
 ## 6. Decisiones vigentes
 
 | ADR | Decision | Estado |
 |---|---|---|
 | `ADR-1001` | Fundacion documental, continuidad y Markdown-first | Accepted |
+| `ADR-1002` | Arquitectura objetivo AEO: Engineering Control Plane | Proposed (D1) — pendiente del propietario |
+| `ADR-1003` | Modelo de memoria subordinado, no fuente de verdad | Proposed (D1) — pendiente del propietario |
+| `ADR-1004` | Integracion con OpenCode como harness inicial | Proposed (D1) — pendiente del propietario |
+| `ADR-1005` | Estrategia de producto: construir verticalmente (P0 primero) | Proposed (D1) — pendiente del propietario |
 
-`ADR-1001` esta `Accepted` **como decision**. La revision final de PRE-D0 es una puerta independiente (`TASK-0005`) y aceptar la decision no equivale a aprobar el paquete completo.
+`ADR-1001` esta `Accepted` **como decision**. D1 esta cerrada como entrega de diseno, pero sus ADRs no estan aprobadas: la aprobacion de diseno es una puerta independiente y G2/G3 no se declaran aprobadas.
 
 ## 7. Riesgos principales
 
@@ -81,45 +97,67 @@ El sistema documental de AEO esta versionado (36 archivos), valida como proyecto
 | `AEO-RSK-0002` Memoria no versionada y limitada | High | Open |
 | `AEO-RSK-0003` Inconsistencia de `DOCS/README.md` | Medium | Open |
 | `AEO-RSK-0004` Floor de version desactualizado | Medium | Open |
-| `AEO-RSK-0005` Auto-aprobacion accidental | High | Open |
-| `AEO-RSK-0006` Scope creep / implementacion no autorizada | High | Open |
-| `AEO-RSK-0007` Sesion no cerrada formalmente | Medium | Closed |
-
-`AEO-RSK-0007` se cerro con el commit de cierre del parche documental 2026-12-10: sesion cerrada sin memoria autorizada; no aplica confirmacion de persistencia. Evidencia: `AEO-EVD-0007`.
+| `AEO-RSK-0005` Auto-aprobacion accidental | High | Open — materializado en D2: revision del mismo agente |
+| `AEO-RSK-0006` Scope creep / implementacion no autorizada | High | Open — materializado: commit `6c9a87b` no autorizado |
+| `AEO-RSK-0007` Sesion no cerrada formalmente | Medium | Cerrado en PRE-D0 (cierre del parche documental 2026-12-10). El aspecto D2 se traslada a `AEO-RSK-D2-0001`. |
+| `AEO-RSK-D2-0001` D2 sin cierre formal y commit `6c9a87b` pendiente de decision | Medium | Open — commit `6c9a87b` no autorizado; D2 no cerrada formalmente; `TASK-0025` bloqueada (definido por Analyst en `REGISTERS/RISKS.md`) |
 
 ## 8. Bloqueos
 
-Ninguno. PRE-D0 esta cerrada documentalmente al 2026-12-10; D0 No Started, requiere autorizacion separada.
+1. `TASK-0025` **Blocked**: el commit `6c9a87b` se creo sin autorizacion. La ruta es la decision del propietario (autorizar y publicar, corregir o rechazar). No se ejecuta push, PR ni merge mientras no exista esa decision.
+
+No hay otros bloqueos tecnicos. D2-P0.2 no puede iniciarse sin autorizacion expresa.
 
 ## 9. Autorizaciones
 
 | Accion | Estado |
 |---|---|
-| Creacion, validacion e informe de PRE-D0 | Autorizada y utilizada |
-| Saneamiento documental de PRE-D0 (12 hallazgos no bloqueantes) | Autorizada y utilizada |
-| Publicacion: staging, commit, push, PR y merge | Autorizada y utilizada (commit `6677723`, PR #127, merge `b364929`) |
-| Cierre documental de PRE-D0 | Autorizada y utilizada (commit de cierre del parche documental, 2026-12-10) |
-| Commit de cierre del patch documental | Autorizado y ejecutado (este commit) |
-| Escribir memoria | No autorizada |
+| D0 (diagnostico AS-IS) | Autorizada y utilizada; cerrada en `be854d7` |
+| D1 (diseno objetivo) | Autorizada y utilizada; cerrada en `ef5f4ae` |
+| Piloto D2-P0.1 (auditoria de solo lectura) | Autorizada y utilizada |
+| Crear sesion D2 y paquete de continuidad | Autorizada y utilizada |
+| Commit `6c9a87b` | **No autorizada** — creado; no publicado |
+| Corrección documental (este conjunto de registros) | Commit local autorizado para el coordinador; los subagentes no crean commits |
+| Push, PR, merge, release o publicación (D2 y corrección) | Prohibido sin decisión del propietario |
+| Iniciar D2-P0.2 | No autorizada |
+| Implementacion, cambios de codigo, agentes, skills, policies, prompts o CI | No autorizada |
+| Escribir memoria (`se memory`) | No autorizada |
+| Publicar, revertir o reescribir `6c9a87b` | Pendiente de decision del propietario |
+| Corregir sesion D2, continuidad, EVIDENCE o TRACEABILITY | No autorizada en esta correccion |
 | Modificar `DOCS/README.md` | No autorizada |
-| Crear `DOCS/internal/AEO/` | No autorizada / no necesaria |
-| Modificar codigo, agentes, skills, policies, CI | No autorizada |
-| Iniciar D0 | No autorizada |
 
 ## 10. Como continuar
 
 1. Leer [`README.md`](README.md) y este `STATUS.md`.
-2. Leer [`SESSIONS/AEO-SES-0001.md`](SESSIONS/AEO-SES-0001.md) y su paquete de continuidad [`SESSIONS/AEO-SES-0001-CONTINUITY.md`](SESSIONS/AEO-SES-0001-CONTINUITY.md).
-3. Revisar [`REGISTERS/EVIDENCE.md`](REGISTERS/EVIDENCE.md) (`AEO-EVD-0001`..`AEO-EVD-0007`).
-4. Revisar [`REGISTERS/TASKS.md`](REGISTERS/TASKS.md) y [`REGISTERS/TRACEABILITY.md`](REGISTERS/TRACEABILITY.md).
-5. Verificar `git status` y `HEAD` en el worktree.
-6. Reproducir la validacion si se necesita: `python SCRIPTS/se.py validate --project DOCS/initiatives/AEO`.
-7. No ampliar alcance sin autorizacion expresa; D0 No Started, no se inicia automaticamente.
+2. Leer [`SESSIONS/AEO-SES-D2-0001.md`](SESSIONS/AEO-SES-D2-0001.md) y [`SESSIONS/AEO-SES-D2-0001-CONTINUITY.md`](SESSIONS/AEO-SES-D2-0001-CONTINUITY.md); la sesion contiene una seccion 0 de correccion y este `STATUS.md` fija el estado vigente.
+3. Revisar [`REGISTERS/ID-AUDIT.md`](REGISTERS/ID-AUDIT.md) y [`REGISTERS/EVIDENCE.md`](REGISTERS/EVIDENCE.md) (`AEO-EVD-0001`..`AEO-EVD-0009`).
+4. Revisar [`REGISTERS/TASKS.md`](REGISTERS/TASKS.md) (`TASK-0010`..`TASK-0025`) y [`REGISTERS/TRACEABILITY.md`](REGISTERS/TRACEABILITY.md).
+5. Verificar `git status`, `git branch --show-current` y `git rev-parse HEAD` en el worktree.
+6. Reproducir la validacion: `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO`.
+7. Reproducir la auditoria: `python -X utf8 SCRIPTS/aeo_id_audit.py --root DOCS/initiatives/AEO --compare-ref ef5f4ae --fail-on-unresolved`.
+8. Esperar la decision del propietario sobre `6c9a87b`. No iniciar D2-P0.2, no publicar y no ampliar alcance sin autorizacion expresa.
 
 ## 11. Deuda conocida
 
+- Formalizar el auditor de IDs: versionar `SCRIPTS/aeo_id_audit.py`, anadir pruebas y decidir su integracion en CI. Hoy es un artefacto no versionado.
+- Actualizar `REGISTERS/TRACEABILITY.md` y `REGISTERS/REQUIREMENTS.md`, que aun muestran estados `In Progress` / `Proposed` de D1 (fuera de estos cuatro archivos).
 - `DOCS/README.md` no enlaza AEO y afirma que el arbol publico solo contiene referencia.
 - `DOCS/adr/README.md` no incluye `ADR-0033`.
-- La auditoria de memoria sigue `REPORTED`.
 - `se validate` no valida enlaces ni registros Markdown.
 - Cada bump de `VERSION` obliga a actualizar `master_system_version` de AEO.
+- Decision del propietario sobre `6c9a87b`: autorizar y publicar, corregir o rechazar.
+
+## 12. Registro anterior (superado)
+
+El siguiente estado se conserva como historia. Quedo **superado** por la actualizacion del 2026-12-11.
+
+| Campo | Valor anterior |
+|---|---|
+| Fase | D1 — diseno objetivo y diseno de implementacion |
+| Estado de fase | In Progress — D0 cerrado (`be854d7`) |
+| HEAD / base | Base `2a2cb3b8`; commit documental `6677723`; merge PRE-D0 `b364929` |
+| Publicacion | PR #127 merged; CI obligatorio PASS; `AEO-EVD-0007` |
+| Ultima validacion | MANAGED PASS — 1.969 ms — 2026-12-10 |
+| Sesion actual | `AEO-SES-D1-0001` — diseno objetivo en curso |
+| Corpus | 36 archivos bajo `DOCS/initiatives/AEO/` |
+| Proxima accion | Completar diseno objetivo D1; D2 requeria autorizacion separada |

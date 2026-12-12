@@ -1,10 +1,10 @@
-﻿# TASKS â€” Trabajo planificado y ejecutado
+# TASKS — Trabajo planificado y ejecutado
 
 | Campo | Valor |
 |---|---|
 | Fuente de verdad | Este documento (PRE-D0, Markdown-first) |
 | Estados | Semanticos; traduccion a enums en `../GOVERNANCE/WORKFLOW.md` |
-| Ultima actualizacion | 2026-12-10 |
+| Ultima actualizacion | 2026-12-12 |
 
 ## Reglas
 
@@ -27,25 +27,28 @@
 | `TASK-0003` | `AEO-TASK-0003` | Verificacion | Ejecutar validacion MANAGED | `REQ-0006` | Completed |
 | `TASK-0004` | `AEO-TASK-0004` | Preparacion | Preparar sesion inicial, evidencia, autorizaciones y continuidad | `REQ-0002`, `REQ-0003`, `REQ-0005` | Completed |
 | `TASK-0005` | `AEO-TASK-0005` | Revision | Revision del propietario sobre PRE-D0 | `REQ-0001`..`REQ-0010` | Completed |
-| `TASK-0006` | `AEO-TASK-0006` | Planificacion | Autorizar y planificar D0 | `REQ-0008` | Proposed |
-| `TASK-0007` | `AEO-TASK-0007` | Verificacion | Revalidar auditoria de memoria en D0 | `REQ-0004`, `REQ-0008` | Proposed |
+| `TASK-0006` | `AEO-TASK-0006` | Planificacion | Autorizar y planificar D0 | `REQ-0008` | Completed |
+| `TASK-0007` | `AEO-TASK-0007` | Verificacion | Revalidar auditoria de memoria en D0 | `REQ-0004`, `REQ-0008` | Completed |
 | `TASK-0008` | `AEO-TASK-0008` | Creacion | Resolver inconsistencia de `DOCS/README.md` | `REQ-0010` | Proposed |
 | `TASK-0009` | `AEO-TASK-0009` | Publicacion | Commit / publicacion de PRE-D0 | `REQ-0001` | Completed |
-| `TASK-0010` | `AEO-TASK-0010` | Planificacion | Autorizar y planificar D1 | `REQ-0011`, `REQ-0012` | Proposed |
-| `TASK-0011` | `AEO-TASK-0011` | Creacion | Diseno arquitectura objetivo (TO_BE) | `REQ-0011` | In Progress |
-| `TASK-0012` | `AEO-TASK-0012` | Creacion | Modelo lógico de componentes y responsabilidades | `REQ-0011` | Proposed |
-| `TASK-0013` | `AEO-TASK-0013` | Creacion | Flujos de datos y secuencias de ejecución | `REQ-0011` | Proposed |
-| `TASK-0014` | `AEO-TASK-0014` | Creacion | Modelo de contexto y memoria | `REQ-0004`, `REQ-0011` | Proposed |
-| `TASK-0015` | `AEO-TASK-0015` | Creacion | Modelo de orquestación y selección de agentes | `REQ-0011` | Proposed |
-| `TASK-0016` | `AEO-TASK-0016` | Creacion | Modelo de observabilidad, evaluación y aprendizaje | `REQ-0011` | Proposed |
-| `TASK-0017` | `AEO-TASK-0017` | Creacion | Modelo de permisos, aprobaciones y gobernanza | `REQ-0005`, `REQ-0011` | Proposed |
-| `TASK-0018` | `AEO-TASK-0018` | Creacion | Estrategia de integración con OpenCode y otros harnesses | `REQ-0011` | Proposed |
-| `TASK-0019` | `AEO-TASK-0019` | Creacion | ADRs de decisiones arquitectónicas D1 | `REQ-0011` | Proposed |
-| `TASK-0020` | `AEO-TASK-0020` | Creacion | SDD de primera entrega funcional (P0) | `REQ-0012` | Proposed |
-| `TASK-0021` | `AEO-TASK-0021` | Planificacion | Backlog de implementación con tareas, dependencias y criterios | `REQ-0012` | Proposed |
-| `TASK-0022` | `AEO-TASK-0022` | Creacion | Estrategia de pruebas y matriz de trazabilidad | `REQ-0013` | Proposed |
+| `TASK-0010` | `AEO-TASK-0010` | Planificacion | Autorizar y planificar D1 | `REQ-0011`, `REQ-0012` | Completed |
+| `TASK-0011` | `AEO-TASK-0011` | Creacion | Diseno arquitectura objetivo (TO_BE) | `REQ-0011` | Completed |
+| `TASK-0012` | `AEO-TASK-0012` | Creacion | Modelo lógico de componentes y responsabilidades | `REQ-0011` | Completed |
+| `TASK-0013` | `AEO-TASK-0013` | Creacion | Flujos de datos y secuencias de ejecución | `REQ-0011` | Completed |
+| `TASK-0014` | `AEO-TASK-0014` | Creacion | Modelo de contexto y memoria | `REQ-0004`, `REQ-0011` | Completed |
+| `TASK-0015` | `AEO-TASK-0015` | Creacion | Modelo de orquestación y selección de agentes | `REQ-0011` | Completed |
+| `TASK-0016` | `AEO-TASK-0016` | Creacion | Modelo de observabilidad, evaluación y aprendizaje | `REQ-0011` | Completed |
+| `TASK-0017` | `AEO-TASK-0017` | Creacion | Modelo de permisos, aprobaciones y gobernanza | `REQ-0005`, `REQ-0011` | Completed |
+| `TASK-0018` | `AEO-TASK-0018` | Creacion | Estrategia de integración con OpenCode y otros harnesses | `REQ-0011` | Completed |
+| `TASK-0019` | `AEO-TASK-0019` | Creacion | ADRs de decisiones arquitectónicas D1 | `REQ-0011` | Completed |
+| `TASK-0020` | `AEO-TASK-0020` | Creacion | SDD de primera entrega funcional (P0) | `REQ-0012` | Completed |
+| `TASK-0021` | `AEO-TASK-0021` | Planificacion | Backlog de implementación con tareas, dependencias y criterios | `REQ-0012` | Completed |
+| `TASK-0022` | `AEO-TASK-0022` | Creacion | Estrategia de pruebas y matriz de trazabilidad | `REQ-0013` | Completed |
+| `TASK-0023` | `AEO-TASK-0023` | Verificacion | Ejecutar piloto D2-P0.1 | `REQ-0012` | Completed |
+| `TASK-0024` | `AEO-TASK-0024` | Creacion | Corregir auditoria y estados D2-P0.1 | `REQ-0012`, `REQ-0013` | Completed |
+| `TASK-0025` | `AEO-TASK-0025` | Publicacion | Decision del propietario sobre `6c9a87b` y publicacion | `REQ-0005`, `REQ-0012` | Blocked |
 
-## AEO-TASK-0001 â€” Crear worktree y rama aislados
+## AEO-TASK-0001 — Crear worktree y rama aislados
 
 | Campo | Valor |
 |---|---|
@@ -64,7 +67,7 @@
 
 **Criterios de finalizacion:** worktree en `<worktree-root>`; rama `feat/adaptive-engineering-orchestrator-foundation`; `HEAD` igual a `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328`; sin tocar otros worktrees.
 
-## AEO-TASK-0002 â€” Crear `PROJECT.json` y estructura documental
+## AEO-TASK-0002 — Crear `PROJECT.json` y estructura documental
 
 | Campo | Valor |
 |---|---|
@@ -83,7 +86,7 @@
 
 **Criterios de finalizacion:** `PROJECT.json` MANAGED valido; 35 archivos creados; sin JSON adicional; sin modificar documentacion ajena.
 
-## AEO-TASK-0003 â€” Ejecutar validacion MANAGED
+## AEO-TASK-0003 — Ejecutar validacion MANAGED
 
 | Campo | Valor |
 |---|---|
@@ -102,7 +105,7 @@
 
 **Criterios de finalizacion:** `python SCRIPTS/se.py validate --project DOCS/initiatives/AEO` con resultado PASS; comando, duracion y salida registrados; sin efectos sobre datos ajenos.
 
-## AEO-TASK-0004 â€” Preparar sesion inicial y continuidad
+## AEO-TASK-0004 — Preparar sesion inicial y continuidad
 
 | Campo | Valor |
 |---|---|
@@ -121,7 +124,7 @@
 
 **Criterios de finalizacion:** `SESSIONS/AEO-SES-0001.md` creada; `SESSIONS/INDEX.md` la referencia; paquete de continuidad completo; estado "preparada para revision".
 
-## AEO-TASK-0005 â€” Revision del propietario sobre PRE-D0
+## AEO-TASK-0005 — Revision del propietario sobre PRE-D0
 
 | Campo | Valor |
 |---|---|
@@ -142,7 +145,7 @@
 
 **Resultado:** el propietario aprobo la auditoria post-merge y el patch documental de cierre el 2026-12-10. Cierre formal completado con el commit de cierre del parche.
 
-## AEO-TASK-0006 â€” Autorizar y planificar D0
+## AEO-TASK-0006 — Autorizar y planificar D0
 
 | Campo | Valor |
 |---|---|
@@ -153,15 +156,17 @@
 | Dependencias | `TASK-0005` |
 | Requisitos | `REQ-0008` |
 | Responsable | SHEMASOFT + SHEMA-AI Coordinador |
-| Autorizacion | Requiere autorizacion expresa posterior |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D0, commit `be854d7`) |
+| Estado | Completed |
+| Evidencia | Commit `be854d7` — diagnostico AS-IS y GAPS de D0 cerrados |
 
 **Objetivo:** obtener autorizacion de D0 y aprobar su alcance, metodo y entregables.
 
 **Criterios de finalizacion:** autorizacion de D0 registrada; alcance, metodo y entregables de D0 aprobados; G0 evaluado.
 
-## AEO-TASK-0007 â€” Revalidar auditoria de memoria en D0
+**Resultado:** D0 cerrada en el commit `be854d7` con `ARCHITECTURE/AS_IS.md` y `ARCHITECTURE/GAPS.md` verificados; G0 pasado como consecuencia del cierre de D0.
+
+## AEO-TASK-0007 — Revalidar auditoria de memoria en D0
 
 | Campo | Valor |
 |---|---|
@@ -180,7 +185,7 @@
 
 **Criterios de finalizacion:** cada uno de los 17 hallazgos verificado contra codigo y pruebas; resultado clasificado; impacto y recomendacion propuestos.
 
-## AEO-TASK-0008 â€” Resolver inconsistencia de `DOCS/README.md`
+## AEO-TASK-0008 — Resolver inconsistencia de `DOCS/README.md`
 
 | Campo | Valor |
 |---|---|
@@ -199,7 +204,7 @@
 
 **Criterios de finalizacion:** decision sobre si se enlaza AEO desde `DOCS/README.md` o se mantiene la excepcion; cambio minimo autorizado y verificado.
 
-## AEO-TASK-0009 â€” Commit / publicacion de PRE-D0
+## AEO-TASK-0009 — Commit / publicacion de PRE-D0
 
 | Campo | Valor |
 |---|---|
@@ -227,9 +232,9 @@
 | Dependencias | `TASK-0005` |
 | Requisitos | `REQ-0011`, `REQ-0012` |
 | Responsable | SHEMASOFT + SHEMA-AI Coordinador |
-| Autorizacion | Requiere autorizacion expresa del propietario |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — autorizacion y planificacion de D1 registradas en `SESSIONS/AEO-SES-D1-0001.md` y su continuidad |
 
 **Objetivo:** obtener autorizacion de D1 y aprobar su alcance, metodo y entregables de diseño objetivo.
 
@@ -246,9 +251,9 @@
 | Dependencias | `TASK-0010` |
 | Requisitos | `REQ-0011` |
 | Responsable | SHEMA-AI Coordinador (Architect delegado) |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | In Progress |
-| Evidencia | `ARCHITECTURE/TO_BE.md` (DESIGN-ONLY) |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/TO_BE.md` |
 
 **Objetivo:** definir la arquitectura objetivo de AEO como Engineering Control Plane con las nueve capacidades (C1-C9).
 
@@ -265,9 +270,9 @@
 | Dependencias | `TASK-0011` |
 | Requisitos | `REQ-0011` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/COMPONENTS.md` |
 
 **Objetivo:** definir componentes, responsabilidades, entradas y salidas para cada capacidad (C1-C9).
 
@@ -284,9 +289,9 @@
 | Dependencias | `TASK-0012` |
 | Requisitos | `REQ-0011` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/FLOWS.md` |
 
 **Objetivo:** definir flujos de datos y secuencias de ejecución de extremo a extremo para el recorrido P0.
 
@@ -303,9 +308,9 @@
 | Dependencias | `TASK-0011` |
 | Requisitos | `REQ-0004`, `REQ-0011` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/MEMORY.md`, `ADR-1003` |
 
 **Objetivo:** definir el modelo de memoria con tres capas (contexto de sesión, memoria canónica, Experience Memory) y reglas de recuperación, deduplicación, retención y trazabilidad.
 
@@ -322,9 +327,9 @@
 | Dependencias | `TASK-0012` |
 | Requisitos | `REQ-0011` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/ORCHESTRATION.md` |
 
 **Objetivo:** definir cómo se seleccionan, delegan y coordinan agentes; perfiles de capacidades; control de concurrencia; fallback y recuperación.
 
@@ -341,9 +346,9 @@
 | Dependencias | `TASK-0012` |
 | Requisitos | `REQ-0011` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/OBSERVABILITY.md` |
 
 **Objetivo:** definir métricas de observabilidad, ciclo de aprendizaje adaptativo, reglas para propuesta y adopción de cambios.
 
@@ -360,9 +365,9 @@
 | Dependencias | `TASK-0011` |
 | Requisitos | `REQ-0005`, `REQ-0011` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/GOVERNANCE.md` |
 
 **Objetivo:** definir matriz de permisos, reglas de gobernanza, separación recomendación-autorización, protección de operaciones destructivas.
 
@@ -379,9 +384,9 @@
 | Dependencias | `TASK-0012` |
 | Requisitos | `REQ-0011` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/INTEGRATION.md`, `ADR-1004` |
 
 **Objetivo:** definir integración con OpenCode como harness inicial y adaptadores gobernados para otros harnesses.
 
@@ -398,9 +403,9 @@
 | Dependencias | `TASK-0011` |
 | Requisitos | `REQ-0011` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ADR-1002` a `ADR-1005` (estado `Proposed`, pendientes del propietario) |
 
 **Objetivo:** registrar decisiones arquitectónicas como ADR con alternativas, criterios y consecuencias.
 
@@ -417,9 +422,9 @@
 | Dependencias | `TASK-0011`, `TASK-0012` |
 | Requisitos | `REQ-0012` |
 | Responsable | Architect |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `ARCHITECTURE/SDD-P0.md` |
 
 **Objetivo:** especificar la primera entrega funcional (P0) que complete el recorrido de extremo a extremo: recibir tarea, comprender, clasificar, recuperar contexto, planificar, seleccionar agentes, delegar, supervisar, recoger resultados, verificar, detectar bloqueos, producir informe verificable y cerrar sesión.
 
@@ -436,9 +441,9 @@
 | Dependencias | `TASK-0020` |
 | Requisitos | `REQ-0012` |
 | Responsable | Planner |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `REGISTERS/BACKLOG-P0.md` |
 
 **Objetivo:** definir el backlog de implementación con tareas, dependencias, prioridades y criterios de aceptación para el primer incremento.
 
@@ -455,11 +460,76 @@
 | Dependencias | `TASK-0011` |
 | Requisitos | `REQ-0013` |
 | Responsable | Tester |
-| Autorizacion | Requiere autorizacion de D1 |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada y utilizada (D1, commit `ef5f4ae`) |
+| Estado | Completed |
+| Evidencia | Commit `ef5f4ae` — `REGISTERS/TEST-STRATEGY.md` |
 
 **Objetivo:** definir estrategia de pruebas escalonada y matriz de trazabilidad que vincule requisitos, tareas, decisiones, evidencias y estados.
 
 **Criterios de finalizacion:** pruebas escalonadas (afectadas → integración → suite completa); matriz de trazabilidad con vacíos marcados como Pendiente o N/A, nunca inventados.
+
+## AEO-TASK-0023 — Ejecutar piloto D2-P0.1
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0023` |
+| Clase | Verificacion |
+| Fase | D2 |
+| Prioridad | high |
+| Dependencias | `TASK-0010`..`TASK-0022` |
+| Requisitos | `REQ-0012` |
+| Responsable | SHEMA-AI Coordinador (Tester delegado) |
+| Autorizacion | Piloto P0.1 autorizado (solo lectura); commit no autorizado |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0009` |
+
+**Objetivo:** ejecutar el piloto documental D2-P0.1 sobre los documentos de AEO y producir un informe verificable sin modificar codigo de sistema.
+
+**Criterios de finalizacion:** piloto ejecutado con alcance documental; resultados y limitaciones registrados; evidencia reproducible; sin escritura de memoria ni cambios de codigo.
+
+**Resultado:** el piloto se ejecuto y su informe original fue corregido. **No se considera aprobado**: la revision no fue independiente (mismo agente) y `P0.1-12` quedo INCUMPLIDO por el commit `6c9a87b` no autorizado.
+
+## AEO-TASK-0024 — Corregir auditoria y estados D2-P0.1
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0024` |
+| Clase | Creacion |
+| Fase | D2 |
+| Prioridad | critical |
+| Dependencias | `TASK-0023` |
+| Requisitos | `REQ-0012`, `REQ-0013` |
+| Responsable | SHEMA-AI Coordinador (Tester / Reviewer) |
+| Autorizacion | Correccion documental autorizada (cuatro archivos); auditor no versionado |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0009` (auditoria de IDs: 122 IDs, 118 definidas + 4 externas, 0 sin definicion); `AEO-EVD-0010` (delegacion multiagente y revision independiente: CORRECTION_REVIEW=PASS) |
+
+**Objetivo:** corregir la auditoria del piloto: auditor reutilizable, informe reproducible, pruebas de ejecucion y correcciones documentales de metricas y estados.
+
+**Criterios de finalizacion:** el auditor distingue definiciones canonicas, definiciones de indice, referencias, alias e IDs externas; el informe declara 0 IDs sin definicion; se corrigen los estados y metricas sin inventar tareas; H2-H8 resueltos; N1-N4 resueltas; CORRECTION_REVIEW=PASS; suite final PASS.
+
+**Resultado:** `SCRIPTS/aeo_id_audit.py`, `REGISTERS/ID-AUDIT.md` y `TESTS/test_aeo_id_audit.py` produjeron la auditoria base: 116 IDs unicas, 112 definidas + 4 externas, 0 sin definicion y 0 ambiguas sobre 55 archivos `.md` de HEAD `6c9a87b` (snapshot historico inalterado, HEAD de inicio / base de corrección). Corpus corregido vigente: 56 archivos escaneados (`REGISTERS/ID-AUDIT.md` excluido), 122 IDs = 118 definidas + 4 externas, 0 sin definicion y 0 ambiguas (575 ms). Se corrigieron `STATUS.md`, `ROADMAP.md`, `TASKS.md` y `BACKLOG-P0.md`. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. Revisión final: CORRECTION_REVIEW=PASS (PARTIAL de la segunda revisión queda como antecedente superado); FORMAL_CLOSURE=BLOCKED solo por propietario. El auditor, el informe y las pruebas no estan versionados ni publicados.
+
+## AEO-TASK-0025 — Decision del propietario sobre `6c9a87b` y publicacion
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0025` |
+| Clase | Publicacion |
+| Fase | D2 |
+| Prioridad | critical |
+| Dependencias | `TASK-0023`, `TASK-0024` |
+| Requisitos | `REQ-0005`, `REQ-0012` |
+| Responsable | SHEMASOFT (propietario) |
+| Autorizacion | Requiere decision del propietario |
+| Estado | Blocked |
+| Evidencia | Pendiente |
+
+**Objetivo:** decidir si el commit `6c9a87b` se autoriza y publica, se corrige o se rechaza, y establecer la ruta de publicacion.
+
+**Criterios de finalizacion:** decision del propietario documentada; si se autoriza publicar, push, PR y merge se autorizan por separado; no se reescribe historia sin autorizacion.
+
+**Causa del bloqueo:** el commit `6c9a87b` se creo sin autorizacion y no existe decision del propietario sobre su publicacion.
+
+**Ruta de resolucion:** decision del propietario. No se ejecuta push, PR ni merge mientras no exista esa decision.
 

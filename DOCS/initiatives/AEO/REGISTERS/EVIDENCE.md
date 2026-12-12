@@ -4,7 +4,7 @@
 |---|---|
 | Fuente de verdad | Este documento (PRE-D0, Markdown-first) |
 | Clasificacion | `VERIFIED`, `REPORTED`, `DESIGN-ONLY`, `BLOCKED` (una sola etiqueta por afirmacion) |
-| Ultima actualizacion | 2026-12-10 |
+| Ultima actualizacion | 2026-12-12 |
 
 ## Reglas
 
@@ -30,8 +30,13 @@
 | `AEO-EVD-0006` | Saneamiento documental de PRE-D0 y validaciones finales | VERIFIED | PASS |
 | `AEO-EVD-0007` | Publicacion, merge y CI de PRE-D0 | VERIFIED | PASS |
 | `AEO-EVD-0008` | Desviacion de memoria: escritura no autorizada de MEM-0001 | REPORTED | INFO |
+| `AEO-EVD-0009` | Auditoría reproducible de IDs AEO (D2-P0.1) | VERIFIED | PASS / 0 sin definición |
+| `AEO-EVD-0010` | Delegación multiagente y revisión independiente de la corrección D2-P0.1 | VERIFIED | CORRECTION_REVIEW PASS |
+| `AEO-EVD-0010` | Aprobación y cierre formal del propietario | BLOCKED | FORMAL_CLOSURE BLOCKED |
 
 **Nota:** `AEO-EVD-0005` contiene dos afirmaciones de distinta procedencia. Se listan por separado y comparten el mismo ID; no se duplica la definicion del registro.
+
+**Nota:** `AEO-EVD-0009` contiene una afirmación histórica separada (`REPORTED`, retractada) que no se mezcla con las métricas reproducibles (`VERIFIED`).
 
 ---
 
@@ -331,3 +336,91 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 - No se modifico el contenido de la memoria existente.
 
 **Relaciones:** `REQ-0004` (memoria auxiliar subordinada), `TASK-0007` (revalidacion de memoria en D0).
+
+---
+
+## AEO-EVD-0009 — Auditoría reproducible de IDs AEO (D2-P0.1)
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-11 |
+| Worktree | `<worktree-root>` (rama `feat/adaptive-engineering-orchestrator-foundation`, HEAD `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a`) |
+| Fuente | `SCRIPTS/aeo_id_audit.py`; informe generado `REGISTERS/ID-AUDIT.md`; pruebas `TESTS/test_aeo_id_audit.py` |
+| Método | Auditoría estática reproducible sobre el árbol Markdown; comparación con D1 `ef5f4ae`; validación MANAGED |
+| Clasificación | Una etiqueta por afirmación; ver tabla siguiente |
+| Resultado | PASS; 0 IDs sin definición y 0 ambiguas |
+| Duración | 7.651 ms (`se validate`) |
+
+**Comandos ejecutados:**
+
+| Comando | Resultado |
+|---|---|
+| `python -X utf8 SCRIPTS/aeo_id_audit.py --root DOCS/initiatives/AEO --compare-ref ef5f4ae` | HEAD y D1 comparados; 0 IDs sin definición |
+| `python -X utf8 SCRIPTS/aeo_id_audit.py --root DOCS/initiatives/AEO --ref ef5f4ae` | D1 aislado |
+| `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` | PASS (7.651 ms) |
+
+**Afirmaciones separadas:**
+
+| # | Afirmación | Fuente | Clasificación | Resultado |
+|---|---|---|---|---|
+| A | HEAD `6c9a87b`: 55 archivos, 116 IDs únicas, 199 definiciones, 932 referencias, 112 definidas + 4 externas, 0 sin definición, 0 ambiguas | `SCRIPTS/aeo_id_audit.py` ejecutado el 2026-12-11 | VERIFIED | PASS |
+| B | D1 `ef5f4ae`: 53 archivos, 115 IDs, 197 definiciones, 907 referencias; regex estrecho 919 ocurrencias/63 IDs/355 pares/17 sitios, frente a 927/63/360/17 en HEAD; `343 = 360 - 17` y `338 = 355 - 17`; los 17 sitios son definiciones o referencias reales, no huérfanas | `--compare-ref ef5f4ae` y `--ref ef5f4ae` | VERIFIED | PASS |
+| C | Afirmación histórica del informe D2 original: "280 referencias a IDs no definidas como encabezados" | `SESSIONS/AEO-SES-D2-0001.md` sección 11 (2026-12-11) | REPORTED (retractada) | RETRACTED |
+
+**Lectura de la afirmación C:** el informe D2 original contó como no definidas las referencias que no aparecían en encabezados `## ID — Título`; el auditor reproducible reconoce además el campo `ID canonico`, las tablas de registro y el prefijo `AEO-`. La afirmación de 280 huérfanas no es reproducible y queda retractada. No se eleva a `VERIFIED` el informe D2 original ni `AEO-EVD-0004`.
+
+**Alcance y limitaciones:**
+
+- La auditoría cuenta IDs, definiciones, referencias y pares ID+archivo; no valida la semántica de cada afirmación ni la corrección de los enlaces Markdown.
+- `REGISTERS/ID-AUDIT.md` se excluye del escaneo para evitar autorreferencia; es un artefacto generado y debe regenerarse tras cambios documentales.
+- `se validate` valida el manifiesto MANAGED y los schemas; no valida enlaces ni contenido Markdown.
+- Las métricas pueden variar al añadir `AEO-EVD-0009`, `TASK-0023`..`TASK-0025` o corregir codificación; la fuente reproducible es el comando, no una cifra congelada.
+- Los problemas de codificación en `RISKS.md`, `TASKS.md` y `TRACEABILITY.md` ya fueron normalizados; comprobación directa actual: BOM=False, mojibake=0, replacement=0 en los tres.
+
+**Relaciones:** `REQ-0003`, `TASK-0023`, `TASK-0024`, `TASK-0025`.
+
+---
+
+## AEO-EVD-0010 — Delegación multiagente y revisión independiente de la corrección D2-P0.1
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-12 |
+| Fuente | Sesiones observadas y ejecuciones de auditoría/pruebas durante la corrección D2-P0.1 |
+| Clasificación | Una etiqueta por afirmación; ver tabla siguiente. review_lens: adversarial. |
+| Resultado | VERIFIED (evidencia técnica, CORRECTION_REVIEW PASS); BLOCKED (FORMAL_CLOSURE, decisión del propietario) |
+| Relación | Separa de `AEO-EVD-0009` (auditoría reproducible de IDs); no la reemplaza |
+
+**Afirmaciones separadas:**
+
+| # | Afirmación | Fuente | Clasificación | Resultado |
+|---|---|---|---|---|
+| A | Tester `ses_d97b46469ffeJKswVHW3hgO4g6`: 20/20 PASS inicial | Ejecución de pruebas D2-P0.1 | VERIFIED | PASS 20/20 |
+| B | Documentation `ses_d97b464a6ffePynELHOo0yp2R7`: entregas documentales | Sesión documentada | VERIFIED | Entregado |
+| C | Planner `ses_d97b464a5ffet8vRptAQGyxtdC`: entregas documentales | Sesión documentada | VERIFIED | Entregado |
+| D | Analyst `ses_d97b464a2ffddVmnKqUNN0RJSz`: entregas documentales | Sesión documentada | VERIFIED | Entregado |
+| E | Architect `ses_d97b46467ffekqiUH5rtJ3Lt6I`: entregas documentales | Sesión documentada | VERIFIED | Entregado |
+| F | Documentation, Planner, Analyst y Architect se reanudaron con `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` tras límite de uso | Reanudación de sesiones | VERIFIED | Reanudado |
+| G | Tester inicial fue anterior a la directiva Nemotron; no se afirma que usara Nemotron | Sesión Tester `ses_d97b46469ffeJKswVHW3hgO4g6` | VERIFIED | Observado |
+| H | Implementer `ses_d97a1261dffejvNKZbPo1srtbD`: corrección de enlaces del informe; HTTP 429 intermedio y luego completó | Sesión Implementer | VERIFIED | Completado |
+| I | Coordinador reprodujo 21/21 tests auditor (6.897 s) y 5/5 `test_doc_links` (0.353 s) | Ejecución local | VERIFIED | PASS |
+| J | Reviewer `ses_d979e8853ffeeIN3VFKW4eR2Gh`: revisión adversarial PARTIAL, hallazgos H2-H8 | Sesión Reviewer | VERIFIED (revisión real) | PARTIAL, no PASS |
+| K | Aprobación del propietario sobre `6c9a87b` y publicación | Pendiente | BLOCKED | Pendiente |
+| L | Segunda revisión Reviewer `ses_d979e8853ffeeIN3VFKW4eR2Gh`: H2-H8 resueltos | Sesión Reviewer | VERIFIED | H2-H8 VERIFIED/resueltos |
+| M | CORRECTION_REVIEW (N1-N4) por `ses_d979e8853ffeeIN3VFKW4eR2Gh` | Sesión Reviewer | VERIFIED (revisión real) | CORRECTION_REVIEW PASS (N1-N4 resueltos) |
+| N | FORMAL_CLOSURE: BLOCKED por decisión del propietario | Pendiente | BLOCKED | Pendiente |
+| O | Comandos del revisor final: auditor 575 ms (122 IDs, 118 definidas + 4 externas, 0 sin definición); doc_links 5/5 PASS (0.262 s); se validate PASS (2.105 ms); diff-check PASS | Ejecución local | VERIFIED | PASS |
+| P | Suite completa inicial `python -X utf8 TESTS/run_tests.py`: 1825 tests, 1 FAIL, 2 skipped, 300.303 s (wrapper 304.941 ms); causa: `REVIEW_SEGUNDA_EDICION.md` temporal en raíz durante `test_doctor_command`, ya eliminado | Ejecución local | VERIFIED | 1 FAIL, 2 skipped; suite final pendiente |
+| Q | Repetición `TESTS.test_commands.CommandTests.test_doctor_command` tras verificar ausencia de `REVIEW_SEGUNDA_EDICION.md`: PASS, 1.937 s (wrapper 2.444 ms) | Ejecución local | VERIFIED | PASS |
+| R | Suite completa final ejecutada por el coordinador: `python -X utf8 TESTS/run_tests.py`, 1825 tests, OK (skipped=2), 251.789 s (wrapper 253.394 ms), exit 0; aportada por el coordinador y aceptada por el revisor; el revisor no repitió la suite | Ejecución local | VERIFIED | OK (skipped=2) |
+
+**Observaciones:**
+
+- Antecedente conservado: la primera revisión del Reviewer `ses_d979e8853ffeeIN3VFKW4eR2Gh` arrojó PARTIAL con hallazgos H2-H8 (fila J); N1-N4 quedaron resueltos en la revisión final (fila M).
+- `AEO-EVD-0010` registra la revisión final CORRECTION_REVIEW=PASS; FORMAL_CLOSURE queda BLOCKED por decisión del propietario (fila N).
+- El piloto original D2-P0.1 mantiene `P0.1-5`, `P0.1-8` y `P0.1-12` como INCUMPLIDO; `AEO-EVD-0010` no los reclasifica ni aprueba el commit `6c9a87b`.
+- `D2` no está cerrada; no se ejecutaron push, PR, merge ni publicación.
+- `AEO-EVD-0009` conserva sus métricas como snapshot del corpus en `6c9a87b`; no se actualiza al corpus vigente.
+- La suite completa inicial (1 FAIL, 2 skipped) y la repetición de `test_doctor_command` se conservan como antecedentes; la suite completa final ejecutada por el coordinador (OK, skipped=2) se registra en la fila R. El revisor aceptó esa suite como evidencia y no la repitió.
+
+**Relaciones:** `AEO-EVD-0009`, `TASK-0024`, `TASK-0025`, `AEO-RSK-D2-0001`.
