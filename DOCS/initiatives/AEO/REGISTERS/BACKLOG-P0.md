@@ -119,3 +119,52 @@ No existe una tarea de corregir IDs huérfanas: la auditoría reproducible demue
 Evidencia de la corrección: `AEO-EVD-0009` cubre solo la auditoría de IDs (0 sin definición); `AEO-EVD-0010` cubre la coordinación y la revisión independiente multiagente de la corrección D2-P0.1 (CORRECTION_REVIEW=PASS; no aprueba el piloto ni el commit `6c9a87b`). Revisión final: H2-H8 resueltos; N1-N4 resueltas; la revisión PARTIAL previa queda como antecedente superado. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. No se declara P0 completo ni D2 cerrada; `P0.1-5`, `P0.1-8` y `P0.1-12` del informe original quedan INCUMPLIDO.
 
 El estado del backlog se mantiene **Design-Only (D1) / corrección D2**. No hay implementación aprobada, no se autoriza push, PR ni merge, y `P0-T13`/`P0-T14` no se inician sin decision del propietario. No se añaden IDs nuevos al backlog.
+
+## 9. Propuesta D2-P0.2 (no iniciada)
+
+**Estado:** no iniciada. La implementación NO comienza hasta autorización del propietario.
+
+### 9.1 Comando aditivo: `se audit ids --project <ruta>`
+
+Se propone añadir el comando `se audit ids --project <ruta>` como adaptador fino sobre el auditor existente `SCRIPTS/aeo_id_audit.py` (no se reconstruye el auditor). El comando debe devolver JSON/resumen legible, soportar `--fail-on-unresolved` y `--report` si corresponde, y ser invocable sobre una ruta de proyecto AEO.
+
+### 9.2 Archivos candidatos
+
+- `SCRIPTS/se_core/cli.py` — registro del nuevo comando `audit ids`.
+- `SCRIPTS/se_core/commands.py` — implementación del adaptador fino sobre `SCRIPTS/aeo_id_audit.py`.
+- Nuevas pruebas CLI para `se audit ids`.
+
+El motor de auditoría y las 22 pruebas existentes de `TESTS/test_aeo_id_audit.py` **no se reconstruyen ni se modifican**.
+
+### 9.3 Impacto de contrato
+
+Puede requerir ADR y/o aprobación previa del propietario. El perfil `profiles.work` está ausente (limitación documentada en `TASK-0027`); no se inventan campos ni se declara existencia de perfiles no verificados.
+
+### 9.4 Roles, dependencias y evidencias
+
+| Rol | Participación |
+|---|---|
+| Analyst | Define alcance de auditoría y valida coincidencia herramienta–informe. |
+| Planner | Planifica tareas, dependencias y criterios de aceptación. |
+| Architect | Evalúa impacto de contrato y necesidad de ADR. |
+| Implementer | Implementa `se audit ids` y nuevas pruebas CLI. |
+| Tester | Ejecuta nuevas pruebas CLI, 22 pruebas de auditoría sin modificar, `test_doc_links`, `se validate`. |
+| Reviewer | Revisión independiente de la implementación. |
+| Documentation | Documenta el comando y actualiza registros. |
+
+Dependencias: `TASK-0025` (decision del propietario sobre `6c9a87b`), `TASK-0027` (profiles.work y ceremonia), aprobación de contrato/ADR. Evidencia: `AEO-EVD-0009` (auditoría de IDs), `AEO-EVD-0010` (revisión independiente), futuro `AEO-EVD-0011` (cierre D2-P0.1).
+
+### 9.5 Pruebas
+
+- Nuevas pruebas CLI para `se audit ids`.
+- 22 pruebas de auditoría existentes (`TESTS/test_aeo_id_audit.py`) sin modificar.
+- `test_doc_links` y `se validate` sobre los documentos afectados.
+- Suite completa solo si se justifica por el alcance de la implementación.
+
+### 9.6 Alternativa menor con código
+
+Implementar `SCRIPTS/se_audit_ids.py` como script standalone con sus propias pruebas, sin tocar `SCRIPTS/se_core` ni el motor de auditoría.
+
+### 9.7 Rollback local y prohibiciones
+
+Rollback local disponible (revertir cambios en los cuatro archivos del trabajo y en `SCRIPTS/se_core` si se tocan). Prohibido push, PR, merge y release sin autorización del propietario. No se crea commit aquí; el coordinador lo creará tras la última validación y entrega su hash en el informe final.

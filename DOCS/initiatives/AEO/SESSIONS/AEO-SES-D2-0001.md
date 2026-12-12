@@ -8,7 +8,7 @@
 | Autor | SHEMA-AI Coordinador (rol Implementer delegado) |
 | Autorizado por | SHEMASOFT |
 | Sesión anterior | `AEO-SES-D1-0001` (D1, cerrado) |
-| Estado | Cerrado con correcciones — commit 6c9a87b NO autorizado |
+| Estado | Cierre técnico/documental local completado — cierre formal D2 pendiente del propietario |
 | Cierre formal | No declarado — aprobación del propietario pendiente (ver sección 0) |
 
 ## 0. Corrección D2-P0.1 (2026-12-11)
@@ -47,16 +47,22 @@ En el snapshot auditado (HEAD `6c9a87b`), con regex amplio y definición canóni
 
 Los dos archivos adicionales de HEAD son exactamente `SESSIONS/AEO-SES-D2-0001.md` y `SESSIONS/AEO-SES-D2-0001-CONTINUITY.md`.
 
-### 0.3 Commit y estado del cierre
+### 0.3 Commits y estado del cierre
 
-- El commit `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a` **existe** en la rama `feat/adaptive-engineering-orchestrator-foundation` como HEAD de inicio/base de esta corrección, pero **NO fue autorizado** y **no se publicó** (sin push, PR ni merge). Por tanto, `P0.1-12` es **INCUMPLIDO**.
-- La decisión sobre `6c9a87b` (mantenerlo, revertirlo o reescribirlo) y su publicación queda pendiente del propietario.
-- La corrección actual se ejecutó con delegación real a subagentes y revisión independiente; la evidencia de auditoría de IDs está registrada como `AEO-EVD-0009`, y la evidencia de delegación y revisión independiente está registrada como `AEO-EVD-0010` en `REGISTERS/EVIDENCE.md` (no es aprobación del propietario).
+- Commit base/preexistente `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a`: existe en la rama `feat/adaptive-engineering-orchestrator-foundation` como HEAD de inicio/base de esta corrección, pero **NO fue autorizado** y **no se publicó** (sin push, PR ni merge). `P0.1-12` es **INCUMPLIDO**. La decisión sobre `6c9a87b` (mantenerlo, revertirlo o reescribirlo) y su publicación queda pendiente del propietario.
+- Commit local de corrección `34a90b0`: creado por el coordinador como commit LOCAL autorizado de la corrección documental. Este documento **NO aprueba retroactivamente** `6c9a87b` ni declara el cierre formal de D2; `34a90b0` sólo registra la corrección documental bajo el mandato vigente (coordinador crea commits locales; subagentes no crean commits).
+- El commit de cierre de esta actividad queda pendiente de creación por el coordinador; su hash se entregará en el informe final y no se inventa aquí. Push, PR, merge, release y publicación siguen prohibidos.
 - **D2 no está cerrado formalmente**: no hay aprobación del propietario ni cierre validado. Este documento no aprueba el commit ni la fase.
-- Mandato vigente: el coordinador puede crear commits LOCALES de la corrección; los subagentes no crean commits. Push, PR, merge, release y publicación siguen prohibidos. El commit `6c9a87b` sigue sin autorizar.
-- El commit LOCAL de la corrección queda pendiente de creación por el coordinador; su hash se entregará en el informe final y no se inventa aquí.
+- La corrección actual se ejecutó con delegación real a subagentes y revisión independiente; la evidencia de auditoría de IDs está registrada como `AEO-EVD-0009`, y la evidencia de delegación y revisión independiente está registrada como `AEO-EVD-0010` en `REGISTERS/EVIDENCE.md` (no es aprobación del propietario).
 
-## 0.4 Coordinación real de la corrección
+### 0.4 Verificación de la baseline
+
+La herramienta y el informe coinciden exactamente sobre la baseline `34a90b0`:
+- 122 IDs únicas; 223 definiciones; 1188 referencias; 1411 ocurrencias; 518 pares ID+archivo; 462 pares de referencia; 0 IDs sin definición; 0 ambiguas.
+
+`AEO-EVD-0011` registrará el cierre técnico/documental actual (Analyst la añadirá); no es aprobación del propietario y no declara D2 formalmente cerrado.
+
+## 0.5 Coordinación real de la corrección
 
 Fecha de esta actualización: 2026-12-12 (fechas históricas conservadas).
 
@@ -72,7 +78,21 @@ Fecha de esta actualización: 2026-12-12 (fechas históricas conservadas).
 
 Nota: el Tester inicial precedió a la directiva de modelo `nvidia/nemotron-3.5-super-vl-120b-a12b`; no se afirma que todos los agentes usaran el mismo modelo.
 
-## 0.5 Segunda revisión independiente (ses_d979e8853ffeeIN3VFKW4eR2Gh)
+### Continuidad real y tareas
+
+- Mecanismo versionado: sesión + CONTINUITY + INDEX + commits (34a90b0 de corrección local; commit de cierre pendiente del coordinador).
+- TASK-0026 Completed (continuidad versionada). TASK-0025 Blocked. RSK-D2-0001 Open.
+- Sin memoria auxiliar; no se declara cierre persistido en memoria.
+
+### Ceremonia
+
+- `profiles.work` ausente; `se ceremony` exit 0 con early return y nota "nothing is required". Limitación explícita registrada; TASK-0027 Proposed. No se elige un modo de trabajo.
+
+### `se audit ids` (propuesta no iniciada)
+
+- Adaptador funcional sobre el auditor de IDs; TASK-0028 Blocked por autorización/contrato. No hay implementación nueva en este cierre.
+
+## 0.6 Segunda revisión independiente (ses_d979e8853ffeeIN3VFKW4eR2Gh)
 
 Fecha: 2026-12-12. Resultado: CORRECTION_REVIEW=PASS.
 

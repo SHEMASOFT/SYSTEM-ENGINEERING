@@ -6,7 +6,7 @@
 | Sesión de origen | `AEO-SES-D2-0001` |
 | Fecha | 2026-12-11 |
 | Autor | SHEMA-AI Coordinador (rol Implementer delegado) |
-| Estado de la fase | Cerrado con correcciones; commit 6c9a87b no autorizado; decisión del propietario pendiente |
+| Estado de la fase | Cierre técnico/documental local completado — cierre formal D2 pendiente del propietario |
 | Ultima actualizacion | 2026-12-12 |
 
 ## 1. Estado en una línea
@@ -23,6 +23,7 @@ El piloto P0.1 de AEO tiene un informe original **SUPERADO** por la corrección 
 | Rama | `feat/adaptive-engineering-orchestrator-foundation` |
 | Commit base D1 | `ef5f4ae47f8238ee1c220046d883c4338493b5a4` (D1 cerrado) |
 | HEAD actual | `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a` (existe; **NO autorizado**; no publicado) |
+| Commit local de corrección | `34a90b0` (commit LOCAL autorizado del coordinador; **NO aprueba retroactivamente** `6c9a87b`; commit de cierre pendiente del coordinador) |
 | `origin/main` | `b364929d706a2b4ac287e1a16626adeaeaac3186` |
 | Worktree | `<worktree-root>` |
 | Repositorio canonico | `<repo-root>` |
@@ -42,6 +43,7 @@ El piloto P0.1 de AEO tiene un informe original **SUPERADO** por la corrección 
 | 64 enlaces relativos, 0 rotos | Informe original | NO VERIFICADO (no re-auditado) |
 | `se validate --project DOCS/initiatives/AEO` | D2-E | PASS (validate ejecutado tras la corrección) |
 | `git diff --check` | D2-E | PASS (vigente, tras la corrección) |
+| Verificación de la baseline `34a90b0` | herramienta + informe | coinciden exactamente: 122 IDs únicas; 223 definiciones; 1188 referencias; 1411 ocurrencias; 518 pares ID+archivo; 462 pares de referencia; 0 IDs sin definición; 0 ambiguas |
 
 ## 4. Hecho pero no verificado
 
@@ -50,6 +52,11 @@ El piloto P0.1 de AEO tiene un informe original **SUPERADO** por la corrección 
 | Revisión del propietario del piloto y de la corrección D2-P0.1 | Aprobación formal | Pendiente |
 | Decisión sobre el commit `6c9a87b` (mantener, revertir o reescribir) y su publicación | Decisión del propietario | Pendiente |
 | Decisión sobre iniciar D2-P0.2 | Aprobación del propietario | Pendiente |
+| TASK-0026 (continuidad versionada sesión+CONTINUITY+INDEX+commits) | Completado | Completed |
+| TASK-0025 | Blocked | Blocked |
+| RSK-D2-0001 | Abierto | Open |
+| TASK-0027 (ceremonia) | Proposed | Proposed — `profiles.work` ausente; `se ceremony` exit 0 con early return "nothing is required"; limitación explícita; no se elige un modo |
+| TASK-0028 (`se audit ids`) | Blocked | Blocked por autorización/contrato; adaptador funcional sobre el auditor; no hay implementación nueva en este cierre |
 
 ## 5. Objetivo de la fase (alcance parcial)
 
@@ -83,6 +90,7 @@ Ejecutar el piloto P0.1: demostración de la orquestación mínima funcional de 
 | `TESTS/test_aeo_id_audit.py` | Pruebas del auditor | 22/22 auditor PASS; `TESTS.test_doc_links` 5/5 enlaces PASS; `se validate` PASS 2.105 ms; suite final coordinador: 1825 tests, OK (skipped=2), 251.789 s, wrapper 253.394 ms, exit 0 (antecedente superado: suite inicial 1825 tests con 1 FAIL / 2 skipped por archivo temporal de revisión en raíz, ya ausente; doctor repetido PASS) |
 | `AEO-EVD-0009` | Auditoría reproducible de IDs AEO (D2-P0.1) | VERIFIED (registrada en `REGISTERS/EVIDENCE.md`) |
 | `AEO-EVD-0010` | Delegación multiagente y revisión independiente de la corrección D2-P0.1 | Registrada en `REGISTERS/EVIDENCE.md` (Analyst); no es aprobación del propietario |
+| `AEO-EVD-0011` | Cierre técnico/documental actual de la corrección D2-P0.1 | Por registrar (Analyst); no es aprobación del propietario |
 
 ## 8. Decisiones
 

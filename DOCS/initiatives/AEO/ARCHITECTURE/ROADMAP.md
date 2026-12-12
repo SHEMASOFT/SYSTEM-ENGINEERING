@@ -6,8 +6,9 @@
 | Fase actual | D2 — Piloto P0.1 / corrección |
 | Estado | In Progress |
 | Ultima actualizacion | 2026-12-12 |
-| HEAD de inicio / base de corrección | `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a` |
-| Hash del commit local de corrección | Se obtiene con `git rev-parse HEAD` después del commit y se entrega en el informe final; no se inventa. El coordinador creará ese commit después de la última validación. |
+| HEAD de inicio / base de corrección | `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a` (no autorizado) |
+| Corrección local autorizada (baseline) | `34a90b0cca9c31bf9eb6cc02e0c16162b23b0926` — autorizada; **no aprueba `6c9a87b` retroactivamente** |
+| Hash del commit local de cierre | Pendiente: se obtiene con `git rev-parse HEAD` después del commit de cierre y se entrega en el informe final; no se inventa. El coordinador creará ese commit después de la última validación. |
 | `origin/main` | `b364929d706a2b4ac287e1a16626adeaeaac3186` |
 
 ## 1. Principios
@@ -72,13 +73,13 @@ G2/G3 no se declaran aprobadas: el piloto D2 es documental y su commit no esta a
 
 ### D2 — In Progress
 
-- Piloto documental P0.1 ejecutado el 2026-12-11 sobre 55 archivos `.md` (snapshot D2 original `6c9a87b`, HEAD de inicio / base de corrección; valores historicos inalterados). Corrección local completada: H2-H8 resueltos; N1-N4 resueltas; CORRECTION_REVIEW=PASS (la revisión PARTIAL de la segunda revisión queda como antecedente superado); FORMAL_CLOSURE=BLOCKED solo por propietario.
-- Auditoria de IDs: snapshot `6c9a87b` = 116 IDs unicas (112 definidas + 4 externas), 0 sin definicion y 0 ambiguas (`AEO-EVD-0009`, solo auditoria de IDs); corpus corregido vigente = 56 archivos escaneados (`REGISTERS/ID-AUDIT.md` excluido), 122 IDs = 118 definidas + 4 externas, 0 sin definicion y 0 ambiguas. `AEO-EVD-0010` registra la delegacion multiagente y revision independiente de la corrección (coordinación; no aprueba el piloto ni el commit).
+- Piloto documental P0.1 ejecutado el 2026-12-11 sobre 55 archivos `.md` (snapshot D2 original `6c9a87b`, HEAD de inicio / base de corrección; valores historicos inalterados). Cierre técnico y documentalmente de D2-P0.1 completado tras esta edición: `TASK-0026` `Completed`; `TASK-0024` `Completed`; CORRECTION_REVIEW=PASS; FORMAL_CLOSURE=BLOCKED solo por propietario.
+- Snapshot corrección local `34a90b0` (autorizada): 56 archivos `.md`, 122 IDs (118 definidas + 4 externas), 0 sin definicion y 0 ambiguas — no aprueba `6c9a87b` retroactivamente. El conteo vigente se remite al informe `REGISTERS/ID-AUDIT.md` regenerado porque las nuevas tareas/evidencia cambian el conteo. `AEO-EVD-0010` registra la delegacion multiagente y revision independiente de la corrección (coordinación; no aprueba el piloto ni el commit).
 - Validacion `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` PASS, 7.651 ms, 2026-12-11; revisión final: auditor 122 IDs / 118 definidas + 4 externas / 0 sin definición (575 ms); auditor 22/22 (4.927 s revisor; 4.323 s coordinador), `test_doc_links` 5/5 (0.262 s), `se validate` PASS (2.105 ms), `git diff --check` PASS — 2026-12-12. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. No se declara P0 completo.
 - El informe original del piloto afirmo IDs huerfanas; la auditoria reproducible demuestra que no existen IDs sin definicion.
 - El piloto no tuvo delegacion real ni revision independiente: `P0.1-12` queda INCUMPLIDO; `P0.1-5`, `P0.1-8` y `P0.1-12` sin reclasificar.
-- El commit `6c9a87b` (sesion D2, continuidad e `INDEX.md`) **no esta autorizado ni publicado**.
-- D2 no se reconoce cerrada formalmente; no hay implementacion autorizada. No se declara P0 completo.
+- El commit `6c9a87b` (sesion D2, continuidad e `INDEX.md`) **no esta autorizado ni publicado**. El commit de cierre actual está pendiente (hash en informe final).
+- D2 no se reconoce cerrada formalmente; no hay implementacion autorizada. No se declara P0 completo. El próximo incremento (D2-P0.2) está propuesto, no iniciado.
 
 ## 5. Regla de salida
 

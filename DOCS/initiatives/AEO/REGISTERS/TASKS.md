@@ -47,6 +47,9 @@
 | `TASK-0023` | `AEO-TASK-0023` | Verificacion | Ejecutar piloto D2-P0.1 | `REQ-0012` | Completed |
 | `TASK-0024` | `AEO-TASK-0024` | Creacion | Corregir auditoria y estados D2-P0.1 | `REQ-0012`, `REQ-0013` | Completed |
 | `TASK-0025` | `AEO-TASK-0025` | Publicacion | Decision del propietario sobre `6c9a87b` y publicacion | `REQ-0005`, `REQ-0012` | Blocked |
+| `TASK-0026` | `AEO-TASK-0026` | Cierre | Cierre tecnico y documentalmente de D2-P0.1 | `REQ-0005`, `REQ-0012` | Completed |
+| `TASK-0027` | `AEO-TASK-0027` | Planificacion | Declarar profiles.work y revisar ceremonia | `REQ-0005` | Proposed |
+| `TASK-0028` | `AEO-TASK-0028` | Creacion | Autorizar e implementar `se audit ids` | `REQ-0012` | Blocked |
 
 ## AEO-TASK-0001 — Crear worktree y rama aislados
 
@@ -532,4 +535,71 @@
 **Causa del bloqueo:** el commit `6c9a87b` se creo sin autorizacion y no existe decision del propietario sobre su publicacion.
 
 **Ruta de resolucion:** decision del propietario. No se ejecuta push, PR ni merge mientras no exista esa decision.
+
+## AEO-TASK-0026 — Cerrar técnica y documentalmente D2-P0.1
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0026` |
+| Clase | Cierre |
+| Fase | D2 |
+| Prioridad | critical |
+| Dependencias | `TASK-0024` |
+| Requisitos | `REQ-0005`, `REQ-0012` |
+| Responsable | SHEMA-AI Coordinador (Tester / Reviewer) |
+| Autorizacion | Corrección documental autorizada (cuatro archivos); commit local de cierre pendiente de creación por coordinador |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0011` (futura, a registrar por Analyst) |
+
+**Objetivo:** cerrar técnica y documentalmente el piloto D2-P0.1: verificar que la herramienta de auditoría y el informe coincidan, confirmar las pruebas afectadas, ejecutar `se validate` PASS, y dejar listo el commit local de cierre para creación por el coordinador.
+
+**Criterios de finalizacion:** verificación herramienta–informe coincidente; pruebas afectadas verificadas; `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` PASS; `git diff --check` PASS; commit local de cierre identificado pero no creado (pendiente de creación por coordinador).
+
+**Resultado:** cierre técnico/documental de D2-P0.1 completado en esta edición de registros. `AEO-EVD-0011` es evidencia futura que registrará el Analyst. El commit local de cierre no se crea aquí (el coordinador lo creará después de la última validación); su hash se obtendrá con `git rev-parse HEAD` y se entregará en el informe final. `P0.1-12` queda INCUMPLIDO (no se reclasifica ni se aprueba el piloto ni `6c9a87b`).
+
+## AEO-TASK-0027 — Declarar profiles.work y revisar ceremonia
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0027` |
+| Clase | Planificacion |
+| Fase | D2 |
+| Prioridad | high |
+| Dependencias | Ninguna |
+| Requisitos | `REQ-0005` |
+| Responsable | SHEMASOFT (propietario) + SHEMA-AI Coordinador |
+| Autorizacion | Requiere aprobacion del propietario |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** declarar el perfil `profiles.work` y revisar la ceremonia de `se ceremony` como parte de la gobernanza de D2.
+
+**Criterios de finalizacion:** decision documentada sobre si se declara `profiles.work`; revisión de la ceremonia de `se ceremony` documentada.
+
+**Limitacion explícita:** el perfil `profiles.work` está ausente en el repositorio y `se ceremony` devuelve early return; no se inventan campos ni se declara existencia de perfiles no verificados. Cualquier declaración requiere verificación previa del propietario y del coordinador.
+
+**Resultado:** pendiente de aprobación del propietario; no iniciado.
+
+## AEO-TASK-0028 — Autorizar e implementar `se audit ids`
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0028` |
+| Clase | Creacion |
+| Fase | D2 |
+| Prioridad | high |
+| Dependencias | `TASK-0025`, `TASK-0027` |
+| Requisitos | `REQ-0012` |
+| Responsable | SHEMA-AI Coordinador (Implementer delegado) |
+| Autorizacion | Requiere aprobacion de contrato/ADR y decision del propietario |
+| Estado | Blocked |
+| Evidencia | Pendiente |
+
+**Objetivo:** autorizar e implementar el comando `se audit ids` como adaptador fino sobre el auditor existente `SCRIPTS/aeo_id_audit.py`.
+
+**Criterios de finalizacion:** contrato y ADR aprobados por el propietario; comando `se audit ids --project <ruta>` implementado con JSON/resumen, `--fail-on-unresolved` y `--report` si corresponde; nuevas pruebas CLI verificadas; las 22 pruebas existentes del auditor sin modificar; rollback local disponible.
+
+**Causa del bloqueo:** depende de la decisión del propietario sobre `6c9a87b` (`TASK-0025`), de `TASK-0027` (profiles.work y ceremonia) y de la aprobación de contrato/ADR. No iniciado.
+
+**Ruta de resolucion:** decision del propietario sobre `6c9a87b`; aprobacion de `TASK-0027`; aprobacion de contrato/ADR; entonces implementar sin reconstruir el auditor (reutilizar `SCRIPTS/aeo_id_audit.py`). No se ejecuta push, PR, merge ni release.
 

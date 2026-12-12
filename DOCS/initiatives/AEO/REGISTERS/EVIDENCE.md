@@ -33,6 +33,8 @@
 | `AEO-EVD-0009` | Auditoría reproducible de IDs AEO (D2-P0.1) | VERIFIED | PASS / 0 sin definición |
 | `AEO-EVD-0010` | Delegación multiagente y revisión independiente de la corrección D2-P0.1 | VERIFIED | CORRECTION_REVIEW PASS |
 | `AEO-EVD-0010` | Aprobación y cierre formal del propietario | BLOCKED | FORMAL_CLOSURE BLOCKED |
+| `AEO-EVD-0011` | Cierre técnico/documental D2-P0.1 y preparación del siguiente incremento | VERIFIED | Cierre técnico PASS |
+| `AEO-EVD-0011` | Cierre formal del propietario sobre `6c9a87b` y publicación | BLOCKED | FORMAL_CLOSURE BLOCKED |
 
 **Nota:** `AEO-EVD-0005` contiene dos afirmaciones de distinta procedencia. Se listan por separado y comparten el mismo ID; no se duplica la definicion del registro.
 
@@ -424,3 +426,44 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 - La suite completa inicial (1 FAIL, 2 skipped) y la repetición de `test_doctor_command` se conservan como antecedentes; la suite completa final ejecutada por el coordinador (OK, skipped=2) se registra en la fila R. El revisor aceptó esa suite como evidencia y no la repitió.
 
 **Relaciones:** `AEO-EVD-0009`, `TASK-0024`, `TASK-0025`, `AEO-RSK-D2-0001`.
+
+---
+
+## AEO-EVD-0011 — Cierre técnico/documental D2-P0.1 y preparación del siguiente incremento
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-12 |
+| Fuente | Ejecuciones del coordinador/Tester sobre la baseline inmutable `34a90b0` y el informe versionado `REGISTERS/ID-AUDIT.md` |
+| Clasificación | Una etiqueta por afirmación; ver tabla siguiente. |
+| Resultado | VERIFIED (cierre técnico/documental); BLOCKED (cierre formal, decisión del propietario) |
+| Relación | Separa de `AEO-EVD-0009` y `AEO-EVD-0010`; no las reemplaza. El conteo vigente (56 archivos, 122 IDs) no se congela por esta evidencia. |
+
+**Afirmaciones separadas:**
+
+| # | Afirmación | Fuente | Clasificación | Resultado |
+|---|---|---|---|---|
+| A | HEAD inicial `34a90b0`; árbol limpio; baseline inmutable para la corrección | `git rev-parse HEAD`, `git status --porcelain` | VERIFIED | Árbol limpio |
+| B | Auditor con `--report REGISTERS/ID-AUDIT.md --compare-ref ef5f4ae --fail-on-unresolved` produjo `VERSIONED_REPORT_MATCH=True`; informe versionado idéntico | Ejecución del coordinador | VERIFIED | Coincidencia exacta |
+| C | Baseline: 56 archivos, 122 IDs, 118 definidas + 4 externas, 223 definiciones, 1188 referencias, `1411 = 223 + 1188`, 518 pares ID+archivo, 462 pares de referencia, 14 en código, 0 sin definición y 0 ambiguas | `REGISTERS/ID-AUDIT.md`, sección 3 | VERIFIED | Métricas baseline |
+| D | Descomposición de pares: `definition_pairs=122`, `reference_pairs=462`, `intersección=66`, `definition_only=56`, `reference_only=396`, unión `122 + 462 - 66 = 518` | Cálculo del coordinador sobre `SCRIPTS/aeo_id_audit.py` | VERIFIED | 56 son pares definidos sin referencia EN EL MISMO archivo, no IDs huérfanas |
+| E | Tester: 22/22 auditor (7.508 s); doc_links 5/5 PASS (1.970 s); `se validate` PASS (3.624 s); `se ceremony` exit 0 (1.479 s) | Ejecución del Tester | VERIFIED | Todas PASS |
+| F | `legacy_metrics` itera todas las líneas, pero narrow dentro de código = 0; narrow total/fuera de código = 1131 | `SCRIPTS/aeo_id_audit.py`, función `legacy_metrics` (línea 424) | VERIFIED | Sin exclusión de código en legacy |
+| G | wide total incluyendo código = 1425; wide fuera = 1411; wide dentro = 14 (todos P0-T en bloque de dependencias de BACKLOG-P0) | `SCRIPTS/aeo_id_audit.py`, inventario completo | VERIFIED | Métricas wide |
+| H | Delta fuera de código = 1411 − 1131 = 280; delta dentro = 14 − 0 = 14; delta total incluyendo código = 1425 − 1131 = 294 | Cálculo del coordinador sobre `34a90b0` | VERIFIED | Deltas verificados |
+| I | `normalize_text` no cambia ninguna fuente de esta baseline (0 archivos modificados por normalización); no es causa del delta | Comprobación directa sobre `34a90b0` | VERIFIED | 0 archivos modificados |
+| J | Desglose de las 280 no capturadas por narrow fuera de código: ADR 1 (alias AEO-DEC-0001), CMD 1, EXP 3, GAP 42, MEM 10, P0-T 76, RES 6, RSK 30 (fases), SES 111 (fases); total 280 | `SCRIPTS/aeo_id_audit.py`, `legacy_metrics` vs `ID_RE` | VERIFIED | No son huérfanas |
+| K | El prefijo `AEO-` NO explica el delta: narrow captura la subcadena `REQ-0001` dentro de `AEO-REQ-0001` | `narrow.search('AEO-REQ-0001')` → `['REQ']` | VERIFIED | Prefijo no es causa del delta |
+| L | Externas: `ADR-0001` (1 ref, `DECISIONS/README.md:15`; origen `DOCS/ADR-0001-python-reference-implementation.json` existe), `ADR-0033` (5 refs; origen `DOCS/ADR-0033-trace-command-contract.json` existe), `CMD-0001` (`ARCHITECTURE/AS_IS.md:68`; `COMMANDS/commands.json` contiene init/CMD-0001), `MEM-0001` (10 refs en EVD-0008; origen store global `PRJ-GLOBAL`, escritura no autorizada REPORTED; existencia actual en store NOT VERIFIED, no consultada) | `REGISTERS/ID-AUDIT.md`, sección 7; `COMMANDS/commands.json` | VERIFIED (archivos); NOT VERIFIED (store MEM-0001) |
+| M | Ceremonia: `se_core/ceremony.py` early return líneas 257-266 cuando `profile_declared=False`; `failures=[]` y PASS aunque CLI imprime `spec_required=True receipt_required=True`. `profiles.work` ausente es limitación explícita; `TASK-0027` Proposed, sin inventar campos ni elegir modo | `SCRIPTS/se_core/ceremony.py`, `CORE/policies/ceremony.json` | VERIFIED | Early return documentado |
+| N | Gobernanza/continuidad: `6c9a87b` no autorizado/no publicado/P0.1-12 INCUMPLIDO; `34a90b0` corrección local autorizada que NO lo aprueba; commit de cierre actual pendiente (hash en informe final). Mecanismo sesión+CONTINUITY+INDEX+commits; sin memoria; `TASK-0025` Blocked, `RSK-D2-0001` Open, `FORMAL_CLOSURE` BLOCKED. Cierre técnico local no es cierre formal. | `STATUS.md`, `REGISTERS/RISKS.md`, `SESSIONS/` | VERIFIED | Distinción técnica vs formal |
+| O | Propuesta DESIGN-ONLY: `se audit ids` como adaptador fino del motor, archivos candidatos `cli.py`/`commands.py` y pruebas nuevas; alternativa standalone `SCRIPTS/se_audit_ids.py`; `TASK-0028` Blocked, sin implementación iniciada | Diseño propuesto, no implementado | DESIGN-ONLY | No implementado |
+
+**Observaciones:**
+
+- `AEO-EVD-0011` no congela el conteo vigente: tras añadir esta evidencia y las tareas `TASK-0026`/`TASK-0027`/`TASK-0028`, el conteo reproducible es el comando, no una cifra congelada.
+- El cierre técnico/documental (`TASK-0026` Completed) no es cierre formal de D2. `TASK-0025` sigue `Blocked`, `RSK-D2-0001` sigue `Open`, `FORMAL_CLOSURE` sigue `BLOCKED` a la espera de la decisión del propietario sobre `6c9a87b`.
+- `D2` no se declara cerrada; no se ejecutaron push, PR, merge ni publicación.
+- `AEO-EVD-0009` conserva sus métricas como snapshot del corpus en `6c9a87b`; `AEO-EVD-0010` conserva su revisión PARTIAL → CORRECTION_REVIEW PASS como antecedente.
+
+**Relaciones:** `AEO-EVD-0009`, `AEO-EVD-0010`, `TASK-0025`, `TASK-0026`, `TASK-0027`, `TASK-0028`, `REQ-0005`, `REQ-0012`, `AEO-RSK-D2-0001`.
