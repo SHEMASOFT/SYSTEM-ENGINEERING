@@ -514,4 +514,30 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 - No se crea evidencia adicional de la secuencia ni nuevas tareas.
 - `AEO-EVD-0009` conserva sus métricas como snapshot del corpus en `6c9a87b`.
 
-**Relaciones:** `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0011`, `TASK-0025`, `TASK-0027`, `TASK-0028`, `REQ-0012`, `AEO-RSK-D2-0001`, `SESSIONS/AEO-SES-D2-0002`.
+**Relaciones:** `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0011`, `AEO-EVD-0013`, `TASK-0025`, `TASK-0027`, `TASK-0028`, `REQ-0012`, `AEO-RSK-D2-0001`, `SESSIONS/AEO-SES-D2-0002`.
+
+---
+
+## AEO-EVD-0013 - Publicación del PR #128 y apertura de revisión
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-13 |
+| Fuente | Publicación de la rama `feat/adaptive-engineering-orchestrator-foundation` como PR #128 en `SHEMASOFT/SYSTEM-ENGINEERING` |
+| Clasificación | Una etiqueta por afirmación; ver tabla siguiente. |
+| Resultado | VERIFIED (publicación y CI); BLOCKED (merge pendiente de decisión del propietario) |
+| Relación | Documenta la publicación efectiva del PR #128; no reemplaza EVD-0012 |
+
+**Afirmaciones separadas:**
+
+| # | Afirmación | Fuente | Clasificación | Resultado |
+|---|---|---|---|---|
+| A | Push autorizado 2026-12-13 de la rama `feat/adaptive-engineering-orchestrator-foundation` a `origin` | `git push origin feat/adaptive-engineering-orchestrator-foundation` | VERIFIED | PASS |
+| B | PR #128 creado en `SHEMASOFT/SYSTEM-ENGINEERING` con base `main` y head `feat/adaptive-engineering-orchestrator-foundation` | GitHub PR #128 | VERIFIED | Creado |
+| C | CI PASS: Ubuntu PASS, Windows PASS, Windows bootstrap smoke PASS | GitHub Actions (PR #128 checks) | VERIFIED | PASS |
+| D | Advertencia no bloqueante: Node.js 20 declarado, ejecutado con Node.js 24 | GitHub Actions logs | VERIFIED | Advertencia no bloqueante |
+| E | 7 commits en el PR: `6c9a87b` (original no autorizado), `34a90b0` (corrección), `270a0f8` (cierre técnico), `a143006` (implementación `se audit ids`), más 3 de base | `git log --oneline` PR #128 | VERIFIED | Confirmado |
+| F | `6c9a87b` sigue sin autorizar ni publicar por separado; no se aprueba retroactivamente | `STATUS.md`, `TASKS.md` | VERIFIED | Confirmado |
+| G | `FORMAL_CLOSURE` BLOCKED; merge pendiente de decisión del propietario | `STATUS.md`, `TASKS.md`, `EVD-0012` | BLOCKED | Pendiente |
+
+**Relaciones:** `AEO-EVD-0012`, `TASK-0025`, `TASK-0026`, `TASK-0028`, `AEO-RSK-D2-0001`, `SESSIONS/AEO-SES-D2-0002`, PR #128.

@@ -12,14 +12,14 @@
 | Corrección local autorizada (baseline) | `34a90b0cca9c31bf9eb6cc02e0c16162b23b0926` — autorizada; **no aprueba `6c9a87b` retroactivamente** |
 | Hash del commit local de cierre | Pendiente: se obtiene con `git rev-parse HEAD` después del commit de cierre y se entrega en el informe final; no se inventa. El coordinador creará ese commit después de la última validación. |
 | Base / origin | `origin/main` `b364929d706a2b4ac287e1a16626adeaeaac3186` |
-| Hitos | D0 cerrada en `be854d7`; D1 cerrada en `ef5f4ae`; D2 con commit `6c9a87b` **no autorizado y sin publicar** |
-| Publicacion | PRE-D0: PR #127 merged (merge `b364929`); D2: sin push, PR ni merge; publicacion no autorizada |
+| Hitos | D0 cerrada en `be854d7`; D1 cerrada en `ef5f4ae`; D2 con commits `34a90b0` (corrección), `270a0f8` (cierre técnico), `a143006` (implementación `se audit ids`), push autorizado, PR #128 abierto; `6c9a87b` no autorizado, sin merge |
+| Publicacion | PRE-D0: PR #127 merged (merge `b364929`); D2: PR #128 abierto (push autorizado 2026-12-13, PR #128 abierto), sin merge; `6c9a87b` no autorizado, `34a90b0` y `a143006` autorizados localmente |
 | Ultima validacion | **PASS** — `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` — 7.651 ms (2026-12-11); implementación local: auditor 122 IDs / 118 definidas + 4 externas / 0 sin definición (575 ms); auditor 22/22, 73 pruebas específicas PASS (9 nuevas + 5 frontera + 37 commands + 22 motor), revisor IMPLEMENTATION_REVIEW=PASS; `test_doc_links` 5/5 (0.262 s); `se validate` PASS (2.105 ms); `git diff --check` PASS — 2026-12-12. Suite final: 1834 tests, `OK (skipped=2)`, 300.010 s, exit 0. |
 | Corpus | Snapshot D2 original `6c9a87b`: 55 archivos `.md` versionados (53 de D1 + 2 de D2), sin cambiar valores historicos 53/55 ni 919/927/360/343. Snapshot corrección local `34a90b0`: 56 archivos `.md` escaneados (`REGISTERS/ID-AUDIT.md` excluido del escaneo). El conteo vigente se remite al informe `REGISTERS/ID-AUDIT.md` regenerado porque las nuevas tareas/evidencia cambian el conteo. |
 | IDs | Snapshot D2 original `6c9a87b` (base `AEO-EVD-0009`): 116 IDs únicas (112 definidas + 4 externas), 0 sin definición, 0 ambiguas — valores historicos inalterados. Snapshot corrección local `34a90b0`: 122 IDs = 118 definidas + 4 externas, 0 sin definición y 0 ambiguas. El conteo vigente se remite al informe `REGISTERS/ID-AUDIT.md` regenerado porque las nuevas tareas/evidencia cambian el conteo. |
 | Sesion anterior | [`SESSIONS/AEO-SES-D1-0001.md`](SESSIONS/AEO-SES-D1-0001.md) — cerrada con el commit `ef5f4ae` |
-| Sesion actual | [`SESSIONS/AEO-SES-D2-0001.md`](SESSIONS/AEO-SES-D2-0001.md) — piloto con correcciones; **no cerrada formalmente** |
-| Proxima accion | Decision del propietario sobre `6c9a87b` y su publicacion; no iniciar D2-P0.2 sin autorizacion |
+| Sesion actual | [`SESSIONS/AEO-SES-D2-0002.md`](SESSIONS/AEO-SES-D2-0002.md) - implementación `se audit ids`; **cierre técnico/documental completado, cierre formal pendiente** |
+| Proxima accion | Decision del propietario sobre merge del PR #128, destino de `6c9a87b`, y cierre formal de D2; no iniciar D2-P0.2 sin autorizacion |
 | Implementacion | No autorizada |
 
 ## 1. Estado en una linea
@@ -39,8 +39,8 @@ AEO esta en D2 (piloto documental P0.1), **In Progress**. D0 y D1 estan cerradas
 | Commit `6c9a87b` local, no autorizado y no publicado | `git status`; sin push, PR ni merge | VERIFIED |
 | Corrección local `34a90b0` (baseline autorizada, no aprueba `6c9a87b` retroactivamente) | 56 archivos `.md`; 122 IDs (118 definidas + 4 externas); 0 sin definicion | VERIFIED (snapshot) |
 | Commit local de cierre de D2-P0.1 | Pendiente de creación por coordinador; hash en informe final (`git rev-parse HEAD`) | Pendiente |
-| 55 archivos `.md` versionados en HEAD (snapshot D2 original `6c9a87b`: 53 D1 + 2 D2) | `git ls-files "DOCS/initiatives/AEO/*.md"` | VERIFIED |
-| 116 IDs base (snapshot `6c9a87b`, 112 definidas + 4 externas); 122 IDs snapshot `34a90b0` (118 definidas + 4 externas); 0 sin definicion en ambos | `AEO-EVD-0009`; `REGISTERS/ID-AUDIT.md` | VERIFIED (snapshot) |
+| 58 archivos `.md` versionados en HEAD (53 D1 + 2 D2 + 3 implementación/corrección) | `git ls-files "DOCS/initiatives/AEO/*.md"` | VERIFIED |
+| 116 IDs base (snapshot `6c9a87b`, 112 definidas + 4 externas); 122 IDs snapshot `34a90b0` (118 definidas + 4 externas); 128 IDs vigente `a143006` (124 definidas + 4 externas); 0 sin definicion en todos | `AEO-EVD-0009`; `REGISTERS/ID-AUDIT.md` | VERIFIED (snapshot/vigente) |
 | Conteo vigente de IDs/corpus | Remite al informe `REGISTERS/ID-AUDIT.md` regenerado (las nuevas tareas/evidencia cambian el conteo) | Pendiente de regeneración |
 | Pruebas implementación local: 73 pruebas específicas PASS (9 nuevas + 5 frontera + 37 commands + 22 motor), revisor IMPLEMENTATION_REVIEW=PASS; `test_doc_links`: 5/5 (0.262 s); `se validate`: PASS (2.105 ms); `git diff --check`: PASS | `TESTS/test_aeo_id_audit_cli.py`, `TESTS/test_cli_contract_boundary.py`, `TESTS/test_aeo_id_audit.py`, `TESTS/test_doc_links.py`; repositorio | VERIFIED (implementación local) |
 | Suite final: 1834 tests, `OK (skipped=2)`, 300.010 s, exit 0 | `TESTS/run_tests.py` | VERIFIED (implementación local) |
@@ -48,6 +48,7 @@ AEO esta en D2 (piloto documental P0.1), **In Progress**. D0 y D1 estan cerradas
 | `AEO-EVD-0009`, `AEO-EVD-0010` y `AEO-EVD-0012` registradas | `REGISTERS/EVIDENCE.md` | VERIFIED (registro); aprobación del propietario pendiente |
 | Auditor reproducible de IDs | `SCRIPTS/aeo_id_audit.py`; `REGISTERS/ID-AUDIT.md` (ambos no versionados) | VERIFIED (artefactos generados en worktree) |
 | PRE-D0 publicada e integrada | `AEO-EVD-0007`; PR #127; merge `b364929` | VERIFIED |
+| D2-P0.1 publicado como PR #128 | PR #128; commits `6c9a87b`..`a143006`; push autorizado 2026-12-13; CI PASS (Ubuntu/Windows/Windows bootstrap) | VERIFIED |
 
 ## 3. Hecho pero no verificado
 
@@ -61,8 +62,10 @@ AEO esta en D2 (piloto documental P0.1), **In Progress**. D0 y D1 estan cerradas
 
 - D2-P0.2 no iniciada; implementacion del coordinador o de cualquier capacidad futura no autorizada.
 - Revision independiente real del piloto D2: no hubo delegacion a un agente distinto.
-- Aprobacion formal de la sesion D2 corregida y de su continuidad: pendiente del propietario.
-- Publicacion de `6c9a87b`: sin push, PR ni merge; decision del propietario pendiente.
+- Aprobación formal de la sesión D2 corregida y de su continuidad: pendiente del propietario.
+- Decisión sobre merge del PR #128: pendiente de aprobación del propietario.
+- Publicacion de `6c9a87b`: sin push, PR ni merge; decision del propietario pendiente (commit no autorizado, no se publicará).
+- Publicación del PR #128: push autorizado 2026-12-13, PR #128 abierto; merge pendiente de decisión del propietario.
 - Reescritura, revert o enmienda del commit `6c9a87b`: no autorizada.
 - Cambios en codigo, agentes, skills, policies, prompts o CI; el auditor `SCRIPTS/aeo_id_audit.py` no esta versionado ni formalizado.
 - Escritura o migracion de memorias (`se memory`).

@@ -120,11 +120,20 @@ Evidencia de la corrección: `AEO-EVD-0009` cubre solo la auditoría de IDs (0 s
 
 El estado del backlog se mantiene **Design-Only (D1) / corrección D2**. No hay implementación aprobada, no se autoriza push, PR ni merge, y `P0-T13`/`P0-T14` no se inician sin decision del propietario. No se añaden IDs nuevos al backlog.
 
-## 9. Propuesta D2-P0.2 — entrega funcional local completada
+## 9. Propuesta D2-P0.2 - entrega funcional local completada y publicada como PR #128
 
-**Estado:** entregada localmente (`DECLARED_SUPPORT`). La implementación NO se promueve a comando oficial hasta autorización del propietario.
+**Estado:** entregada localmente (`DECLARED_SUPPORT`) y publicada como PR #128. La implementación NO se promueve a comando oficial hasta autorización del propietario.
 
 ### 9.1 Comando entregado: `se audit ids --project <ruta>`
+### 9.2 Publicación del PR #128
+
+El 2026-12-13 se realizó push autorizado de la rama `feat/adaptive-engineering-orchestrator-foundation` y se abrió el PR #128 en `SHEMASOFT/SYSTEM-ENGINEERING`:
+
+- **PR:** #128, base `main`, head `feat/adaptive-engineering-orchestrator-foundation`
+- **Commits:** 7 (`6c9a87b`..`a143006`): corrección, cierre técnico, implementación `se audit ids`
+- **CI:** Ubuntu PASS, Windows PASS, Windows bootstrap smoke PASS
+- **Advertencia:** Node.js 20 declarado, ejecutado con Node.js 24 (no bloqueante)
+- **Merge:** pendiente de decisión del propietario
 
 Uso: `python SCRIPTS/se.py audit ids --project DOCS/initiatives/AEO [--json] [--report PATH] [--ref REF] [--compare-ref REF] [--fail-on-unresolved]`.
 

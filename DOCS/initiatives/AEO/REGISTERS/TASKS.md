@@ -46,7 +46,7 @@
 | `TASK-0022` | `AEO-TASK-0022` | Creacion | Estrategia de pruebas y matriz de trazabilidad | `REQ-0013` | Completed |
 | `TASK-0023` | `AEO-TASK-0023` | Verificacion | Ejecutar piloto D2-P0.1 | `REQ-0012` | Completed |
 | `TASK-0024` | `AEO-TASK-0024` | Creacion | Corregir auditoria y estados D2-P0.1 | `REQ-0012`, `REQ-0013` | Completed |
-| `TASK-0025` | `AEO-TASK-0025` | Publicacion | Decision del propietario sobre `6c9a87b` y publicacion | `REQ-0005`, `REQ-0012` | Blocked |
+| `TASK-0025` | `AEO-TASK-0025` | Publicacion | Decision del propietario sobre merge PR #128 y destino `6c9a87b` | `REQ-0005`, `REQ-0012` | Blocked |
 | `TASK-0026` | `AEO-TASK-0026` | Cierre | Cierre tecnico y documentalmente de D2-P0.1 | `REQ-0005`, `REQ-0012` | Completed |
 | `TASK-0027` | `AEO-TASK-0027` | Planificacion | Declarar profiles.work y revisar ceremonia | `REQ-0005` | Proposed |
 | `TASK-0028` | `AEO-TASK-0028` | Creacion | Autorizar e implementar `se audit ids` | `REQ-0012` | Completed |
@@ -513,7 +513,7 @@
 
 **Resultado:** `SCRIPTS/aeo_id_audit.py`, `REGISTERS/ID-AUDIT.md` y `TESTS/test_aeo_id_audit.py` produjeron la auditoria base: 116 IDs unicas, 112 definidas + 4 externas, 0 sin definicion y 0 ambiguas sobre 55 archivos `.md` de HEAD `6c9a87b` (snapshot historico inalterado, HEAD de inicio / base de corrección). Corpus corregido vigente: 56 archivos escaneados (`REGISTERS/ID-AUDIT.md` excluido), 122 IDs = 118 definidas + 4 externas, 0 sin definicion y 0 ambiguas (575 ms). Se corrigieron `STATUS.md`, `ROADMAP.md`, `TASKS.md` y `BACKLOG-P0.md`. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. Revisión final: CORRECTION_REVIEW=PASS (PARTIAL de la segunda revisión queda como antecedente superado); FORMAL_CLOSURE=BLOCKED solo por propietario. El auditor, el informe y las pruebas no estan versionados ni publicados.
 
-## AEO-TASK-0025 — Decision del propietario sobre `6c9a87b` y publicacion
+## AEO-TASK-0025 - Decision del propietario sobre merge PR #128 y destino `6c9a87b`
 
 | Campo | Valor |
 |---|---|
@@ -528,11 +528,11 @@
 | Estado | Blocked |
 | Evidencia | Pendiente |
 
-**Objetivo:** decidir si el commit `6c9a87b` se autoriza y publica, se corrige o se rechaza, y establecer la ruta de publicacion.
+**Objetivo:** decidir si el commit `6c9a87b` se autoriza y publica, se corrige o se rechaza, y decidir sobre el merge del PR #128 (push ya autorizado, PR #128 abierto con CI PASS).
 
 **Criterios de finalizacion:** decision del propietario documentada; si se autoriza publicar, push, PR y merge se autorizan por separado; no se reescribe historia sin autorizacion.
 
-**Causa del bloqueo:** el commit `6c9a87b` se creo sin autorizacion y no existe decision del propietario sobre su publicacion.
+**Causa del bloqueo:** el commit `6c9a87b` se creo sin autorizacion; PR #128 abierto con push autorizado (CI PASS); merge pendiente de decision del propietario sobre destino de `6c9a87b` y merge del PR.
 
 **Ruta de resolucion:** decision del propietario. No se ejecuta push, PR ni merge mientras no exista esa decision.
 
