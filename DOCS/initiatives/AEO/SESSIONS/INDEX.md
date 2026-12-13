@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Fuente de verdad | Documentos de sesion de esta carpeta |
-| Ultima actualizacion | 2026-12-12 |
+| Ultima actualizacion | 2026-12-13 |
 
 ## Reglas
 
@@ -21,7 +21,7 @@
 | `AEO-SES-D0-0001` | 2026-12-10 | D0 | Diagnostico AS-IS de AEO | Cerrada (diagnostico completado) | `AEO-EVD-0002`, `AEO-EVD-0004` |
 | `AEO-SES-D1-0001` | 2026-12-10 | D1 | Diseno objetivo y diseno de implementacion | Cerrada (commit ef5f4ae) | `AEO-EVD-0002` |
 | `AEO-SES-D2-0001` | 2026-12-11 | D2 | Piloto P0.1: orquestacion minima funcional | Cierre técnico/documental local completado — cierre formal D2 pendiente del propietario | `AEO-EVD-0002`, `AEO-EVD-0004`, `AEO-EVD-0007`, `AEO-EVD-0009`, `AEO-EVD-0010`; informe [`REGISTERS/ID-AUDIT.md`](../REGISTERS/ID-AUDIT.md) |
-| `AEO-SES-D2-0002` | 2026-12-12 | D2 | Implementacion funcional: adaptador se audit ids | Cierre técnico/documental local completado — cierre formal D2 pendiente del propietario | `AEO-EVD-0012`; paquete [`AEO-SES-D2-0002-CONTINUITY.md`](AEO-SES-D2-0002-CONTINUITY.md) |
+| `AEO-SES-D2-0002` | 2026-12-12 (actualizada 2026-12-13) | D2 | Implementacion funcional: adaptador se audit ids y publicacion del PR #128 | Cierre técnico/documental local completado — PR #128 abierto; cierre formal D2 pendiente del propietario | `AEO-EVD-0012`, `AEO-EVD-0013`; PR #128; paquete [`AEO-SES-D2-0002-CONTINUITY.md`](AEO-SES-D2-0002-CONTINUITY.md) |
 
 ## Paquetes de continuidad
 
@@ -30,6 +30,6 @@
 | `AEO-SES-D0-0001` | [`AEO-SES-D0-0001-CONTINUITY.md`](AEO-SES-D0-0001-CONTINUITY.md) | Historico | Sesion D0 cerrada 2026-12-10; diagnostico AS-IS completado; paquete conservado para trazabilidad |
 | `AEO-SES-D1-0001` | [`AEO-SES-D1-0001-CONTINUITY.md`](AEO-SES-D1-0001-CONTINUITY.md) | Historico / cerrado | Sesion D1 cerrada (commit `ef5f4ae`); diseno objetivo completado; paquete conservado para trazabilidad |
 | `AEO-SES-D2-0001` | [`AEO-SES-D2-0001-CONTINUITY.md`](AEO-SES-D2-0001-CONTINUITY.md) | Corregido, no aprobado | Sesion D2 cierre técnico/documental local completado 2026-12-11; commit base `6c9a87b` no autorizado; commit local de corrección `34a90b0` (no aprueba `6c9a87b`); decision del propietario pendiente; segunda revisión independiente: H2-H8 resueltos, N1-N4 resueltos, CORRECTION_REVIEW=PASS, FORMAL_CLOSURE=BLOCKED por propietario; baseline verificada (122 IDs/223 definiciones/1188 referencias/1411 ocurrencias/518 pares/462 referencia, 0 sin definición); paquete conservado |
-| `AEO-SES-D2-0002` | [`AEO-SES-D2-0002-CONTINUITY.md`](AEO-SES-D2-0002-CONTINUITY.md) | Vigente, no aprobado | Sesion D2-0002 implementacion funcional `se audit ids`; cierre técnico/documental local completado 2026-12-12; cierre formal de D2 pendiente del propietario; baseline `270a0f8` + cambios de implementación hasta commit local del coordinador; 73 pruebas PASS, suite 1834 OK (skipped=2); paquete conservado |
+| `AEO-SES-D2-0002` | [`AEO-SES-D2-0002-CONTINUITY.md`](AEO-SES-D2-0002-CONTINUITY.md) | Vigente, no aprobado | Sesion D2-0002 implementacion funcional `se audit ids` y publicacion del PR #128; cierre técnico/documental local completado 2026-12-12 y publicado 2026-12-13; commit de implementación `a143006`, commit local de cierre documental `ea8acd4`; PR #128 abierto con 7 commits, CI 3/3 PASS y 0 reviews; merge pendiente; 73 pruebas PASS, suite 1834 OK (skipped=2); paquete conservado |
 
-**Nota:** `AEO-EVD-0009` (auditoría reproducible de IDs, VERIFIED y registrada en `REGISTERS/EVIDENCE.md`) y `AEO-EVD-0010` (delegación multiagente y revisión independiente, registrada en `REGISTERS/EVIDENCE.md` por Analyst; ninguna es aprobación del propietario) apoyan la corrección D2-P0.1; `AEO-EVD-0011` registrada en `REGISTERS/EVIDENCE.md` (Analyst; no es aprobación del propietario). Commit base `6c9a87b` no autorizado; commit local de corrección `34a90b0` (no aprueba `6c9a87b`). Baseline verificada: herramienta e informe coinciden (122 IDs/223 definiciones/1188 referencias/1411 ocurrencias/518 pares/462 referencia, 0 sin definición). Segunda revisión independiente: H2-H8 resueltos, N1-N4 resueltos, CORRECTION_REVIEW=PASS, FORMAL_CLOSURE=BLOCKED por propietario; D2 no se declara formalmente cerrada.
+**Nota:** `AEO-EVD-0009` (auditoría reproducible de IDs, VERIFIED y registrada en `REGISTERS/EVIDENCE.md`) y `AEO-EVD-0010` (delegación multiagente y revisión independiente, registrada en `REGISTERS/EVIDENCE.md` por Analyst; ninguna es aprobación del propietario) apoyan la corrección D2-P0.1; `AEO-EVD-0011` registrada en `REGISTERS/EVIDENCE.md` (Analyst; no es aprobación del propietario). Commit base `6c9a87b` no autorizado; commit local de corrección `34a90b0` (no aprueba `6c9a87b`). Baseline verificada: herramienta e informe coinciden (122 IDs/223 definiciones/1188 referencias/1411 ocurrencias/518 pares/462 referencia, 0 sin definición). Segunda revisión independiente: H2-H8 resueltos, N1-N4 resueltos, CORRECTION_REVIEW=PASS, FORMAL_CLOSURE=BLOCKED por propietario; D2 no se declara formalmente cerrada. `AEO-EVD-0013` registra la publicación del PR #128 (7 commits, CI 3/3 PASS, 0 reviews); el merge sigue pendiente de decisión del propietario.

@@ -11,6 +11,8 @@
 | Estado | Cierre técnico/documental local completado — cierre formal D2 pendiente del propietario |
 | Cierre formal | No declarado — aprobación del propietario pendiente (ver sección 0) |
 
+> **Nota de actualización (2026-12-13).** Este documento conserva el estado tal como se registró en su fecha y no se reescribe. Las afirmaciones de que la rama o `6c9a87b` “no se publicaron” describen el estado histórico previo al 2026-12-13: ese día se autorizó y ejecutó el push de la rama y se abrió el PR #128 (7 commits, CI 3/3 PASS, 0 reviews; `AEO-EVD-0013`), que incluye `6c9a87b` sin aprobarlo retroactivamente. El merge, el cierre formal y el destino de `6c9a87b` siguen pendientes de decisión del propietario.
+
 ## 0. Corrección D2-P0.1 (2026-12-11)
 
 **El informe original de esta sesión queda [HISTÓRICO/SUPERADO].** Las secciones 11-16 conservan el registro de lo declarado, pero sus métricas, clasificaciones y estados de aceptación fueron corregidos por esta sección y por `REGISTERS/ID-AUDIT.md`. El informe original no debe citarse como evidencia vigente.

@@ -9,6 +9,8 @@
 | Estado de la fase | Cierre técnico/documental local completado — cierre formal D2 pendiente del propietario |
 | Ultima actualizacion | 2026-12-12 |
 
+> **Nota de actualización (2026-12-13).** Este paquete conserva el estado tal como se registró en su fecha y no se reescribe. Las afirmaciones de que la rama o `6c9a87b` “no se publicaron” describen el estado histórico previo al 2026-12-13: ese día se autorizó y ejecutó el push de la rama y se abrió el PR #128 (7 commits, CI 3/3 PASS, 0 reviews; `AEO-EVD-0013`), que incluye `6c9a87b` sin aprobarlo retroactivamente. El merge, el cierre formal y el destino de `6c9a87b` siguen pendientes de decisión del propietario.
+
 ## 1. Estado en una línea
 
 El piloto P0.1 de AEO tiene un informe original **SUPERADO** por la corrección D2-P0.1. La auditoría corregida (véase [`REGISTERS/ID-AUDIT.md`](../REGISTERS/ID-AUDIT.md)) registra 53 archivos y 919 ocurrencias del regex estrecho en D1 (`ef5f4ae`), y 55 archivos y 927 ocurrencias en HEAD (`6c9a87b`), con 63 IDs únicas y 355/360 pares ID+archivo. Con el contrato de definición amplio: 122 IDs únicas, 118 definidas + 4 externas, **0 IDs sin definición** y **0 ambiguas**. Los 17 sitios descartados por la heurística original son definiciones o referencias reales. D2 no implementa cambios de código; el piloto fue documental y de verificación.

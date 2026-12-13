@@ -5,11 +5,11 @@
 | Iniciativa | AEO |
 | Fase actual | D2 — Piloto P0.1 / corrección |
 | Estado | In Progress |
-| Ultima actualizacion | 2026-12-12 |
-| HEAD de inicio / base de corrección | `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a` (no autorizado) |
+| Ultima actualizacion | 2026-12-13 |
+| HEAD de inicio / base de corrección | `6c9a87b06b7ef5e2123a9704f72fb7ba5dc98c4a` (no autorizado retroactivamente) |
 | Corrección local autorizada (baseline) | `34a90b0cca9c31bf9eb6cc02e0c16162b23b0926` — autorizada; **no aprueba `6c9a87b` retroactivamente** |
-| Baseline anterior a la implementación | `270a0f86e352c8e3ac8fc7152d1cca65393a8a3e` — HEAD antes de la entrega de `se audit ids`; commit nuevo pendiente (hash en informe final) |
-| Hash del commit local de cierre | Pendiente: se obtiene con `git rev-parse HEAD` después del commit de cierre y se entrega en el informe final; no se inventa. El coordinador creará ese commit después de la última validación. |
+| Baseline anterior a la implementación | `270a0f86e352c8e3ac8fc7152d1cca65393a8a3e` — HEAD antes de la entrega de `se audit ids`; implementación publicada en `a143006` (PR #128) |
+| Hash del commit local de cierre | `ea8acd40f3ac4dc3adc255491ad15172dd50d833` (cierre documental); el commit de consistencia posterior se reporta en el informe final |
 | `origin/main` | `b364929d706a2b4ac287e1a16626adeaeaac3186` |
 
 ## 1. Principios
@@ -75,14 +75,14 @@ G2/G3 no se declaran aprobadas: el piloto D2 es documental y su commit no esta a
 ### D2 — In Progress
 
 - Piloto documental P0.1 ejecutado el 2026-12-11 sobre 55 archivos `.md` (snapshot D2 original `6c9a87b`, HEAD de inicio / base de corrección; valores historicos inalterados). Cierre técnico y documentalmente de D2-P0.1 completado: `TASK-0026` `Completed`; `TASK-0024` `Completed`; CORRECTION_REVIEW=PASS; FORMAL_CLOSURE=BLOCKED solo por propietario.
-- Snapshot corrección local `34a90b0` (autorizada): 56 archivos `.md`, 122 IDs (118 definidas + 4 externas), 0 sin definicion y 0 ambiguas — no aprueba `6c9a87b` retroactivamente. El conteo vigente se remite al informe `REGISTERS/ID-AUDIT.md` regenerado porque las nuevas tareas/evidencia cambian el conteo. `AEO-EVD-0010` registra la delegacion multiagente y revision independiente de la corrección (coordinación; no aprueba el piloto ni el commit).
-- Implementación local entregada (`DECLARED_SUPPORT`): `se audit ids` sobre `SCRIPTS/aeo_id_audit.py` sin reconstruir el motor; `TASK-0028` `Completed`; evidencia `AEO-EVD-0012` (registrada por Analyst); 73 pruebas específicas PASS; revisor IMPLEMENTATION_REVIEW=PASS; suite completa 1834 tests `OK (skipped=2)`, 300.010 s, exit 0; `se validate` PASS. Baseline anterior `270a0f8`; commit nuevo pendiente (hash en informe final).
+- Snapshot corrección local `34a90b0` (autorizada): 56 archivos `.md`, 122 IDs (118 definidas + 4 externas), 0 sin definicion y 0 ambiguas — no aprueba `6c9a87b` retroactivamente. Conteo vigente 2026-12-13: 58 archivos y 129 IDs (125 definidas + 4 externas) en `REGISTERS/ID-AUDIT.md`. `AEO-EVD-0010` registra la delegacion multiagente y revision independiente de la corrección (coordinación; no aprueba el piloto ni el commit).
+- Implementación local entregada (`DECLARED_SUPPORT`): `se audit ids` sobre `SCRIPTS/aeo_id_audit.py` sin reconstruir el motor; `TASK-0028` `Completed`; evidencia `AEO-EVD-0012` (registrada por Analyst); 73 pruebas específicas PASS; revisor IMPLEMENTATION_REVIEW=PASS; suite completa 1834 tests `OK (skipped=2)`, 300.010 s, exit 0; `se validate` PASS. Baseline anterior `270a0f8`; commit de implementación `a143006`, publicado en el PR #128 (`AEO-EVD-0013`, 7 commits, CI 3/3 PASS, 0 reviews).
 - C1-C9 no se elevan por esta entrega. `ADR-1002` a `ADR-1005` siguen `Proposed` (pendiente del propietario).
 - Validacion `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` PASS, 7.651 ms, 2026-12-11. No se declara P0 completo.
 - El informe original del piloto afirmo IDs huerfanas; la auditoria reproducible demuestra que no existen IDs sin definicion.
 - El piloto no tuvo delegacion real ni revision independiente: `P0.1-12` queda INCUMPLIDO; `P0.1-5`, `P0.1-8` y `P0.1-12` sin reclasificar; `P0.1-7` PARTIAL.
-- El commit `6c9a87b` (sesion D2, continuidad e `INDEX.md`) **no esta autorizado ni publicado**. El commit de cierre actual está pendiente (hash en informe final).
-- D2 no se reconoce cerrada formalmente; no hay implementacion autorizada. No se declara P0 completo. El próximo incremento (D2-P0.2) está propuesto, no iniciado.
+- El commit `6c9a87b` (sesion D2, continuidad e `INDEX.md`) **no esta autorizado retroactivamente**; se publicó solo como parte del PR #128, sin merge. El commit de cierre documental es `ea8acd4`.
+- D2 no se reconoce cerrada formalmente; la implementación local fue autorizada y entregada, pero merge, release y despliegue no lo están. No se declara P0 completo. El próximo incremento (D2-P0.2) está propuesto, no iniciado.
 
 ## 5. Regla de salida
 

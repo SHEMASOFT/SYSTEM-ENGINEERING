@@ -118,22 +118,13 @@ No existe una tarea de corregir IDs huérfanas: la auditoría reproducible demue
 
 Evidencia de la corrección: `AEO-EVD-0009` cubre solo la auditoría de IDs (0 sin definición); `AEO-EVD-0010` cubre la coordinación y la revisión independiente multiagente de la corrección D2-P0.1 (CORRECTION_REVIEW=PASS; no aprueba el piloto ni el commit `6c9a87b`). Revisión final: H2-H8 resueltos; N1-N4 resueltas; la revisión PARTIAL previa queda como antecedente superado. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. No se declara P0 completo ni D2 cerrada; `P0.1-5`, `P0.1-8` y `P0.1-12` del informe original quedan INCUMPLIDO.
 
-El estado del backlog se mantiene **Design-Only (D1) / corrección D2**. No hay implementación aprobada, no se autoriza push, PR ni merge, y `P0-T13`/`P0-T14` no se inician sin decision del propietario. No se añaden IDs nuevos al backlog.
+El estado del backlog se mantiene **Design-Only (D1) / corrección D2**. La implementación local de `se audit ids` se entregó como `DECLARED_SUPPORT` y se publicó en el PR #128; merge, release y despliegue no están autorizados, y `P0-T13`/`P0-T14` no se inician sin decisión del propietario. No se añaden IDs nuevos al backlog.
 
 ## 9. Propuesta D2-P0.2 - entrega funcional local completada y publicada como PR #128
 
 **Estado:** entregada localmente (`DECLARED_SUPPORT`) y publicada como PR #128. La implementación NO se promueve a comando oficial hasta autorización del propietario.
 
 ### 9.1 Comando entregado: `se audit ids --project <ruta>`
-### 9.2 Publicación del PR #128
-
-El 2026-12-13 se realizó push autorizado de la rama `feat/adaptive-engineering-orchestrator-foundation` y se abrió el PR #128 en `SHEMASOFT/SYSTEM-ENGINEERING`:
-
-- **PR:** #128, base `main`, head `feat/adaptive-engineering-orchestrator-foundation`
-- **Commits:** 7 (`6c9a87b`..`a143006`): corrección, cierre técnico, implementación `se audit ids`
-- **CI:** Ubuntu PASS, Windows PASS, Windows bootstrap smoke PASS
-- **Advertencia:** Node.js 20 declarado, ejecutado con Node.js 24 (no bloqueante)
-- **Merge:** pendiente de decisión del propietario
 
 Uso: `python SCRIPTS/se.py audit ids --project DOCS/initiatives/AEO [--json] [--report PATH] [--ref REF] [--compare-ref REF] [--fail-on-unresolved]`.
 
@@ -167,7 +158,7 @@ La vía `DECLARED_SUPPORT` no exige ADR ni VERSION para esta entrega. La futura 
 | Reviewer | `IMPLEMENTATION_REVIEW=PASS`. |
 | Documentation | Documenta el comando en `COMMANDS/README.md` y actualiza registros. |
 
-Dependencias: `TASK-0025` (decision del propietario sobre `6c9a87b`, sigue `Blocked`), `TASK-0027` (profiles.work y ceremonia, sigue `Proposed`). Evidencia: `AEO-EVD-0009` (auditoría de IDs), `AEO-EVD-0010` (revisión independiente), `AEO-EVD-0012` (implementación local, registrada por Analyst).
+Dependencias: `TASK-0025` (decisión del propietario sobre merge del PR #128 y destino de `6c9a87b`, sigue `Blocked`), `TASK-0027` (profiles.work y ceremonia, sigue `Proposed`). Evidencia: `AEO-EVD-0009` (auditoría de IDs), `AEO-EVD-0010` (revisión independiente), `AEO-EVD-0012` (implementación local, registrada por Analyst), `AEO-EVD-0013` (publicación del PR #128).
 
 ### 9.5 Pruebas
 
@@ -180,4 +171,16 @@ Dependencias: `TASK-0025` (decision del propietario sobre `6c9a87b`, sigue `Bloc
 
 ### 9.6 Rollback local y prohibiciones
 
-Rollback local disponible (revertir cambios en los cuatro archivos del trabajo y en `SCRIPTS/se_core` si se tocan). Prohibido push, PR, merge y release sin autorización del propietario. No se crea commit aquí; el coordinador lo creará tras la última validación y entrega su hash en el informe final.
+Rollback local disponible (revertir cambios en los cuatro archivos del trabajo y en `SCRIPTS/se_core` si se tocan). Prohibidos merge, release y despliegue sin autorización del propietario. El commit local de implementación `a143006` fue publicado en el PR #128; el commit de cierre documental es `ea8acd4`.
+
+### 9.7 Publicación del PR #128 (2026-12-13)
+
+Se realizó push autorizado de la rama `feat/adaptive-engineering-orchestrator-foundation` y se abrió el PR #128 en `SHEMASOFT/SYSTEM-ENGINEERING`:
+
+- **PR:** #128, `open`, base `main`, head `feat/adaptive-engineering-orchestrator-foundation`, `mergeable=true`, creado 2026-12-13T00:22:48Z
+- **Commits:** 7 (`c2c78b2` PRE-D0, `be854d7` D0, `ef5f4ae` D1, `6c9a87b` D2 original no autorizado, `34a90b0` corrección, `270a0f8` cierre técnico, `a143006` implementación `se audit ids`)
+- **CI:** 3/3 check-runs `success` (`ubuntu-latest`, `windows-latest`, `Windows bootstrap smoke (dry-run)`); el estado combinado legacy figura `pending`
+- **Reviews:** 0 registradas
+- **Advertencia:** Node.js 20 declarado, ejecutado con Node.js 24 (REPORTED, no bloqueante)
+- **Merge:** pendiente de decisión del propietario
+- **Evidencia:** `AEO-EVD-0013`

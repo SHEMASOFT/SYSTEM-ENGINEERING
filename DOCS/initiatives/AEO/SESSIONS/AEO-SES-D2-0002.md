@@ -3,12 +3,12 @@
 | Campo | Valor |
 |---|---|
 | ID | `AEO-SES-D2-0002` |
-| Fecha y hora | 2026-12-12 |
+| Fecha y hora | 2026-12-12 (actualizada 2026-12-13) |
 | Fase | D2 — Diagnóstico AS-IS / Implementación piloto P0.1 |
 | Autor | SHEMA-AI Coordinador (rol Implementer delegado) |
 | Autorizado por | SHEMASOFT |
 | Sesión anterior | `AEO-SES-D2-0001` (cierre técnico/documental local completado) |
-| Estado | Cierre técnico/documental local completado — cierre formal D2 pendiente del propietario |
+| Estado | Cierre técnico/documental local completado y publicado como PR #128 — cierre formal D2 pendiente del propietario |
 | Cierre formal | No declarado — aprobación del propietario pendiente |
 
 ## 1. Objetivo de la sesión
@@ -75,20 +75,33 @@ El motor y las 22 pruebas de auditoría de IDs quedan intactos.
 | Evidencia / Tarea | Valor |
 |---|---|
 | `AEO-EVD-0012` | Implementación funcional de `se audit ids` (D2-P0.1) |
+| `AEO-EVD-0013` | Publicación del PR #128: 7 commits, CI 3/3 PASS, 0 reviews; merge pendiente |
 | `TASK-0028` | `se audit ids` — Completado |
-| `TASK-0025` | Blocked |
+| `TASK-0025` | Blocked: merge del PR #128 y destino de `6c9a87b` |
 | `TASK-0027` | Proposed (ceremonia) |
 | `FORMAL_CLOSURE` | BLOCKED por propietario |
-| `6c9a87b` | No autorizado, no publicado; `P0.1-12` INCUMPLIDO |
-| `34a90b0` y `270a0f8` | Commits locales de corrección; **no** aprueban `6c9a87b` retroactivamente |
+| `6c9a87b` | No autorizado retroactivamente; incluido en PR #128; `P0.1-12` INCUMPLIDO |
+| `34a90b0`, `270a0f8` y `a143006` | Commits de corrección, cierre técnico e implementación; publicados en PR #128; **no** aprueban `6c9a87b` retroactivamente |
 | `P0.1-5`, `P0.1-8`, `P0.1-12` | INCUMPLIDO (piloto original, sin cambios) |
 | `P0.1-7` | PARTIAL |
 
+### 8.1 Publicación del PR #128 (2026-12-13)
+
+| Dato | Valor |
+|---|---|
+| PR | [#128](https://github.com/SHEMASOFT/SYSTEM-ENGINEERING/pull/128), `open`, base `main`, head `feat/adaptive-engineering-orchestrator-foundation` |
+| Commits | 7: `c2c78b2` (PRE-D0), `be854d7` (D0), `ef5f4ae` (D1), `6c9a87b` (D2 original no autorizado), `34a90b0` (corrección), `270a0f8` (cierre técnico), `a143006` (implementación) |
+| CI | 3/3 check-runs `success`: `ubuntu-latest`, `windows-latest`, `Windows bootstrap smoke (dry-run)` |
+| Reviews | 0 registradas |
+| Merge | No autorizado; pendiente de decisión del propietario |
+| Verificación | API GitHub y `git ls-remote origin` (2026-12-13); detalle en `AEO-EVD-0013` |
+
 ## 9. Commit y cierre
 
-- El commit local de implementación queda pendiente de creación por el coordinador; su hash se entregará en el informe final y no se inventa aquí.
+- Commit de implementación `a143006`; commit local de cierre documental `ea8acd4`.
+- Push y PR fueron autorizados y ejecutados el 2026-12-13; PR #128 abierto con CI 3/3 PASS y 0 reviews.
+- Merge, release y despliegue no están autorizados.
 - No se escribe ni migra memoria (`se memory` no autorizada).
-- Push, PR, merge, release y publicación siguen prohibidos.
 - D2 no se declara formalmente cerrada.
 
 ## 10. Continuidad — archivos clave
@@ -108,10 +121,10 @@ El motor y las 22 pruebas de auditoría de IDs quedan intactos.
    git rev-parse HEAD
    git status --porcelain=v1 -uall
    ```
-   Esperado: rama `feat/adaptive-engineering-orchestrator-foundation`, baseline `270a0f8` + cambios de implementación hasta el commit local del coordinador.
+   Esperado: rama `feat/adaptive-engineering-orchestrator-foundation`; HEAD publicado `a143006` más los commits locales de cierre documental (`ea8acd4` y posteriores de consistencia).
 3. Leer en orden: este documento, su paquete de continuidad, `SESSIONS/AEO-SES-D2-0001.md`, `REGISTERS/EVIDENCE.md`, `ARCHITECTURE/SDD-P0.md`.
-4. No escribir memoria, no crear commits, no publicar `6c9a87b`, no iniciar D2-P0.2 sin autorización.
+4. No escribir memoria, no hacer merge/release/despliegue, no reescribir `6c9a87b`, no iniciar D2-P0.2 sin autorización.
 
 ## 12. Próxima acción
 
-Decidir la promoción futura del comando `audit ids` a una futura entrada en `COMMANDS/commands.json` (sin ID asignada) como contrato gobernado con ADR y actualización de `VERSION`. **No iniciada**; requiere autorización del propietario.
+Decidir el merge del PR #128 y el destino de `6c9a87b`. Después, decidir la promoción futura del comando `audit ids` a una entrada en `COMMANDS/commands.json` como contrato gobernado con ADR y actualización de `VERSION`. **No iniciada**; requiere autorización del propietario.

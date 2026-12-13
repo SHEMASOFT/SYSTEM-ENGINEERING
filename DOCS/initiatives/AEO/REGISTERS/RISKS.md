@@ -235,17 +235,17 @@ Esta sección registra la materialización de riesgos existentes durante D2 y el
 | Riesgo existente | Materialización | Evidencia | Estado |
 |---|---|---|---|
 | `AEO-RSK-0010` — Confundir REPORTED con VERIFIED | El informe D2 original presentó como `VERIFIED` una afirmación no reproducible ("280 IDs huérfanas"); la auditoría reproducible demuestra 0 IDs sin definición. | `AEO-EVD-0009` | Open |
-| `AEO-RSK-0006` — Scope creep o implementación no autorizada | El commit `6c9a87b` se creó sin autorización y no se publicó. | `AEO-EVD-0009` | Open |
+| `AEO-RSK-0006` — Scope creep o implementación no autorizada | El commit `6c9a87b` se creó sin autorización; se publicó solo como parte del PR #128, sin aprobación retroactiva ni merge. | `AEO-EVD-0009`, `AEO-EVD-0013` | Open |
 | `AEO-RSK-0005` — Auto-aprobación accidental de estados | La revisión independiente del piloto D2 fue simulada por el mismo agente que ejecutó. | `AEO-EVD-0009` | Open |
-| `AEO-RSK-D2-0001` — D2 sin cierre formal y commit `6c9a87b` pendiente de decisión | D2 permanece sin cierre formal; el commit `6c9a87b` está pendiente de decisión del propietario; `TASK-0025` bloqueada. | `AEO-EVD-0009`, `AEO-EVD-0010` | Open |
+| `AEO-RSK-D2-0001` — D2 sin cierre formal y decisión pendiente sobre `6c9a87b` y PR #128 | D2 permanece sin cierre formal; el commit `6c9a87b` sigue sin aprobación retroactiva; el PR #128 está abierto con merge pendiente; `TASK-0025` bloqueada. | `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0013` | Open |
 
 **Revisión independiente:** la revisión del Reviewer `ses_d979e8853ffeeIN3VFKW4eR2Gh` (lente adversarial, `review_lens: adversarial`) quedó **PARTIAL** con hallazgos H2-H8. Es una revisión real, no un PASS.
 
-**Ruta de resolución:** decisión del propietario sobre el commit no autorizado y revisión independiente real. Ninguno de estos riesgos se cierra sin evidencia o decisión; D2 no se declara cerrada. El estado de este riesgo es independiente de `AEO-RSK-0007` (Closed solo en alcance PRE-D0).
+**Ruta de resolución:** decisión del propietario sobre el destino del commit no autorizado y sobre el merge del PR #128; revisión independiente real. Ninguno de estos riesgos se cierra sin evidencia o decisión; D2 no se declara cerrada. El estado de este riesgo es independiente de `AEO-RSK-0007` (Closed solo en alcance PRE-D0).
 
 ---
 
-## AEO-RSK-D2-0001 — D2 sin cierre formal y commit 6c9a87b pendiente de decisión
+## AEO-RSK-D2-0001 — D2 sin cierre formal y decisión pendiente sobre 6c9a87b y PR #128
 
 | Campo | Valor |
 |---|---|
@@ -256,11 +256,11 @@ Esta sección registra la materialización de riesgos existentes durante D2 y el
 | Exposicion | High |
 | Estado | Open |
 | Fase | D2 (no PRE-D0) |
-| Causa | El commit `6c9a87b` se creo sin autorizacion y no se publico; D2 no tiene cierre formal declarado. |
-| Efecto | Riesgo de publicacion no autorizada; ambiguedad sobre el estado de D2 y su entrega. |
-| Mitigacion | No ejecutar push, PR ni merge mientras no exista decision del propietario. No reescribir `6c9a87b` sin autorizacion. |
+| Causa | El commit `6c9a87b` se creo sin autorizacion; la rama y el PR #128 se publicaron con autorizacion posterior, pero el commit no se aprueba retroactivamente y el merge sigue pendiente; D2 no tiene cierre formal declarado. |
+| Efecto | Riesgo de merge no autorizado o cierre formal sin decision; ambiguedad sobre el estado de D2 y su entrega. |
+| Mitigacion | No ejecutar merge, release ni despliegue mientras no exista decision del propietario. No reescribir `6c9a87b` sin autorizacion. |
 | Responsable | SHEMASOFT (propietario) / Coordinator |
-| Evidencia | `AEO-EVD-0009`, `AEO-EVD-0010` |
-| Relacion | `TASK-0025` (Blocked: decision del propietario sobre `6c9a87b` y publicacion) |
-| Ruta de resolucion | Decision del propietario: autorizar y publicar, corregir o rechazar. No se reescribe `6c9a87b` sin autorizacion. |
+| Evidencia | `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0013` |
+| Relacion | `TASK-0025` (Blocked: decision del propietario sobre merge del PR #128 y destino de `6c9a87b`) |
+| Ruta de resolucion | Decision del propietario sobre el destino de `6c9a87b` y el merge del PR #128. No se reescribe `6c9a87b` sin autorizacion. |
 

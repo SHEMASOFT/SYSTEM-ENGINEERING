@@ -395,6 +395,8 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 | Resultado | VERIFIED (evidencia técnica, CORRECTION_REVIEW PASS); BLOCKED (FORMAL_CLOSURE, decisión del propietario) |
 | Relación | Separa de `AEO-EVD-0009` (auditoría reproducible de IDs); no la reemplaza |
 
+> **Nota de actualización (2026-12-13).** Esta evidencia conserva las afirmaciones tal como se verificaron el 2026-12-12 y no se reescribe. La observación sobre push/PR describe el estado previo: el 2026-12-13 se autorizó y ejecutó el push y se abrió el PR #128 (`AEO-EVD-0013`). La aprobación del propietario y el merge siguen pendientes.
+
 **Afirmaciones separadas:**
 
 | # | Afirmación | Fuente | Clasificación | Resultado |
@@ -441,6 +443,8 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 | Resultado | VERIFIED (cierre técnico/documental); BLOCKED (cierre formal, decisión del propietario) |
 | Relación | Separa de `AEO-EVD-0009` y `AEO-EVD-0010`; no las reemplaza. El conteo vigente (56 archivos, 122 IDs) no se congela por esta evidencia. |
 
+> **Nota de actualización (2026-12-13).** Esta evidencia conserva las afirmaciones tal como se verificaron el 2026-12-12 y no se reescribe. La afirmación N y la observación sobre push/PR describen el estado previo: el 2026-12-13 se autorizó y ejecutó el push de la rama y se abrió el PR #128, verificado en `AEO-EVD-0013`. `6c9a87b` sigue sin aprobación retroactiva y el merge sigue pendiente.
+
 **Afirmaciones separadas:**
 
 | # | Afirmación | Fuente | Clasificación | Resultado |
@@ -482,6 +486,8 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 | Resultado | VERIFIED (implementación técnica); BLOCKED (cierre formal y promoción a contrato gobernado, decisión del propietario) |
 | Relación | Separa de `AEO-EVD-0009`/`AEO-EVD-0010`/`AEO-EVD-0011`; no las reemplaza. |
 
+> **Nota de actualización (2026-12-13).** Esta evidencia conserva las afirmaciones tal como se verificaron el 2026-12-12 y no se reescribe. El commit de implementación quedó publicado como `a143006` en el PR #128 el 2026-12-13 (`AEO-EVD-0013`); la observación “no se ejecutaron push, PR...” describe el estado previo. El merge sigue pendiente de decisión del propietario.
+
 **Archivos involucrados (implementación):**
 - `SCRIPTS/se_core/cli.py` — comandos `--project`, `--json`, `--report`, `--ref`, `--compare-ref`, `--fail-on-unresolved`.
 - `SCRIPTS/se_core/commands.py` — registro del comando `audit ids`.
@@ -518,26 +524,29 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 
 ---
 
-## AEO-EVD-0013 - Publicación del PR #128 y apertura de revisión
+## AEO-EVD-0013 - Publicación del PR #128 y verificación de su estado
 
 | Campo | Valor |
 |---|---|
 | Fecha | 2026-12-13 |
-| Fuente | Publicación de la rama `feat/adaptive-engineering-orchestrator-foundation` como PR #128 en `SHEMASOFT/SYSTEM-ENGINEERING` |
+| Fuente | Rama `feat/adaptive-engineering-orchestrator-foundation` publicada en `SHEMASOFT/SYSTEM-ENGINEERING`; consulta a la API de GitHub del PR #128 el 2026-12-13 |
 | Clasificación | Una etiqueta por afirmación; ver tabla siguiente. |
-| Resultado | VERIFIED (publicación y CI); BLOCKED (merge pendiente de decisión del propietario) |
-| Relación | Documenta la publicación efectiva del PR #128; no reemplaza EVD-0012 |
+| Resultado | VERIFIED (publicación, PR, commits y check-runs); REPORTED (advertencia Node.js 20/24); BLOCKED (merge y cierre formal) |
+| Relación | Documenta la publicación efectiva del PR #128; no reemplaza `AEO-EVD-0012` ni aprueba `6c9a87b` |
 
 **Afirmaciones separadas:**
 
 | # | Afirmación | Fuente | Clasificación | Resultado |
 |---|---|---|---|---|
-| A | Push autorizado 2026-12-13 de la rama `feat/adaptive-engineering-orchestrator-foundation` a `origin` | `git push origin feat/adaptive-engineering-orchestrator-foundation` | VERIFIED | PASS |
-| B | PR #128 creado en `SHEMASOFT/SYSTEM-ENGINEERING` con base `main` y head `feat/adaptive-engineering-orchestrator-foundation` | GitHub PR #128 | VERIFIED | Creado |
-| C | CI PASS: Ubuntu PASS, Windows PASS, Windows bootstrap smoke PASS | GitHub Actions (PR #128 checks) | VERIFIED | PASS |
-| D | Advertencia no bloqueante: Node.js 20 declarado, ejecutado con Node.js 24 | GitHub Actions logs | VERIFIED | Advertencia no bloqueante |
-| E | 7 commits en el PR: `6c9a87b` (original no autorizado), `34a90b0` (corrección), `270a0f8` (cierre técnico), `a143006` (implementación `se audit ids`), más 3 de base | `git log --oneline` PR #128 | VERIFIED | Confirmado |
-| F | `6c9a87b` sigue sin autorizar ni publicar por separado; no se aprueba retroactivamente | `STATUS.md`, `TASKS.md` | VERIFIED | Confirmado |
-| G | `FORMAL_CLOSURE` BLOCKED; merge pendiente de decisión del propietario | `STATUS.md`, `TASKS.md`, `EVD-0012` | BLOCKED | Pendiente |
+| A | La rama remota `feat/...` apunta a `a14300664821153504a4202dd3115f891cbbcb27` y `refs/pull/128/head` al mismo commit | `git ls-remote origin` (2026-12-13) | VERIFIED | PASS |
+| B | PR #128 está `open`, base `main`, head `feat/...`, 7 commits, creado 2026-12-13T00:22:48Z, `mergeable=true` | API GitHub `GET /repos/SHEMASOFT/SYSTEM-ENGINEERING/pulls/128` | VERIFIED | PASS |
+| C | Los 7 commits del PR son `c2c78b2` (PRE-D0), `be854d7` (D0), `ef5f4ae` (D1), `6c9a87b` (D2 original no autorizado), `34a90b0` (corrección), `270a0f8` (cierre técnico) y `a143006` (implementación `se audit ids`) | `git log --reverse --format='%H %s' origin/main..a143006` | VERIFIED | Confirmado |
+| D | 3 check-runs completados en `success`: `ubuntu-latest`, `windows-latest`, `Windows bootstrap smoke (dry-run)`; el estado combinado legacy figura `pending` sin statuses | API GitHub `GET /commits/a143006.../check-runs` y `/status` | VERIFIED | 3/3 PASS |
+| E | Advertencia no bloqueante: Node.js 20 declarado, ejecutado con Node.js 24 | Reporte del propietario; no re-verificado en logs por API | REPORTED | Advertencia no bloqueante |
+| F | 0 reviews registradas en el PR #128 | API GitHub `GET /pulls/128/reviews` | VERIFIED | 0 reviews |
+| G | `6c9a87b` sigue sin autorización retroactiva; está incluido en la historia publicada del PR #128 y `P0.1-12` sigue INCUMPLIDO | `STATUS.md`, `TASKS.md`, `SESSIONS/AEO-SES-D2-0001.md` | VERIFIED | No aprobado |
+| H | Merge, release y despliegue no están autorizados; `FORMAL_CLOSURE` sigue BLOCKED | `STATUS.md`, `TASKS.md` | BLOCKED | Pendiente |
 
-**Relaciones:** `AEO-EVD-0012`, `TASK-0025`, `TASK-0026`, `TASK-0028`, `AEO-RSK-D2-0001`, `SESSIONS/AEO-SES-D2-0002`, PR #128.
+**No probado por esta evidencia:** contenido de los logs de CI, calidad de la revisión (no hubo reviews) y aprobación del propietario para merge o cierre formal.
+
+**Relaciones:** `AEO-EVD-0009`, `AEO-EVD-0011`, `AEO-EVD-0012`, `TASK-0025`, `TASK-0026`, `TASK-0028`, `REQ-0005`, `REQ-0012`, `AEO-RSK-D2-0001`, `SESSIONS/AEO-SES-D2-0002`, PR #128.

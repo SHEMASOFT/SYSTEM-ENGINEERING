@@ -511,7 +511,7 @@
 
 **Criterios de finalizacion:** el auditor distingue definiciones canonicas, definiciones de indice, referencias, alias e IDs externas; el informe declara 0 IDs sin definicion; se corrigen los estados y metricas sin inventar tareas; H2-H8 resueltos; N1-N4 resueltas; CORRECTION_REVIEW=PASS; suite final PASS.
 
-**Resultado:** `SCRIPTS/aeo_id_audit.py`, `REGISTERS/ID-AUDIT.md` y `TESTS/test_aeo_id_audit.py` produjeron la auditoria base: 116 IDs unicas, 112 definidas + 4 externas, 0 sin definicion y 0 ambiguas sobre 55 archivos `.md` de HEAD `6c9a87b` (snapshot historico inalterado, HEAD de inicio / base de corrección). Corpus corregido vigente: 56 archivos escaneados (`REGISTERS/ID-AUDIT.md` excluido), 122 IDs = 118 definidas + 4 externas, 0 sin definicion y 0 ambiguas (575 ms). Se corrigieron `STATUS.md`, `ROADMAP.md`, `TASKS.md` y `BACKLOG-P0.md`. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. Revisión final: CORRECTION_REVIEW=PASS (PARTIAL de la segunda revisión queda como antecedente superado); FORMAL_CLOSURE=BLOCKED solo por propietario. El auditor, el informe y las pruebas no estan versionados ni publicados.
+**Resultado:** `SCRIPTS/aeo_id_audit.py`, `REGISTERS/ID-AUDIT.md` y `TESTS/test_aeo_id_audit.py` produjeron la auditoria base: 116 IDs unicas, 112 definidas + 4 externas, 0 sin definicion y 0 ambiguas sobre 55 archivos `.md` de HEAD `6c9a87b` (snapshot historico inalterado, HEAD de inicio / base de corrección). Corpus corregido vigente: 56 archivos escaneados (`REGISTERS/ID-AUDIT.md` excluido), 122 IDs = 118 definidas + 4 externas, 0 sin definicion y 0 ambiguas (575 ms). Se corrigieron `STATUS.md`, `ROADMAP.md`, `TASKS.md` y `BACKLOG-P0.md`. Suite final: 1825 tests, `OK (skipped=2)`, 251.789 s, wrapper 253.394 ms, exit 0. Revisión final: CORRECTION_REVIEW=PASS (PARTIAL de la segunda revisión queda como antecedente superado); FORMAL_CLOSURE=BLOCKED solo por propietario. El auditor, el informe y las pruebas quedaron versionados en `34a90b0` y se publicaron en el PR #128 (`AEO-EVD-0013`); el comando no se promueve a contrato gobernado.
 
 ## AEO-TASK-0025 - Decision del propietario sobre merge PR #128 y destino `6c9a87b`
 
@@ -526,15 +526,15 @@
 | Responsable | SHEMASOFT (propietario) |
 | Autorizacion | Requiere decision del propietario |
 | Estado | Blocked |
-| Evidencia | Pendiente |
+| Evidencia | `AEO-EVD-0013` (publicación del PR #128); decisión del propietario pendiente |
 
-**Objetivo:** decidir si el commit `6c9a87b` se autoriza y publica, se corrige o se rechaza, y decidir sobre el merge del PR #128 (push ya autorizado, PR #128 abierto con CI PASS).
+**Objetivo:** decidir el destino del commit `6c9a87b` (mantener, revertir o anotar) y el merge del PR #128 (push ya autorizado, PR #128 abierto con CI 3/3 PASS y 0 reviews).
 
-**Criterios de finalizacion:** decision del propietario documentada; si se autoriza publicar, push, PR y merge se autorizan por separado; no se reescribe historia sin autorizacion.
+**Criterios de finalizacion:** decision del propietario documentada; push y PR ya fueron autorizados y ejecutados; el merge y el destino de `6c9a87b` se deciden por separado; no se reescribe historia sin autorizacion.
 
 **Causa del bloqueo:** el commit `6c9a87b` se creo sin autorizacion; PR #128 abierto con push autorizado (CI PASS); merge pendiente de decision del propietario sobre destino de `6c9a87b` y merge del PR.
 
-**Ruta de resolucion:** decision del propietario. No se ejecuta push, PR ni merge mientras no exista esa decision.
+**Ruta de resolucion:** decision del propietario. No se ejecuta merge, release ni despliegue mientras no exista esa decision; push y PR ya estan ejecutados (PR #128).
 
 ## AEO-TASK-0026 — Cerrar técnica y documentalmente D2-P0.1
 
@@ -547,15 +547,15 @@
 | Dependencias | `TASK-0024` |
 | Requisitos | `REQ-0005`, `REQ-0012` |
 | Responsable | SHEMA-AI Coordinador (Tester / Reviewer) |
-| Autorizacion | Corrección documental autorizada (cuatro archivos); commit local de cierre pendiente de creación por coordinador |
+| Autorizacion | Corrección documental autorizada; commit local de cierre `ea8acd4` creado por el coordinador |
 | Estado | Completed |
-| Evidencia | `AEO-EVD-0011` (futura, a registrar por Analyst) |
+| Evidencia | `AEO-EVD-0011` (registrada por Analyst) |
 
-**Objetivo:** cerrar técnica y documentalmente el piloto D2-P0.1: verificar que la herramienta de auditoría y el informe coincidan, confirmar las pruebas afectadas, ejecutar `se validate` PASS, y dejar listo el commit local de cierre para creación por el coordinador.
+**Objetivo:** cerrar técnica y documentalmente el piloto D2-P0.1: verificar que la herramienta de auditoría y el informe coincidan, confirmar las pruebas afectadas, ejecutar `se validate` PASS y crear el commit local de cierre.
 
-**Criterios de finalizacion:** verificación herramienta–informe coincidente; pruebas afectadas verificadas; `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` PASS; `git diff --check` PASS; commit local de cierre identificado pero no creado (pendiente de creación por coordinador).
+**Criterios de finalizacion:** verificación herramienta-informe coincidente; pruebas afectadas verificadas; `python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` PASS; `git diff --check` PASS; commit local de cierre creado (`ea8acd4`).
 
-**Resultado:** cierre técnico/documental de D2-P0.1 completado en esta edición de registros. `AEO-EVD-0011` es evidencia futura que registrará el Analyst. El commit local de cierre no se crea aquí (el coordinador lo creará después de la última validación); su hash se obtendrá con `git rev-parse HEAD` y se entregará en el informe final. `P0.1-12` queda INCUMPLIDO (no se reclasifica ni se aprueba el piloto ni `6c9a87b`).
+**Resultado:** cierre técnico/documental de D2-P0.1 completado. `AEO-EVD-0011` fue registrada por el Analyst y el commit local de cierre `ea8acd4` fue creado por el coordinador. `P0.1-12` queda INCUMPLIDO (no se reclasifica ni se aprueba el piloto ni `6c9a87b`).
 
 ## AEO-TASK-0027 — Declarar profiles.work y revisar ceremonia
 
@@ -599,5 +599,5 @@
 
 **Criterios de finalizacion:** `se audit ids --project <ruta>` implementado con JSON/resumen, `--fail-on-unresolved`, `--ref REF`, `--compare-ref REF`, `--report PATH`; 9 pruebas nuevas + 5 frontera + 37 commands + 22 motor = 73 pruebas específicas PASS; revisor IMPLEMENTATION_REVIEW=PASS; suite completa 1834 tests OK (skipped=2), 300.010 s, exit 0; `se validate` PASS; motor, 22 pruebas, commands.json, VERSION y adaptadores sin cambios.
 
-**Resultado:** `SCRIPTS/se_core/cli.py`, `SCRIPTS/se_core/commands.py`, `TESTS/test_aeo_id_audit_cli.py`, `TESTS/test_cli_contract_boundary.py` y `COMMANDS/README.md` entregados como DECLARED_SUPPORT. La autorización del propietario cubrió la implementación local; la vía DECLARED_SUPPORT no exige ADR ni VERSION. La futura promoción a una entrada en `COMMANDS/commands.json` (sin ID asignada) requeriría contrato gobernado con ADR + VERSION y no se inicia. `TASK-0025` sigue `Blocked` (publicación/formal closure) y `TASK-0027` sigue `Proposed` (perfil/futura promoción gobernada).
+**Resultado:** `SCRIPTS/se_core/cli.py`, `SCRIPTS/se_core/commands.py`, `TESTS/test_aeo_id_audit_cli.py`, `TESTS/test_cli_contract_boundary.py` y `COMMANDS/README.md` entregados como DECLARED_SUPPORT. La autorización del propietario cubrió la implementación local; la vía DECLARED_SUPPORT no exige ADR ni VERSION. La futura promoción a una entrada en `COMMANDS/commands.json` (sin ID asignada) requeriría contrato gobernado con ADR + VERSION y no se inicia. `TASK-0025` sigue `Blocked` (merge del PR #128 y destino de `6c9a87b`) y `TASK-0027` sigue `Proposed` (perfil/futura promoción gobernada).
 
