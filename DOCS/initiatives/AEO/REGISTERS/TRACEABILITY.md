@@ -106,3 +106,15 @@
 
 Si una fase posterior introduce registros JSON canonicos, la matriz se regenerara desde las colecciones y se mantendra este documento como vista o se archivara mediante ADR. No se mantendran dos fuentes de verdad. La conversion exigira auditoria de schemas, mapeo de categorias y estados, conservacion de informacion semantica, contrato de sucesores, ADR especifico y aprobacion del propietario (ver `../TEMPLATES/README.md` y `../GOVERNANCE/WORKFLOW.md`).
 
+---
+
+## Fase 0 — Estabilizacion P0 (PR #129, remapeada sobre `main@9db4aa5`)
+
+| Requisito | Brechas | Decision | Tareas | Evidencia | Estado |
+|---|---|---|---|---|---|
+| `AEO-REQ-0014` | `GAP-0022`, `GAP-0023`, `GAP-0024`, `GAP-0025`, `GAP-0026` | `ADR-1006` | `AEO-TASK-0029`, `AEO-TASK-0030` | `AEO-EVD-0014`, `AEO-EVD-0017`, `AEO-EVD-0018` | Verified |
+| `AEO-REQ-0015` | `GAP-0027`, `GAP-0028`, `GAP-0029` | `ADR-1006` | `AEO-TASK-0031` | `AEO-EVD-0017`, `AEO-EVD-0018` | Verified |
+| `AEO-REQ-0016` | `GAP-0030`, `GAP-0032`, `GAP-0033`, `GAP-0041` | `ADR-1006` | `AEO-TASK-0032` | Pendiente (Fase 1) | Ready |
+| `AEO-REQ-0017` | `GAP-0031` | `ADR-1006` | `AEO-TASK-0033` | Pendiente (Fase 2) | Proposed |
+| `AEO-REQ-0018` | `GAP-0034`..`GAP-0038` | `ADR-1006` | `AEO-TASK-0034` | Pendiente (Fase 3) | Proposed |
+| `AEO-REQ-0019` | `GAP-0039`, `GAP-0040` | `ADR-1006` | `AEO-TASK-0035` | `AEO-EVD-0015`, `AEO-EVD-0016`, `AEO-EVD-0018` | Verified |

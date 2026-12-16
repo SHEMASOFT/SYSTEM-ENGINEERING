@@ -93,3 +93,14 @@ G2/G3 no se declaran aprobadas: el piloto D2 es documental y su commit no esta a
 3. Autorizacion expresa y separada para el siguiente incremento.
 
 D2 no se considera cerrada hasta que el propietario lo decida y el commit se autorice y publique.
+
+---
+
+## Eje de estabilizacion SE (Fases 0-3, `ADR-1006`)
+
+| Fase | Alcance | Tareas | Estado |
+|---|---|---|---|
+| Fase 0 | Estabilizacion P0 de motor, runner, LLM, CLI `execute`/`observe`/CON-05/`restore` y seguridad MCP/skills | `AEO-TASK-0029`, `AEO-TASK-0030`, `AEO-TASK-0031`, `AEO-TASK-0035` | **Completed & Verified** (`AEO-EVD-0017`, `AEO-EVD-0018`) |
+| Fase 1 | Fuente unica de agentes, cierre restante de autoridad/capacidades, memoria P3.1 y continuidad multi-harness | `AEO-TASK-0032` | **Ready** |
+| Fase 2 | Compilador `Plan -> Workflow`, oleadas paralelas y HAR durable | `AEO-TASK-0033` | Proposed |
+| Fase 3 | IR de adaptadores multi-runtime, descomposicion de `commands.py`, SE-CONSOLE y bucle AEO | `AEO-TASK-0034` | Proposed |

@@ -140,3 +140,11 @@ AEO está versionado bajo `DOCS/initiatives/AEO/` (36 archivos, incluyendo `PROJ
 - `AEO-EVD-0007` — Publicación, merge y CI de PRE-D0 (VERIFIED).
 - Comandos Git: `git worktree list`, `git ls-tree`, `git rev-parse`.
 - Lectura estática de `SCRIPTS/se_core/`, `SCHEMAS/`, `CORE/`, `COMMANDS/`, `TESTS/`, `DOCS/README.md`.
+
+---
+
+## Actualizacion Fase 0 (PR #129, 2026-12-15 / 2026-12-16)
+
+Sobre el baseline D0 historico anterior (`main@9db4aa5`, `VERSION 0.12.0`), la auditoria operativa de 4 capas (`AEO-EVD-0014`) identifico los bloqueos P0 en motor de orquestacion, `AgentRunner`, proveedores LLM, `se execute`/`observe`/CON-05/`restore` y seguridad MCP/skills (`GAP-0022`..`GAP-0029`).
+
+Todos los bloqueos P0 fueron estabilizados y verificados en **Fase 0** (`AEO-TASK-0030`, `AEO-TASK-0031`, `AEO-EVD-0017`, `AEO-EVD-0018`, `ADR-1006`). Ver [`../SESSIONS/AEO-SES-0002-CONTINUITY.md`](../SESSIONS/AEO-SES-0002-CONTINUITY.md).

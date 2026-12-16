@@ -550,3 +550,157 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 **No probado por esta evidencia:** contenido de los logs de CI, calidad de la revisión (no hubo reviews) y aprobación del propietario para merge o cierre formal.
 
 **Relaciones:** `AEO-EVD-0009`, `AEO-EVD-0011`, `AEO-EVD-0012`, `TASK-0025`, `TASK-0026`, `TASK-0028`, `REQ-0005`, `REQ-0012`, `AEO-RSK-D2-0001`, `SESSIONS/AEO-SES-D2-0002`, PR #128.
+
+---
+
+## AEO-EVD-0014 — Auditoria AS-IS de solo lectura (D0)
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-14 |
+| Baseline | `main@b364929` (`VERSION 0.12.0`) |
+| Metodo | Auditoria de solo lectura en profundidad + muestreo independiente en sesion |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** — 17 hallazgos clasificados por prioridad |
+
+**Que se comprobo:**
+
+1. `git status --porcelain=v1 -b` limpio en `main...origin/main`; `git log` muestra `b364929` (`Merge pull request #127`).
+2. `python SCRIPTS/se.py doctor`: `PASS=21 WARN=0 FAIL=0`.
+3. `TESTS/` contiene la suite; no se ejecuto completa antes de desbloquear `httpx`.
+4. Muestreo de codigo: `runner.py:664-706` devuelve `output`; `engine.py:450`, `:750` leen `outputs`; `runner.py:712-761` retorna tras tool calls; `providers.py:142-149`, `:469-483` doble envoltura; `runtimes.py:25` importa `model_tui/config.py` con `httpx` a nivel modulo.
+5. Inventario de hallazgos registrado en `ARCHITECTURE/AS_IS.md`:
+   - P0 motor/ejecucion: 5 bloques (P0-01..P0-05).
+   - P0 seguridad/gobernanza: 4 bloques (P0-06..P0-09).
+   - P1: 5 bloques (P1-01..P1-05).
+   - P2: 4 bloques (P2-01..P2-04).
+
+**Limitaciones:** la auditoria es estatica y de solo lectura. Los hallazgos marcados `REPORTED` en `AS_IS.md` no se reprodujeron uno a uno con prueba automatizada; la Fase 0 debe confirmarlos o descartarlos. No se ejecutaron llamadas reales a proveedores LLM.
+
+**Relaciones:** `REQ-0008`, `REQ-0014`, `REQ-0015`, `TASK-0029`, `TASK-0030`, `TASK-0031`.
+
+---
+
+## AEO-EVD-0015 — Estado Git, PR #127 y autorizacion del propietario
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-14 |
+| Fuente | Git local y mensaje del propietario en la sesion |
+| Clasificacion | Una etiqueta por afirmacion; ver tabla siguiente |
+| Resultado | PASS (Git) e INFO (autorizacion) |
+
+**Afirmaciones separadas:**
+
+| # | Afirmacion | Fuente | Clasificacion | Resultado |
+|---|---|---|---|---|
+| A | PRE-D0 integrado en `main`: HEAD `b364929`, merge del PR #127, rama `feat/adaptive-engineering-orchestrator-foundation` fusionada | Git local (`git log --oneline`, `git status`) | VERIFIED | PASS |
+| B | `VERSION` = `0.12.0` | `VERSION` | VERIFIED | PASS |
+| C | El propietario instruyo registrar la auditoria en AEO y continuar en el orden acordado (contexto, seguridad, proceso full-stack, Fase 0) | Mensaje del propietario, 2026-12-14 | REPORTED | INFO |
+
+**Datos Git:**
+
+| Dato | Valor |
+|---|---|
+| `HEAD` | `b364929` |
+| `HEAD~1` | `6677723 docs(aeo): establish PRE-D0 tracking foundation` |
+| Rama local | `main...origin/main` (sin divergencia) |
+| Estado de trabajo al inicio | Limpio |
+
+**Limitaciones:** la afirmacion C es una instruccion del propietario en la conversacion; queda registrada en `ADR-1006` y no se eleva a `VERIFIED` como hecho de Git.
+
+**Relaciones:** `REQ-0001`, `REQ-0019`, `TASK-0005`, `TASK-0006`, `TASK-0009`, `TASK-0035`.
+
+---
+
+## AEO-EVD-0016 — Validacion documental de D0/Fase 0
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-14 |
+| Rama | `feat/aeo-phase0-stabilization` |
+| Comandos | `python SCRIPTS/se.py validate --project DOCS/initiatives/AEO`; `python SCRIPTS/se.py doctor`; comprobacion de enlaces relativos e IDs |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Que se comprobo:**
+
+1. `se validate --project DOCS/initiatives/AEO` -> `VALIDATE: PASS (schemas, agents, domains, project=MANAGED)`.
+2. `se doctor` -> `PASS=21 WARN=0 FAIL=0`.
+3. Enlaces relativos de todos los documentos Markdown de AEO: 0 rotos.
+4. IDs `REQ/TASK/RSK/EVD/ADR/SES`: 92 etiquetas unicas detectadas en el arbol; sin referencias rotas detectadas por la comprobacion manual.
+
+**Limitaciones:** `se validate` no valida enlaces ni semantica Markdown; la comprobacion de enlaces e IDs es manual y no sustituye una revision editorial completa. No se ejecuto la suite de codigo.
+
+**Relaciones:** `REQ-0006`, `REQ-0019`, `TASK-0035`.
+
+---
+
+## AEO-EVD-0017 — Fase 0, incremento 1 (motor, runner, proveedores, sandbox)
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-14 |
+| Rama | `feat/aeo-phase0-stabilization` |
+| Base / HEAD | `b364929` |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Cambios realizados (con prueba que falla antes y pasa despues):**
+
+1. `P0-01` Propagacion de salidas: `AgentRunner.run` emite `outputs` normalizados (ademas del sobre `output`); `OrchestrationEngine._execute_node` usa el mapeo declarado `node.outputs` y los valores producidos; `memory:new:*` crea memoria real (tipo `discovery`, corregido desde `artifact`, que el schema de memoria rechazaba). Prueba sin mock de `AgentRunner.run` en `TESTS/test_phase0_output_propagation.py`. Se ajusto `TESTS/test_orchestrate_checkpoint.py` para declarar `context:step1_out` (la declaracion previa `memory:unused` contradecia la semantica documentada de `memory:`).
+2. `P0-04` (parcial) `--start-node`: recalcula `in_degree` del subgrafo sin mutar `workflow["nodes"]` y falla explicitamente si el nodo no existe. Prueba en `TESTS/test_phase0_output_propagation.py`.
+3. `P0-02` `AgentRunner`: bucle multigiro de herramientas con `max_tool_turns` (default 5), resultados de herramienta devueltos al LLM como mensajes `assistant`/`tool`, fallo explicito al agotar turnos, limpieza de fences Markdown antes de `json.loads`, herramienta `memory` en el conjunto por defecto. Schema `agent-contract` ampliado con `tools`, `context_max_inline`, `system_prompt`, `max_tool_turns`. Pruebas en `TESTS/test_phase0_agent_loop.py`.
+4. `P0-06` Sandbox de escritura: toda escritura queda contenida en `project_dir` (se rechaza incluso dentro de la raiz del repo); `WRITE_DOCS` solo autoriza extensiones documentales y los archivos de codigo exigen `IMPLEMENT`. Pruebas en `TESTS/test_phase0_write_sandbox.py`.
+5. `P0-03` (parcial) Proveedores: `UniversalProvider` ya no envuelve `tools` dos veces; `LocalProvider` envia tools con envoltorio OpenAI/Ollama correcto y sin doble envoltura en fallback; `AnthropicProvider` convierte `role="tool"` a bloques `tool_result` y `tool_calls` a `tool_use`, tolera `cache_*_input_tokens=None`; los proveedores conservan `temperature`/`max_tokens` de configuracion y `AgentRunner` los usa como fallback. Pruebas en `TESTS/test_phase0_providers.py`.
+6. `P1-05` (parcial, desbloqueo de suite): import perezoso de `httpx` en `model_tui/config.py`; `se_core.runtimes` importa sin `httpx`. Prueba en `TESTS/test_phase0_imports.py`.
+
+**Validaciones:**
+
+1. `python TESTS/run_tests.py` -> `Ran 1820 tests ... OK (skipped=3)`.
+2. `python SCRIPTS/se.py validate` -> `VALIDATE: PASS (schemas, agents, domains)`.
+3. `python SCRIPTS/se.py doctor` -> `PASS=21 WARN=0 FAIL=0`.
+4. Pruebas focalizadas: `TESTS.test_subagent`, `TESTS.test_agent_tool_dispatch`, `TESTS.test_orchestrate`, `TESTS.test_orchestrate_checkpoint`, `TESTS.test_llm_env_config` y los cinco archivos `test_phase0_*` en verde (la unica incidencia de la ejecucion agrupada fue un nombre de modulo inexistente escrito por error en el comando, no una prueba del repo).
+
+**Pendiente dentro de `TASK-0030`:** retry/timeout/condiciones y validacion de `execution.schema.json`/`execution_id` (resto de `P0-04`); `se execute`/`intent`/`plan`/CON-05 (`P0-05`); unificar la fuente de modelo (`se shema-ai model` vs `se-llm-config.json`, resto de `P0-03`).
+
+**Pendiente dentro de `TASK-0031`:** `skill_server` path traversal/RCE, `scripts/` y severidades RCE, Tar Slip en `restore`, bypasses de ceremonia/autoridad/capacidades.
+
+**Limitaciones:** no se probaron proveedores LLM reales contra red (solo dobles deterministas); no se ejecuto `se execute` end-to-end contra un proyecto real; los cambios no tienen commit.
+
+**Relaciones:** `REQ-0014`, `REQ-0015` (parcial via sandbox), `TASK-0030`, `TASK-0031`, `GAP-0022`, `GAP-0023`, `GAP-0024`, `GAP-0025`, `GAP-0027`, `GAP-0034`.
+
+---
+
+## AEO-EVD-0018 — Fase 0, incremento 2 y consolidacion final (cierre de Fase 0)
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-15 |
+| Rama | `feat/aeo-phase0-stabilization` (consolidada con `feat/aeo-phase0-opencode`) |
+| Base | `main@b364929` (`VERSION 0.12.0`) |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Cambios verificados en el incremento 2 y consolidacion:**
+
+1. `P0-03` Unificacion de modelo y proveedores: `sync_runner_llm_config` en `model_tui/config.py` sincroniza `opencode.jsonc` con `se-llm-config.json`; `providers.py` incorpora guardas contra `base_url` vacio, `choices` vacio, `content: null`, `api_key` opcional en `LocalProvider`, extraccion de `cached_tokens` y `raise_for_status()` en streaming; `runner.py` acumula uso de tokens y `cached_tokens` entre todos los turnos del bucle multigiro, normaliza LF con escritura atomica y corrige el borde `context_budget <= 0`.
+2. `P0-04` Semantica de motor y modo nativo: `retry_policy`, `timeout_seconds`, `edges[].condition`, `_next_execution_id` monotonico, validacion de `execution.schema.json`, `project_dir` propagado de forma segura por firma (`call_with_project_dir`) a `memory_engine` y `ReferenceDispatcher` (incluyendo resolucion exacta por `topic_key`), calculo de ondas (`_compute_waves`), delegacion por nodo, sintaxis CLI real (`--memory-id`, `--project`) y plantilla JSON valida en `generate_native_execution_prompt`.
+3. `P0-05` Contrato `execute`/`intent`/`plan`/`observe`/CON-05: `SCHEMAS/execute.schema.json` acepta `["string", "object", "null"]` en `evidence`/`artifact`/`receipt`; `cmd_execute` refresca estado de tareas en memoria para cadenas multi-tarea, evita mutaciones en `--dry-run`, rechaza explicitamente `CANCELLED`/`BLOCKED`; `cmd_observe` protege listas vacias; `CON-05` mapea recibos por `task_id` y acepta `DONE`; `cmd_plan` incluye `IMPLEMENT` e `intent --objective` propaga `scope`.
+4. `P0-07` Contencion MCP y escaneo de skills: `skill_server.py` valida segmentos de `project`, `sdd_id`, `odd_id`, `rdd_id`, rechaza symlinks y confina `_catalog_remove`/`_catalog_validate` estrictamente a `SKILLS/`; `skills/security.py` escanea `SKILL.json`, `scripts/`, `references/` y `assets/` (omitiendo symlinks, binarios y >1 MB) y eleva a `high` `curl|bash`, `wget|sh`, `__import__`, `importlib.import_module`, `shutil.rmtree`, `eval`/`exec`/`os.system`/`subprocess`.
+5. `P0-08` Defensa Tar Slip en `cmd_restore`: valida cada miembro antes de extraer (rechaza traversal, rutas absolutas, symlinks, hardlinks, dispositivos/FIFOs y archivos no listados en `archive-manifest.json` sin `--force`) y usa `filter="data"`.
+6. `P0-09` Ceremonia y aprobacion de release: ceremonia fail-closed ejecutada antes de la ruta `native` (con `execution_id`/`workflow_id`/`project_id` en el sobre de fallo) y bloqueo de `cmd_release --approve` cuando `G6=FAIL`.
+7. Suite de regresion consolidada (8 archivos `TESTS/test_phase0_*.py`, 53 pruebas nuevas, incluyendo pruebas E2E sin mocks sobre workspace externo en `TESTS/test_phase0_orchestration_stability.py`).
+
+**Validaciones ejecutadas:**
+
+1. `python3 SCRIPTS/se.py doctor` -> `PASS=21 WARN=0 FAIL=0`.
+2. `python3 SCRIPTS/se.py validate` -> `VALIDATE: PASS (schemas, agents, domains)`.
+3. `python3 SCRIPTS/se.py validate --project DOCS/initiatives/AEO` -> `VALIDATE: PASS (schemas, agents, domains, project=MANAGED)`.
+4. `python3 SCRIPTS/release_master.py --check --ci` -> `Release check: PASS (VERSION 0.12.0)`.
+5. `python3 TESTS/run_tests.py` -> suite completa en verde (`OK`).
+6. `SE-CONSOLE/tests` -> `109 tests OK (skipped=3)`.
+
+**Limitaciones:** no se probaron llamadas de red contra APIs LLM externas (pruebas hermeticas con proveedores deterministas); el cierre de bypasses restantes de autoridad/capacidades y la auditoria de memoria P3.1 pasan a **Fase 1** (`TASK-0007`, `TASK-0032`).
+
+**Relaciones:** `REQ-0014`, `REQ-0015`, `TASK-0030`, `TASK-0031`, `GAP-0022`..`GAP-0029`.

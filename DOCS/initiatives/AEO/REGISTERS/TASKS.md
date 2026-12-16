@@ -601,3 +601,133 @@
 
 **Resultado:** `SCRIPTS/se_core/cli.py`, `SCRIPTS/se_core/commands.py`, `TESTS/test_aeo_id_audit_cli.py`, `TESTS/test_cli_contract_boundary.py` y `COMMANDS/README.md` entregados como DECLARED_SUPPORT. La autorización del propietario cubrió la implementación local; la vía DECLARED_SUPPORT no exige ADR ni VERSION. La futura promoción a una entrada en `COMMANDS/commands.json` (sin ID asignada) requeriría contrato gobernado con ADR + VERSION y no se inicia. `TASK-0025` sigue `Blocked` (merge del PR #128 y destino de `6c9a87b`) y `TASK-0027` sigue `Proposed` (perfil/futura promoción gobernada).
 
+---
+
+## AEO-TASK-0029 — Ejecutar auditoria AS-IS de solo lectura (D0)
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0029` |
+| Clase | Verificacion |
+| Fase | D0 |
+| Prioridad | critical |
+| Dependencias | `TASK-0005`, `TASK-0006` |
+| Requisitos | `REQ-0008`, `REQ-0014` |
+| Responsable | SHEMA-AI Coordinador |
+| Autorizacion | `ADR-1006` |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0014` |
+
+**Objetivo:** diagnosticar el estado real del motor, runner, LLM, MCP, memoria, gobernanza, comandos, pruebas y AEO.
+
+**Criterios de finalizacion:** hallazgos clasificados con archivo:linea; muestreo independiente; `AS_IS.md` y `GAPS.md` actualizados; evidencia registrada.
+
+## AEO-TASK-0030 — Fase 0: motor, runner y capa LLM
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0030` |
+| Clase | Implementacion |
+| Fase | Fase 0 |
+| Prioridad | critical |
+| Dependencias | `TASK-0029` |
+| Requisitos | `REQ-0014` |
+| Responsable | Implementer / Tester |
+| Autorizacion | `ADR-1006` |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0014` (diagnostico), `AEO-EVD-0017` (incremento 1), `AEO-EVD-0018` (incremento 2 y cierre) |
+
+**Objetivo:** corregir `outputs`/`output`, bucle multigiro, fences JSON, herramienta `memory`, sandbox, proveedores LLM, `--start-node`, `execute`/`intent`/`plan`/CON-05 y el import perezoso de `httpx`.
+
+**Hecho y verificado (`AEO-EVD-0017`, `AEO-EVD-0018`):** `outputs`/`output` + `memory:new:*` + `ReferenceDispatcher` con `project_dir` y prueba E2E sin mock; `--start-node` y ondas paralelas; bucle multigiro con `max_tool_turns`, acumulacion de `cached_tokens`, `context_budget <= 0`, fences JSON, herramienta `memory` y schema de agente; sandbox de escritura atomico LF contenido a `project_dir`; correcciones de `UniversalProvider`, `LocalProvider`, `AnthropicProvider` y sincronizacion de modelo `sync_runner_llm_config`; `retry_policy`, `timeout_seconds`, `edges[].condition` y `_next_execution_id`; `se execute`/`intent`/`plan`/`observe`/CON-05 y `execute.schema.json`; import perezoso de `httpx`.
+
+**Criterios de finalizacion:** pruebas de integracion sin mock de `AgentRunner.run`; `se execute --json` valida contra schema; CON-05 en verde; suite y `se doctor` en verde.
+
+## AEO-TASK-0031 — Fase 0: seguridad y gobernanza
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0031` |
+| Clase | Implementacion |
+| Fase | Fase 0 |
+| Prioridad | critical |
+| Dependencias | `TASK-0029` |
+| Requisitos | `REQ-0015` |
+| Responsable | Security / Implementer |
+| Autorizacion | `ADR-1006` |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0014` (diagnostico), `AEO-EVD-0017` (sandbox), `AEO-EVD-0018` (seguridad MCP/skills/restore/ceremonia/release) |
+
+**Objetivo:** cerrar escape de sandbox, path traversal/RCE en MCP de skills, Tar Slip en `restore` y bypasses criticos de ceremonia/release.
+
+**Criterios de finalizacion:** pruebas de ataque denegadas; contencion de rutas; severidades RCE correctas; sin regresion de comandos legitimos. Los ajustes remanentes de autoridad/capacidades pasan a `TASK-0032` (Fase 1).
+
+## AEO-TASK-0032 — Fase 1: contratos, memoria y continuidad
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0032` |
+| Clase | Implementacion |
+| Fase | Fase 1 |
+| Prioridad | high |
+| Dependencias | `TASK-0030`, `TASK-0031` |
+| Requisitos | `REQ-0016` |
+| Responsable | Implementer / Tester |
+| Autorizacion | Requiere autorizacion separada |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** fuente unica de agentes, gobernanza completa, memoria P3.1 y continuidad (`handoff`, HAR, `resume`, `context`).
+
+## AEO-TASK-0033 — Fase 2: orquestacion full-stack
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0033` |
+| Clase | Implementacion |
+| Fase | Fase 2 |
+| Prioridad | high |
+| Dependencias | `TASK-0032` |
+| Requisitos | `REQ-0017` |
+| Responsable | Architect / Implementer |
+| Autorizacion | Requiere autorizacion separada |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** compilador `Plan -> Workflow`, oleadas paralelas, retry/timeout, pausa/reanudacion, evidencia por tarea y economia de tokens.
+
+## AEO-TASK-0034 — Fase 3: AEO, multi-runtime y observabilidad
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0034` |
+| Clase | Implementacion |
+| Fase | Fase 3 |
+| Prioridad | medium |
+| Dependencias | `TASK-0033` |
+| Requisitos | `REQ-0018` |
+| Responsable | Architect / DevOps / Visual |
+| Autorizacion | Requiere autorizacion separada |
+| Estado | Proposed |
+| Evidencia | Pendiente |
+
+**Objetivo:** IR de adaptadores, descomposicion de `commands.py`, SE-CONSOLE con workflows/HAR y bucle adaptativo AEO.
+
+## AEO-TASK-0035 — Persistir contexto y continuidad para harnesses
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `TASK-0035` |
+| Clase | Preparacion |
+| Fase | D0 |
+| Prioridad | critical |
+| Dependencias | `TASK-0029` |
+| Requisitos | `REQ-0019` |
+| Responsable | SHEMA-AI Coordinador |
+| Autorizacion | `ADR-1006` |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0014`, `AEO-EVD-0015` |
+
+**Objetivo:** actualizar estado, diagnostico, brechas, diseno, roadmap, sesion y paquete de continuidad para que cualquier harness retome sin la conversacion.
+
+**Criterios de finalizacion:** `STATUS.md` real; `AS_IS.md`, `GAPS.md`, `TO_BE.md` y `ROADMAP.md` actualizados; `AEO-SES-0002` y continuidad creados; validacion PASS.

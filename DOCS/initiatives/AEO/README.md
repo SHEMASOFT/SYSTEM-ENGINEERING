@@ -111,3 +111,8 @@ Orden minimo: `README.md` → `STATUS.md` → ultima sesion → tareas/decisione
 ## Decision fundacional
 
 [`DECISIONS/ADR-1001-documentation-continuity-foundation.md`](DECISIONS/ADR-1001-documentation-continuity-foundation.md) registra la decision de ubicacion, el enfoque Markdown-first y los limites de PRE-D0.
+
+## Estado tras integracion PR #128 + Fase 0 (PR #129)
+
+- PR #128 (D0/D1/D2-P0.1 + `se audit ids`) integrado en `main@9db4aa5` (`AEO-TASK-0025` permanece `Blocked` respecto a `6c9a87b` y cierre formal de D2).
+- **Fase 0 de estabilizacion P0** completada y verificada (`ADR-1006`, `AEO-TASK-0029`..`AEO-TASK-0031`, `AEO-EVD-0014`..`AEO-EVD-0018`). Paquete vigente: [`SESSIONS/AEO-SES-0002-CONTINUITY.md`](SESSIONS/AEO-SES-0002-CONTINUITY.md).
