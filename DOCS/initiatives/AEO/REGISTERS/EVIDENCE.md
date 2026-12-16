@@ -727,3 +727,26 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 **Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate` PASS, `se validate --project DOCS/initiatives/AEO` PASS, `release_master.py --check --ci` PASS, `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
 
 **Relaciones:** `REQ-0016`, `TASK-0032`, `GAP-0029`, `GAP-0030`, `GAP-0032`, `GAP-0033`, `GAP-0041`, `ADR-1006`.
+
+---
+
+## AEO-EVD-0020 — Fase 2: orquestacion full-stack (compilador Plan->Workflow, oleadas paralelas, HAR durable y Context Envelope)
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-16 |
+| Rama | `feat/aeo-phase2-fullstack-orchestration` |
+| Base | `main@a595631` (`VERSION 0.12.0`) |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Cambios verificados en Fase 2 (`AEO-TASK-0033`):**
+
+1. **Incremento 2.1 (`REQ-0017`)**: compilador determinista `Plan -> Workflow` en `SCRIPTS/se_core/orchestration/compiler.py` (`compile_plan_to_workflow`, `compile_project_plan`, `save_compiled_workflow`) con oleadas DAG, dependencias, roles canonicos y validacion contra `SCHEMAS/workflow/workflow.schema.json`. Pruebas en `TESTS/test_phase2_plan_compiler.py`.
+2. **Incremento 2.2 (`REQ-0017`)**: ejecucion concurrente real por oleada (`ThreadPoolExecutor`) con reintentos de fallos transitorios en `SCRIPTS/se_core/orchestration/engine.py`, emision validada de `EVD`/`ART`/`EXR` y actualizacion de `TASK` por nodo en `SCRIPTS/se_core/orchestration/artifacts_emitter.py`, y validacion de salida contra `SCHEMAS/workflow/execution.schema.json`. Pruebas en `TESTS/test_phase2_parallel_waves_artifacts.py`.
+3. **Incremento 2.3 (`REQ-0017`)**: pausa durable ante gate `MANUAL` con creacion de `HAR-NNNN` y checkpoint `PAUSED(har_id)`, rechazo fail-closed al intentar reanudar antes de `ANSWERED`, y reanudacion exacta sin re-ejecutar nodos completados (`SCRIPTS/se_core/orchestration/engine.py`, `SCRIPTS/se_core/commands.py`). Pruebas en `TESTS/test_phase2_har_pause_resume.py`.
+4. **Incremento 2.4 (`REQ-0017`)**: `Context Envelope` unificado con filtrado/compactacion determinista y medicion de ahorro de tokens antes/despues (`SCRIPTS/se_core/orchestration/context_envelope.py`) registrada en `workflow_telemetry.context_envelope`. Pruebas en `TESTS/test_phase2_context_envelope.py`.
+
+**Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate` PASS, `se validate --project DOCS/initiatives/AEO` PASS, `release_master.py --check --ci` PASS, `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
+
+**Relaciones:** `REQ-0017`, `TASK-0033`, `ADR-1006`.
