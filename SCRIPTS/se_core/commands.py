@@ -5102,12 +5102,15 @@ def cmd_orchestrate(args) -> int:
         succeeded = status == "COMPLETED"
         is_simulated = status == "SIMULATED"
         is_dry_run = status == "DRY_RUN"
+        is_paused = status == "PAUSED"
 
         if wants_json(args):
             from .reporting import render_json
             print(render_json(result))
             if is_simulated:
                 return 3
+            if is_paused:
+                return 2
             return 0 if succeeded or is_dry_run else 1
 
         # Human-readable output
@@ -5116,6 +5119,13 @@ def cmd_orchestrate(args) -> int:
         print(f"Status: {status}")
         if is_simulated:
             print("WARNING: workflow contained simulated nodes (no real execution)")
+        if is_paused:
+            ctx = result.get("context") or {}
+            print(f"Paused at node: {result.get('current_node')}")
+            if ctx.get("har_id"):
+                print(f"HAR: {ctx['har_id']}")
+            if ctx.get("checkpoint_id"):
+                print(f"Checkpoint: {ctx['checkpoint_id']}")
         if result.get("completed_at"):
             print(f"Completed: {result['completed_at']}")
         if result.get("execution_order"):
@@ -5124,6 +5134,8 @@ def cmd_orchestrate(args) -> int:
             print(f"Error: {result['error']}")
         if is_simulated:
             return 3
+        if is_paused:
+            return 2
         if is_dry_run:
             return 0
         return 0 if succeeded else 1

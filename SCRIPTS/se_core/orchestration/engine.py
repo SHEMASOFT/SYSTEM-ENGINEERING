@@ -29,6 +29,8 @@ from ..agents.runner import AgentRunner
 from ..ceremony import check_project_ceremony
 from .schemas import load_workflow_schema, load_execution_schema
 from .checkpoint import CheckpointManager
+from .context_envelope import aggregate_envelope_metrics, build_context_envelope
+from .artifacts_emitter import emit_node_execution_records
 
 
 @dataclass
@@ -133,6 +135,123 @@ class OrchestrationEngine:
 
         return workflow
 
+    @staticmethod
+    def _create_manual_gate_har(
+        project_dir: Path,
+        project_id: str,
+        workflow_id: str,
+        execution_id: str,
+        node_id: str,
+        gate_id: str,
+        completed_nodes: List[str],
+    ) -> str:
+        """Create a durable OPEN HAR record for a MANUAL gate pause."""
+        from ..state import get_state_store
+        from ..commands import _har_next_id
+
+        manifest = read_manifest(project_dir)
+        now = now_utc()
+        with get_state_store(project_dir) as store:
+            har_id = _har_next_id(store, project_id)
+            har = {
+                "schema_version": "1",
+                "har_id": har_id,
+                "project_id": project_id,
+                "state": "OPEN",
+                "created_at": now,
+                "updated_at": now,
+                "expires_at": None,
+                "answered_at": None,
+                "answered_by": None,
+                "owner": manifest.get("owner", "") or "owner",
+                "requested_action": f"Approve MANUAL gate {gate_id} for workflow {workflow_id} node {node_id}",
+                "conditions": [f"{gate_id}.1"],
+                "context_frozen": {
+                    "workflow_id": workflow_id,
+                    "execution_id": execution_id,
+                    "node_id": node_id,
+                    "gate_id": gate_id,
+                    "completed_nodes": list(completed_nodes),
+                },
+                "resume": {
+                    "cwd": str(project_dir.resolve()),
+                    "command": "",
+                    "workflow_id": workflow_id,
+                    "checkpoint_id": "",
+                    "adapter": "opencode",
+                    "model": "",
+                    "env": {},
+                },
+                "recovery": {"handoff": "", "notes": f"Paused at {gate_id} before node {node_id}"},
+                "answer": None,
+                "metadata": {"workflow_id": workflow_id, "execution_id": execution_id, "gate_id": gate_id},
+            }
+            store.save_har(har)
+        return har_id
+
+    @staticmethod
+    def _attach_checkpoint_to_har(
+        project_dir: Path,
+        har_id: str,
+        workflow_id: str,
+        checkpoint_id: str,
+    ) -> None:
+        """Record checkpoint_id and exact resume command on the paused HAR."""
+        from ..state import get_state_store
+
+        with get_state_store(project_dir) as store:
+            har = store.load_har(har_id)
+            if not har:
+                return
+            resume = dict(har.get("resume") or {})
+            resume["cwd"] = str(project_dir.resolve())
+            resume["workflow_id"] = workflow_id
+            resume["checkpoint_id"] = checkpoint_id
+            resume["command"] = (
+                f"se orchestrate execute --project {project_dir.resolve()} "
+                f"--workflow {workflow_id} --resume-from {checkpoint_id}"
+            )
+            store.update_har(har_id, {"resume": resume})
+
+    @staticmethod
+    def _load_har_state(project_dir: Path, har_id: str) -> Optional[Dict[str, Any]]:
+        from ..state import get_state_store
+
+        with get_state_store(project_dir) as store:
+            return store.load_har(har_id)
+
+    def _run_node_with_retries(
+        self,
+        node: Dict[str, Any],
+        project_dir: Path,
+        node_context: Dict[str, Any],
+        workflow: Dict[str, Any],
+    ) -> Tuple[Dict[str, Any], int]:
+        """Execute a single node with its configured timeout and retry policy."""
+        retry_policy = node.get("retry_policy") or {}
+        try:
+            max_retries = int(retry_policy.get("max_retries", 0) or 0)
+        except (TypeError, ValueError):
+            max_retries = 0
+        try:
+            backoff_seconds = float(retry_policy.get("backoff_seconds", 0) or 0)
+        except (TypeError, ValueError):
+            backoff_seconds = 0.0
+
+        retries_used = 0
+        result: Dict[str, Any] = {"status": "FAILED", "error": "no execution attempted"}
+        for attempt in range(max_retries + 1):
+            result = self._execute_node_with_timeout(
+                node, project_dir, node_context, workflow
+            )
+            if result.get("status") != "FAILED":
+                break
+            if attempt < max_retries:
+                retries_used += 1
+                if backoff_seconds > 0:
+                    time.sleep(backoff_seconds)
+        return result, retries_used
+
     def execute(
         self,
         workflow_id: str,
@@ -142,8 +261,12 @@ class OrchestrationEngine:
         start_node: Optional[str] = None,
         resume_from_checkpoint: Optional[str] = None,
         project_dir: Optional[Path] = None,
+        parallel: Optional[bool] = None,
+        max_workers: int = 4,
+        pause_on_manual_gate: Optional[bool] = None,
+        emit_artifacts: Optional[bool] = None,
     ) -> Dict[str, Any]:
-        """Execute a workflow deterministically.
+        """Execute a workflow deterministically (with optional parallel DAG waves).
 
         Args:
             workflow_id: Workflow to execute
@@ -154,6 +277,15 @@ class OrchestrationEngine:
             resume_from_checkpoint: Optional checkpoint ID to resume from
             project_dir: Optional explicit project directory (a managed
                 workspace outside ``PROJECTS/``)
+            parallel: When True (or enabled in ``workflow.metadata.parallel``),
+                independent nodes within each topological wave run concurrently
+            max_workers: Maximum worker threads per parallel wave
+            pause_on_manual_gate: When True (or enabled in
+                ``workflow.metadata.pause_on_manual_gate``), a MANUAL gate pauses
+                execution with a durable HAR and ``PAUSED(har_id)`` checkpoint
+            emit_artifacts: When True (or enabled in
+                ``workflow.metadata.emit_artifacts``), each completed/failed node
+                updates its TASK and emits EVD/ART/EXR records
 
         Returns:
             Execution result with status and node states
@@ -209,6 +341,22 @@ class OrchestrationEngine:
                 ),
             }
 
+        wf_meta = workflow.get("metadata") or {}
+        effective_parallel = (
+            bool(wf_meta.get("parallel", False)) if parallel is None else bool(parallel)
+        )
+        effective_pause_on_manual = (
+            bool(wf_meta.get("pause_on_manual_gate", False))
+            if pause_on_manual_gate is None
+            else bool(pause_on_manual_gate)
+        )
+        effective_emit_artifacts = (
+            bool(wf_meta.get("emit_artifacts", False))
+            if emit_artifacts is None
+            else bool(emit_artifacts)
+        )
+        effective_workers = max(1, int(max_workers or 1))
+
         # Initialize checkpoint manager (persistence lives next to the project)
         checkpoint_manager = CheckpointManager(project_dir)
 
@@ -217,6 +365,9 @@ class OrchestrationEngine:
         context: Dict[str, Any] = {}
         completed_nodes: List[str] = []
         resumed_node_results: Dict[str, Any] = {}
+        attested_manual_gates: Set[str] = set()
+        resumed_har_id: Optional[str] = None
+        paused_checkpoint_gate_results: Dict[str, Any] = {}
 
         # Handle resume from checkpoint
         if resume_from_checkpoint:
@@ -233,6 +384,8 @@ class OrchestrationEngine:
             completed_nodes = list(checkpoint.get("completed_nodes", []))
             context = dict(checkpoint.get("context", {}))
             resumed_node_results = dict(checkpoint.get("node_results", {}))
+            paused_checkpoint_gate_results = dict(checkpoint.get("gate_results", {}))
+            resumed_har_id = checkpoint.get("har_id")
 
         # Build execution state
         execution_id_final = execution_id
@@ -279,6 +432,35 @@ class OrchestrationEngine:
         execution_order = self._topological_sort_with_gates(
             workflow, node_map, adj, in_degree, start_node
         )
+        waves = self._compute_waves(execution_order, adj)
+
+        # Verify HAR state when resuming from a PAUSED(har_id) checkpoint
+        if resume_from_checkpoint and resumed_har_id:
+            har_record = self._load_har_state(project_dir, resumed_har_id)
+            har_state = (har_record or {}).get("state")
+            if har_state not in {"ANSWERED", "RESUMED"}:
+                next_node = next((n for n in execution_order if n not in completed_nodes), None)
+                return self._validate_execution_result({
+                    "schema_version": "1",
+                    "execution_id": execution_id_final,
+                    "workflow_id": workflow["workflow_id"],
+                    "project_id": workflow["project_id"],
+                    "status": "PAUSED",
+                    "started_at": started_at,
+                    "completed_at": None,
+                    "current_node": next_node,
+                    "node_states": node_states,
+                    "gate_results": paused_checkpoint_gate_results,
+                    "context": {
+                        **context,
+                        "har_id": resumed_har_id,
+                        "checkpoint_id": resume_from_checkpoint,
+                    },
+                    "error": f"HAR {resumed_har_id} is not answered (state: {har_state or 'MISSING'})",
+                })
+            for gid, gres in paused_checkpoint_gate_results.items():
+                if isinstance(gres, dict) and gres.get("status") == "MANUAL":
+                    attested_manual_gates.add(gid)
 
         # Prune restored context on resume: keep only keys needed by remaining nodes
         if resume_from_checkpoint:
@@ -295,17 +477,19 @@ class OrchestrationEngine:
                 "workflow_id": workflow["workflow_id"],
                 "status": "DRY_RUN",
                 "execution_order": execution_order,
+                "waves": waves,
                 "nodes": list(node_map.keys()),
                 "gates": workflow.get("gates", []),
             }
 
-        # Execute nodes in order
+        # Execute nodes in topological waves
         gate_results: Dict[str, Any] = {}
         # Unified node -> gate map (top-level array + per-node field, no duplication).
         node_gates = self._resolve_node_gates(workflow)
+        envelope_metrics_by_node: Dict[str, Dict[str, Any]] = {}
 
-        # Workflow-level telemetry aggregation (P1 token economy)
-        workflow_telemetry = {
+        # Workflow-level telemetry aggregation (P1/P2 token economy)
+        workflow_telemetry: Dict[str, Any] = {
             "workflow_total_tokens": 0,
             "workflow_estimated_tokens": 0,
             "by_node": {},
@@ -314,28 +498,216 @@ class OrchestrationEngine:
             "retry_count": 0,
             "completed_nodes": 0,
             "failed_nodes": 0,
+            "waves": waves,
+            "parallel_waves_executed": 0,
         }
 
-        for node_id in execution_order:
-            # Resumed runs skip nodes already completed in the checkpoint
-            if node_id in completed_nodes:
-                if node_states[node_id]["status"] == "PENDING":
-                    node_states[node_id]["status"] = "COMPLETED"
+        for wave in waves:
+            runnable_nodes: List[str] = []
+
+            for node_id in wave:
+                # Resumed runs skip nodes already completed in the checkpoint
+                if node_id in completed_nodes:
+                    if node_states[node_id]["status"] == "PENDING":
+                        node_states[node_id]["status"] = "COMPLETED"
+                    continue
+
+                node = node_map[node_id]
+
+                # Edge conditions: a node is skipped only when every incoming
+                # edge is conditional and none of them evaluates true.
+                incoming = incoming_edges.get(node_id, [])
+                if incoming and all(cond is not None for _, cond in incoming):
+                    if not any(
+                        self._evaluate_condition(cond, context)
+                        for _, cond in incoming
+                    ):
+                        node_states[node_id]["status"] = "SKIPPED"
+                        node_states[node_id]["completed_at"] = now_utc()
+                        completed_nodes.append(node_id)
+                        checkpoint_manager.save(
+                            workflow_id=workflow_id,
+                            execution_id=execution_id_final,
+                            completed_nodes=completed_nodes,
+                            node_results=_checkpoint_node_snapshot(node_states),
+                            gate_results=gate_results,
+                            context=context,
+                            status="IN_PROGRESS",
+                        )
+                        continue
+
+                # Check the node's gate (from the unified map, no duplication).
+                gate_id = node_gates.get(node_id)
+                if gate_id:
+                    if gate_id not in gate_results:
+                        # evaluate_gate(project_dir, gate_id) — project first.
+                        raw_gate = evaluate_gate(project_dir, gate_id)
+                        gate_results[gate_id] = {
+                            "status": raw_gate.get("status"),
+                            "evaluated_at": now_utc(),
+                            "detail": raw_gate.get("detail", ""),
+                            "details": raw_gate,
+                        }
+
+                    gate_status = gate_results[gate_id].get("status")
+                    if gate_status in ("FAIL", "WARN"):
+                        checkpoint_manager.save(
+                            workflow_id=workflow_id,
+                            execution_id=execution_id_final,
+                            completed_nodes=completed_nodes,
+                            node_results=_checkpoint_node_snapshot(node_states),
+                            gate_results=gate_results,
+                            context=context,
+                            status="FAILED",
+                        )
+                        self._auto_save_memory(
+                            project_id=workflow["project_id"],
+                            memory_type="constraint",
+                            content={
+                                "summary": f"Gate {gate_id} blocked node {node_id}",
+                                "gate_id": gate_id,
+                                "node_id": node_id,
+                                "status": gate_status,
+                                "detail": gate_results[gate_id].get("detail", "unknown"),
+                            },
+                            tags=["gate", "blocked", gate_id],
+                            topic_key=f"gate:{workflow_id}:{node_id}:{gate_id}",
+                            project_dir=project_dir,
+                        )
+                        workflow_telemetry["context_envelope"] = aggregate_envelope_metrics(
+                            envelope_metrics_by_node
+                        )
+                        return self._fail_execution(
+                            execution_id_final, workflow, node_states,
+                            f"Gate {gate_id} failed: {gate_results[gate_id].get('detail', 'unknown')}",
+                            workflow_telemetry=workflow_telemetry,
+                            started_at=started_at,
+                        )
+
+                    if gate_status == "MANUAL":
+                        if gate_id in attested_manual_gates:
+                            gate_results[gate_id]["detail"] = (
+                                f"Attested via HAR {resumed_har_id}"
+                            )
+                        elif effective_pause_on_manual:
+                            har_id = self._create_manual_gate_har(
+                                project_dir=project_dir,
+                                project_id=workflow["project_id"],
+                                workflow_id=workflow_id,
+                                execution_id=execution_id_final,
+                                node_id=node_id,
+                                gate_id=gate_id,
+                                completed_nodes=completed_nodes,
+                            )
+                            checkpoint_id = checkpoint_manager.save(
+                                workflow_id=workflow_id,
+                                execution_id=execution_id_final,
+                                completed_nodes=completed_nodes,
+                                node_results=_checkpoint_node_snapshot(node_states),
+                                gate_results=gate_results,
+                                context=context,
+                                status="PAUSED",
+                                har_id=har_id,
+                            )
+                            self._attach_checkpoint_to_har(
+                                project_dir=project_dir,
+                                har_id=har_id,
+                                workflow_id=workflow_id,
+                                checkpoint_id=checkpoint_id,
+                            )
+                            workflow_telemetry["context_envelope"] = aggregate_envelope_metrics(
+                                envelope_metrics_by_node
+                            )
+                            return self._validate_execution_result({
+                                "schema_version": "1",
+                                "execution_id": execution_id_final,
+                                "workflow_id": workflow["workflow_id"],
+                                "project_id": workflow["project_id"],
+                                "status": "PAUSED",
+                                "started_at": started_at,
+                                "completed_at": None,
+                                "current_node": node_id,
+                                "node_states": node_states,
+                                "gate_results": gate_results,
+                                "context": {
+                                    **context,
+                                    "har_id": har_id,
+                                    "checkpoint_id": checkpoint_id,
+                                },
+                                "workflow_telemetry": workflow_telemetry,
+                            })
+
+                runnable_nodes.append(node_id)
+
+            if not runnable_nodes:
                 continue
 
-            node = node_map[node_id]
+            # Build per-node Context Envelope snapshots before wave execution
+            node_contexts: Dict[str, Dict[str, Any]] = {}
+            for node_id in runnable_nodes:
+                node = node_map[node_id]
+                node_states[node_id]["status"] = "RUNNING"
+                node_states[node_id]["started_at"] = now_utc()
+                env_ctx, env_metrics = build_context_envelope(
+                    node,
+                    context,
+                    project_id=workflow["project_id"],
+                    workflow_id=workflow_id,
+                    execution_id=execution_id_final,
+                )
+                envelope_metrics_by_node[node_id] = env_metrics
+                has_context_refs = any(
+                    isinstance(v, str) and v.startswith("context:")
+                    for v in (node.get("inputs") or {}).values()
+                )
+                use_env = (
+                    has_context_refs
+                    or bool(wf_meta.get("compiled_from_plan"))
+                    or bool(wf_meta.get("use_context_envelope"))
+                )
+                node_contexts[node_id] = env_ctx if use_env else dict(context)
 
-            # Edge conditions: a node is skipped only when every incoming
-            # edge is conditional and none of them evaluates true.
-            incoming = incoming_edges.get(node_id, [])
-            if incoming and all(cond is not None for _, cond in incoming):
-                if not any(
-                    self._evaluate_condition(cond, context)
-                    for _, cond in incoming
-                ):
-                    node_states[node_id]["status"] = "SKIPPED"
+            # Execute runnable nodes in this wave (concurrently when enabled)
+            wave_results: Dict[str, Tuple[Dict[str, Any], int]] = {}
+            if effective_parallel and len(runnable_nodes) > 1 and effective_workers > 1:
+                workflow_telemetry["parallel_waves_executed"] += 1
+                with ThreadPoolExecutor(
+                    max_workers=min(effective_workers, len(runnable_nodes))
+                ) as pool:
+                    futures = {
+                        node_id: pool.submit(
+                            self._run_node_with_retries,
+                            node_map[node_id],
+                            project_dir,
+                            node_contexts[node_id],
+                            workflow,
+                        )
+                        for node_id in runnable_nodes
+                    }
+                    for node_id in runnable_nodes:
+                        wave_results[node_id] = futures[node_id].result()
+            else:
+                for node_id in runnable_nodes:
+                    wave_results[node_id] = self._run_node_with_retries(
+                        node_map[node_id],
+                        project_dir,
+                        node_contexts[node_id],
+                        workflow,
+                    )
+
+            # Merge wave results in deterministic topological order
+            for node_id in runnable_nodes:
+                node = node_map[node_id]
+                result, retries_used = wave_results[node_id]
+                node_states[node_id]["retry_count"] += retries_used
+                workflow_telemetry["retry_count"] += retries_used
+
+                # Handle SIMULATED status: propagate without completing workflow
+                if result["status"] == "SIMULATED":
+                    node_states[node_id]["status"] = "SIMULATED"
                     node_states[node_id]["completed_at"] = now_utc()
-                    completed_nodes.append(node_id)
+                    node_states[node_id]["agent_result"] = result
+
                     checkpoint_manager.save(
                         workflow_id=workflow_id,
                         execution_id=execution_id_final,
@@ -343,28 +715,69 @@ class OrchestrationEngine:
                         node_results=_checkpoint_node_snapshot(node_states),
                         gate_results=gate_results,
                         context=context,
-                        status="IN_PROGRESS",
+                        status="SIMULATED",
                     )
-                    continue
+                    workflow_telemetry["context_envelope"] = aggregate_envelope_metrics(
+                        envelope_metrics_by_node
+                    )
+                    return self._validate_execution_result({
+                        "schema_version": "1",
+                        "execution_id": execution_id_final,
+                        "workflow_id": workflow["workflow_id"],
+                        "project_id": workflow["project_id"],
+                        "status": "SIMULATED",
+                        "started_at": started_at,
+                        "completed_at": now_utc(),
+                        "node_states": node_states,
+                        "gate_results": gate_results,
+                        "context": context,
+                        "workflow_telemetry": workflow_telemetry,
+                    })
 
-            # Check the node's gate (from the unified map, no duplication).
-            gate_id = node_gates.get(node_id)
-            if gate_id:
-                if gate_id not in gate_results:
-                    # evaluate_gate(project_dir, gate_id) — project first.
-                    raw_gate = evaluate_gate(project_dir, gate_id)
-                    gate_results[gate_id] = {
-                        "status": raw_gate.get("status"),
-                        "evaluated_at": now_utc(),
-                        "detail": raw_gate.get("detail", ""),
-                        "details": raw_gate,
+                if result["status"] == "FAILED":
+                    node_states[node_id]["status"] = "FAILED"
+                    node_states[node_id]["completed_at"] = now_utc()
+                    node_states[node_id]["error"] = result.get("error", "unknown error")
+                    node_states[node_id]["agent_result"] = result
+
+                    if effective_emit_artifacts:
+                        emitted = emit_node_execution_records(
+                            project_dir,
+                            workflow_id=workflow_id,
+                            execution_id=execution_id_final,
+                            node=node,
+                            node_result=result,
+                        )
+                        node_states[node_id]["agent_result"] = {
+                            **result,
+                            "emitted_records": emitted,
+                        }
+
+                    tel = result.get("telemetry", {})
+                    prov = tel.get("provider_usage", {})
+                    ctx_proc = tel.get("context_processing", {})
+                    workflow_telemetry["workflow_total_tokens"] += prov.get("total_tokens", 0)
+                    workflow_telemetry["workflow_estimated_tokens"] += ctx_proc.get("estimated_prompt_tokens", 0)
+                    workflow_telemetry["by_node"][node_id] = {
+                        "prompt_tokens": prov.get("prompt_tokens", 0),
+                        "completion_tokens": prov.get("completion_tokens", 0),
+                        "total_tokens": prov.get("total_tokens", 0),
+                        "cached_tokens": prov.get("cached_tokens", 0),
+                        "estimated_prompt_tokens": ctx_proc.get("estimated_prompt_tokens", 0),
+                        "system_prompt_tokens": ctx_proc.get("system_prompt_tokens", 0),
+                        "static_suffix_tokens": ctx_proc.get("static_suffix_tokens", 0),
+                        "action_tokens": ctx_proc.get("action_tokens", 0),
+                        "inputs_tokens": ctx_proc.get("inputs_tokens", 0),
+                        "context_tokens": ctx_proc.get("context_tokens", 0),
+                        "keys_summarized": len(ctx_proc.get("keys_summarized", [])),
+                        "keys_truncated": len(ctx_proc.get("keys_truncated", [])),
+                        "keys_dropped": len(ctx_proc.get("keys_dropped", [])),
                     }
+                    workflow_telemetry["failed_nodes"] += 1
+                    workflow_telemetry["context_envelope"] = aggregate_envelope_metrics(
+                        envelope_metrics_by_node
+                    )
 
-                # Mirror `se transition`: only FAIL/WARN hard-block. MANUAL is
-                # an attestation concern resolved at the lifecycle boundary, not
-                # a per-node machine gate, so it is recorded but not blocking.
-                if gate_results[gate_id].get("status") in ("FAIL", "WARN"):
-                    # Persist the blocking gate so the failure is auditable
                     checkpoint_manager.save(
                         workflow_id=workflow_id,
                         execution_id=execution_id_final,
@@ -378,103 +791,67 @@ class OrchestrationEngine:
                         project_id=workflow["project_id"],
                         memory_type="constraint",
                         content={
-                            "summary": f"Gate {gate_id} blocked node {node_id}",
-                            "gate_id": gate_id,
+                            "summary": f"Node {node_id} failed",
                             "node_id": node_id,
-                            "status": gate_results[gate_id].get("status"),
-                            "detail": gate_results[gate_id].get("detail", "unknown"),
+                            "agent": node.get("agent"),
+                            "action": node.get("action"),
+                            "error": result.get("error", "unknown error"),
                         },
-                        tags=["gate", "blocked", gate_id],
-                        topic_key=f"gate:{workflow_id}:{node_id}:{gate_id}",
+                        tags=["failure", "node", node_id],
+                        topic_key=f"failure:{workflow_id}:{node_id}",
                         project_dir=project_dir,
                     )
                     return self._fail_execution(
                         execution_id_final, workflow, node_states,
-                        f"Gate {gate_id} failed: {gate_results[gate_id].get('detail', 'unknown')}",
+                        f"Node {node_id} failed: {result.get('error', 'unknown error')}",
+                        workflow_telemetry=workflow_telemetry,
                         started_at=started_at,
                     )
 
-            # Execute node using AgentRunner with timeout + retry policy.
-            node_states[node_id]["status"] = "RUNNING"
-            node_states[node_id]["started_at"] = now_utc()
-
-            retry_policy = node.get("retry_policy") or {}
-            try:
-                max_retries = int(retry_policy.get("max_retries", 0) or 0)
-            except (TypeError, ValueError):
-                max_retries = 0
-            try:
-                backoff_seconds = float(
-                    retry_policy.get("backoff_seconds", 0) or 0
-                )
-            except (TypeError, ValueError):
-                backoff_seconds = 0.0
-
-            result = None
-            for attempt in range(max_retries + 1):
-                result = self._execute_node_with_timeout(
-                    node, project_dir, context, workflow
-                )
-                if result.get("status") != "FAILED":
-                    break
-                if attempt < max_retries:
-                    node_states[node_id]["retry_count"] += 1
-                    workflow_telemetry["retry_count"] += 1
-                    if backoff_seconds > 0:
-                        time.sleep(backoff_seconds)
-            
-            # Handle SIMULATED status: propagate without completing workflow
-            if result["status"] == "SIMULATED":
-                node_states[node_id]["status"] = "SIMULATED"
+                # Update context with node outputs
+                node_outputs = result.get("outputs", {})
+                context.update(node_outputs)
+                completed_nodes.append(node_id)
+                node_states[node_id]["status"] = "COMPLETED"
                 node_states[node_id]["completed_at"] = now_utc()
-                node_states[node_id]["agent_result"] = result
-                
-                # Save checkpoint with SIMULATED status
-                checkpoint_manager.save(
-                    workflow_id=workflow_id,
-                    execution_id=execution_id_final,
-                    completed_nodes=completed_nodes,
-                    node_results=_checkpoint_node_snapshot(node_states),
-                    gate_results=gate_results,
-                    context=context,
-                    status="SIMULATED",
-                )
-                
-                # Return SIMULATED as overall execution status
-                from ..paths import now_utc
-                return self._validate_execution_result({
-                    "schema_version": "1",
-                    "execution_id": execution_id_final,
-                    "workflow_id": workflow["workflow_id"],
-                    "project_id": workflow["project_id"],
-                    "status": "SIMULATED",
-                    "started_at": started_at,
-                    "completed_at": now_utc(),
-                    "node_states": node_states,
-                    "gate_results": gate_results,
-                    "context": context,
-                    "workflow_telemetry": workflow_telemetry,
-                })
-            
-            if result["status"] == "FAILED":
-                node_states[node_id]["status"] = "FAILED"
-                node_states[node_id]["completed_at"] = now_utc()
-                node_states[node_id]["error"] = result.get("error", "unknown error")
+                node_states[node_id]["outputs"] = node_outputs
                 node_states[node_id]["agent_result"] = result
 
-                # Aggregate workflow telemetry for failed node
+                emitted_records = None
+                if effective_emit_artifacts:
+                    emitted_records = emit_node_execution_records(
+                        project_dir,
+                        workflow_id=workflow_id,
+                        execution_id=execution_id_final,
+                        node=node,
+                        node_result=result,
+                    )
+                    node_states[node_id]["agent_result"] = {
+                        **result,
+                        "emitted_records": emitted_records,
+                    }
+
+                # Prune context to only keys needed by remaining nodes
+                remaining_nodes = [n for n in execution_order if n not in completed_nodes]
+                if remaining_nodes:
+                    live_keys = self._compute_live_context_keys(
+                        execution_order, completed_nodes, node_map, workflow
+                    )
+                    context = self._prune_context(context, live_keys)
+
+                # Aggregate workflow telemetry (P1/P2 token economy)
                 tel = result.get("telemetry", {})
                 prov = tel.get("provider_usage", {})
                 ctx_proc = tel.get("context_processing", {})
                 workflow_telemetry["workflow_total_tokens"] += prov.get("total_tokens", 0)
                 workflow_telemetry["workflow_estimated_tokens"] += ctx_proc.get("estimated_prompt_tokens", 0)
-                workflow_telemetry["by_node"][node_id] = {
+                workflow_telemetry["cached_tokens"] += prov.get("cached_tokens", 0)
+                node_tel: Dict[str, Any] = {
                     "prompt_tokens": prov.get("prompt_tokens", 0),
                     "completion_tokens": prov.get("completion_tokens", 0),
                     "total_tokens": prov.get("total_tokens", 0),
                     "cached_tokens": prov.get("cached_tokens", 0),
                     "estimated_prompt_tokens": ctx_proc.get("estimated_prompt_tokens", 0),
-                    # Breakdown (P2)
                     "system_prompt_tokens": ctx_proc.get("system_prompt_tokens", 0),
                     "static_suffix_tokens": ctx_proc.get("static_suffix_tokens", 0),
                     "action_tokens": ctx_proc.get("action_tokens", 0),
@@ -484,9 +861,29 @@ class OrchestrationEngine:
                     "keys_truncated": len(ctx_proc.get("keys_truncated", [])),
                     "keys_dropped": len(ctx_proc.get("keys_dropped", [])),
                 }
-                workflow_telemetry["failed_nodes"] += 1
+                if emitted_records is not None:
+                    node_tel["emitted_records"] = emitted_records
+                workflow_telemetry["by_node"][node_id] = node_tel
+                workflow_telemetry["completed_nodes"] += 1
 
-                # Persist progress so the run can be resumed with --resume-from
+                # Save memory for reusable node results (only if outputs exist)
+                if node_outputs:
+                    self._auto_save_memory(
+                        project_id=workflow["project_id"],
+                        memory_type="decision",
+                        content={
+                            "summary": f"Node {node_id} completed",
+                            "node_id": node_id,
+                            "agent": node.get("agent"),
+                            "action": node.get("action"),
+                            "outputs": node_outputs,
+                        },
+                        tags=["node", "completed", node_id, node.get("agent", "")],
+                        topic_key=f"node:{workflow_id}:{node_id}",
+                        project_dir=project_dir,
+                    )
+
+                # Save checkpoint after each node
                 checkpoint_manager.save(
                     workflow_id=workflow_id,
                     execution_id=execution_id_final,
@@ -494,102 +891,13 @@ class OrchestrationEngine:
                     node_results=_checkpoint_node_snapshot(node_states),
                     gate_results=gate_results,
                     context=context,
-                    status="FAILED",
+                    status="IN_PROGRESS",
                 )
-                self._auto_save_memory(
-                    project_id=workflow["project_id"],
-                    memory_type="constraint",
-                    content={
-                        "summary": f"Node {node_id} failed",
-                        "node_id": node_id,
-                        "agent": node.get("agent"),
-                        "action": node.get("action"),
-                        "error": result.get("error", "unknown error"),
-                    },
-                    tags=["failure", "node", node_id],
-                    topic_key=f"failure:{workflow_id}:{node_id}",
-                    project_dir=project_dir,
-                )
-                return self._fail_execution(
-                    execution_id_final, workflow, node_states,
-                    f"Node {node_id} failed: {result.get('error', 'unknown error')}",
-                    workflow_telemetry=workflow_telemetry,
-                    started_at=started_at,
-                )
-
-            # Update context with node outputs
-            node_outputs = result.get("outputs", {})
-            context.update(node_outputs)
-            completed_nodes.append(node_id)
-            node_states[node_id]["status"] = "COMPLETED"
-            node_states[node_id]["completed_at"] = now_utc()
-            node_states[node_id]["outputs"] = node_outputs
-            # Store full agent result for audit/telemetry (separate from execution context)
-            node_states[node_id]["agent_result"] = result
-
-            # Prune context to only keys needed by remaining nodes
-            # Only prune if there are remaining nodes that need context
-            remaining_nodes = [n for n in execution_order if n not in completed_nodes]
-            if remaining_nodes:
-                live_keys = self._compute_live_context_keys(
-                    execution_order, completed_nodes, node_map, workflow
-                )
-                context = self._prune_context(context, live_keys)
-
-            # Aggregate workflow telemetry (P1 token economy)
-            tel = result.get("telemetry", {})
-            prov = tel.get("provider_usage", {})
-            ctx_proc = tel.get("context_processing", {})
-            workflow_telemetry["workflow_total_tokens"] += prov.get("total_tokens", 0)
-            workflow_telemetry["workflow_estimated_tokens"] += ctx_proc.get("estimated_prompt_tokens", 0)
-            workflow_telemetry["cached_tokens"] += prov.get("cached_tokens", 0)
-            workflow_telemetry["by_node"][node_id] = {
-                "prompt_tokens": prov.get("prompt_tokens", 0),
-                "completion_tokens": prov.get("completion_tokens", 0),
-                "total_tokens": prov.get("total_tokens", 0),
-                "cached_tokens": prov.get("cached_tokens", 0),
-                "estimated_prompt_tokens": ctx_proc.get("estimated_prompt_tokens", 0),
-                # Breakdown (P2)
-                "system_prompt_tokens": ctx_proc.get("system_prompt_tokens", 0),
-                "static_suffix_tokens": ctx_proc.get("static_suffix_tokens", 0),
-                "action_tokens": ctx_proc.get("action_tokens", 0),
-                "inputs_tokens": ctx_proc.get("inputs_tokens", 0),
-                "context_tokens": ctx_proc.get("context_tokens", 0),
-                "keys_summarized": len(ctx_proc.get("keys_summarized", [])),
-                "keys_truncated": len(ctx_proc.get("keys_truncated", [])),
-                "keys_dropped": len(ctx_proc.get("keys_dropped", [])),
-            }
-            workflow_telemetry["completed_nodes"] += 1
-
-            # Save memory for reusable node results (only if outputs exist)
-            if node_outputs:
-                self._auto_save_memory(
-                    project_id=workflow["project_id"],
-                    memory_type="decision",
-                    content={
-                        "summary": f"Node {node_id} completed",
-                        "node_id": node_id,
-                        "agent": node.get("agent"),
-                        "action": node.get("action"),
-                        "outputs": node_outputs,
-                    },
-                    tags=["node", "completed", node_id, node.get("agent", "")],
-                    topic_key=f"node:{workflow_id}:{node_id}",
-                    project_dir=project_dir,
-                )
-
-            # Save checkpoint after each node
-            checkpoint_manager.save(
-                workflow_id=workflow_id,
-                execution_id=execution_id_final,
-                completed_nodes=completed_nodes,
-                node_results=_checkpoint_node_snapshot(node_states),
-                gate_results=gate_results,
-                context=context,
-                status="IN_PROGRESS",
-            )
 
         # Final checkpoint with COMPLETED status
+        workflow_telemetry["context_envelope"] = aggregate_envelope_metrics(
+            envelope_metrics_by_node
+        )
         checkpoint_manager.save(
             workflow_id=workflow_id,
             execution_id=execution_id_final,

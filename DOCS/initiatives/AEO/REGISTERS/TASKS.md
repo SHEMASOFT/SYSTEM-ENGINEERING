@@ -690,9 +690,9 @@
 | Dependencias | `TASK-0032` |
 | Requisitos | `REQ-0017` |
 | Responsable | Architect / Implementer |
-| Autorizacion | Requiere autorizacion separada |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada por propietario (2026-12-16) |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0020` |
 
 **Objetivo:** compilador `Plan -> Workflow`, oleadas paralelas, retry/timeout, pausa/reanudacion, evidencia por tarea y economia de tokens.
 
