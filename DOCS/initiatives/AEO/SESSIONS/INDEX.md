@@ -24,13 +24,15 @@
 | `AEO-SES-D2-0002` | 2026-12-12 (actualizada 2026-12-13) | D2 | Implementacion funcional: adaptador se audit ids y publicacion del PR #128 | Cierre técnico/documental local completado — PR #128 integrado en `main@9db4aa5`; cierre formal D2 pendiente del propietario | `AEO-EVD-0012`, `AEO-EVD-0013`; PR #128; paquete [`AEO-SES-D2-0002-CONTINUITY.md`](AEO-SES-D2-0002-CONTINUITY.md) |
 | `AEO-SES-0002` | 2026-12-14 (actualizada 2026-12-16) | Fase 0 | Estabilizacion P0 de orquestacion, LLM, ejecucion CLI y seguridad (PR #129) | Completada y verificada; remapeada sobre `main@9db4aa5` | `AEO-EVD-0014`, `AEO-EVD-0015`, `AEO-EVD-0016`, `AEO-EVD-0017`, `AEO-EVD-0018`; [`AEO-SES-0002.md`](AEO-SES-0002.md) |
 | `AEO-SES-0003` | 2026-12-16 | Fase 1 | Coherencia de contratos de agentes, gobernanza, memoria P3.1 y continuidad multi-harness | Completada e integrada en `main@a595631` (PR #130) | `AEO-EVD-0019`; [`AEO-SES-0003-CONTINUITY.md`](AEO-SES-0003-CONTINUITY.md) |
-| `AEO-SES-0004` | 2026-12-16 | Fase 2 | Orquestacion full-stack: compilador Plan->Workflow, oleadas paralelas, HAR durable y Context Envelope | Completada y verificada en `feat/aeo-phase2-fullstack-orchestration` | `AEO-EVD-0020`; [`AEO-SES-0004-CONTINUITY.md`](AEO-SES-0004-CONTINUITY.md) |
+| `AEO-SES-0004` | 2026-12-16 | Fase 2 | Orquestacion full-stack: compilador Plan->Workflow, oleadas paralelas, HAR durable y Context Envelope | Completada e integrada en `main@fd140b4` (PR #131) | `AEO-EVD-0020`; [`AEO-SES-0004-CONTINUITY.md`](AEO-SES-0004-CONTINUITY.md) |
+| `AEO-SES-0005` | 2026-12-16 | Fase 3 | IR multi-runtime, servicios modulares y observabilidad SE-CONSOLE | Completada y verificada en `feat/aeo-phase3-multiruntime-observability` | `AEO-EVD-0021`; [`AEO-SES-0005-CONTINUITY.md`](AEO-SES-0005-CONTINUITY.md) |
 
 ## Paquetes de continuidad
 
 | Sesion | Documento | Estado | Nota |
 |---|---|---|---|
-| `AEO-SES-0004` | [`AEO-SES-0004-CONTINUITY.md`](AEO-SES-0004-CONTINUITY.md) | Vigente | Cierre de Fase 2 (`AEO-TASK-0033`, `AEO-EVD-0020`); habilita arranque limpio de Fase 3 (`AEO-TASK-0034`) |
+| `AEO-SES-0005` | [`AEO-SES-0005-CONTINUITY.md`](AEO-SES-0005-CONTINUITY.md) | Vigente | Cierre de Fase 3 (`AEO-TASK-0034`, `AEO-EVD-0021`); Fases 0-3 completas; `AEO-TASK-0025` permanece `Blocked` |
+| `AEO-SES-0004` | [`AEO-SES-0004-CONTINUITY.md`](AEO-SES-0004-CONTINUITY.md) | Historico | Cierre de Fase 2 integrado en `main@fd140b4` (`AEO-TASK-0033`, `AEO-EVD-0020`) |
 | `AEO-SES-0003` | [`AEO-SES-0003-CONTINUITY.md`](AEO-SES-0003-CONTINUITY.md) | Historico | Cierre de Fase 1 integrado en `main@a595631` (`AEO-TASK-0032`, `AEO-EVD-0019`) |
 | `AEO-SES-0002` | [`AEO-SES-0002-CONTINUITY.md`](AEO-SES-0002-CONTINUITY.md) | Historico | Cierre de Fase 0 integrado en `main@beb8a38` (`ADR-1006`, `EVD-0014`..`EVD-0018`, `TASK-0029`..`TASK-0035`) |
 | `AEO-SES-D0-0001` | [`AEO-SES-D0-0001-CONTINUITY.md`](AEO-SES-D0-0001-CONTINUITY.md) | Historico | Sesion D0 cerrada 2026-12-10; diagnostico AS-IS completado; paquete conservado para trazabilidad |
