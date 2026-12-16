@@ -651,6 +651,39 @@ def api_search(m: dict) -> tuple[int, dict[str, Any]]:
     return 200, read_cache.get(f"search:{q.casefold()}", lambda: _build_search(q))
 
 
+_SAFE_ORCHESTRATION_RELPATH = re.compile(r"^(PROJECTS|DOCS)/[A-Za-z0-9._\-/]+$")
+
+
+def api_orchestration(m: dict) -> tuple[int, dict[str, Any]]:
+    """Read-only orchestration snapshot (workflows, waves, checkpoints, HARs)."""
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    rel = (m.get("rel_path") or "").strip("/")
+    if not rel or not _SAFE_ORCHESTRATION_RELPATH.match(rel) or ".." in rel:
+        return _error(400, "invalid project path", rel_path=rel)
+
+    se_root = _Path(se_reader.SE_ROOT).resolve()
+    target = (se_root / rel).resolve()
+    try:
+        target.relative_to(se_root)
+    except ValueError:
+        return _error(400, "project path escapes SE_ROOT", rel_path=rel)
+
+    if not target.is_dir() or not (target / "PROJECT.json").exists():
+        return _error(404, "project not found", rel_path=rel)
+
+    scripts_dir = str(se_root / "SCRIPTS")
+    if scripts_dir not in _sys.path:
+        _sys.path.insert(0, scripts_dir)
+
+    from se_core.services.orchestration_service import inspect_project_orchestration
+
+    snapshot = inspect_project_orchestration(target)
+    snapshot["rel_path"] = rel
+    return 200, snapshot
+
+
 ROUTES: dict[str, Callable[[dict], tuple[int, dict]]] = {
     "/api/health": api_health,
     "/api/search": api_search,
@@ -659,6 +692,7 @@ ROUTES: dict[str, Callable[[dict], tuple[int, dict]]] = {
     "/api/system": api_system,
     "/api/projects": api_projects,
     "/api/project": api_project_detail,
+    "/api/orchestration": api_orchestration,
     "/api/attention": api_attention,
     "/api/record": api_record_detail,
     "/api/provenance": api_provenance,
