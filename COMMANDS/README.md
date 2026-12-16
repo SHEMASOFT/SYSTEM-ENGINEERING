@@ -45,10 +45,11 @@ Conventions:
   serialization surface and perform no reconstruction.
 - Outside the contract, the CLI also exposes support subcommands: `install`, `sync`,
   `uninstall` and `adapter` manage the tool itself and its generated artifacts, while
-  `adopt`, `ceremony`, `coverage`, `har`, `intelligence`, `memory`, `resume`, `run`, `setup`,
+  `adopt`, `audit`, `ceremony`, `coverage`, `har`, `intelligence`, `memory`, `resume`, `run`, `setup`,
   `skill`, `subagent` and `status` are documented support. `TESTS/test_cli_contract_boundary.py` pins that
   boundary: adding a subcommand means choosing between the contract (a governed change:
   ADR + `VERSION` bump, per ADR-0020) and this support list.
+- `audit ids` is read-only support for reproducible AEO identifier audits: it scans a Markdown root (`--project`), optionally against a git ref (`--ref`/`--compare-ref`), and can emit a Markdown report (`--report`) or a `se.report/1` envelope (`--json`). It never mutates existing project artifacts: without `--report` it writes nothing, and `--report` only writes to the explicit path you pass. It is not a governed contract command.
 
 ### Support command exit codes: `se subagent`
 

@@ -2,16 +2,16 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | PRE-D0 — documentacion, memoria, trazabilidad y continuidad |
+| Fase | PRE-D0 — documentacion, memoria, trazabilidad y continuidad (cerrada 2026-12-10; D0 Not Started) |
 | Sesion de origen | `AEO-SES-0001` |
 | Fecha | 2026-12-10 |
 | Autor | SHEMA-AI Coordinador |
-| Estado de la fase | Ready for Owner Review |
+| Estado de la fase | Closed — cierre documental 2026-12-10 |
 | Ultima actualizacion | 2026-12-10 |
 
 ## 1. Estado en una linea
 
-El sistema documental de AEO existe (36 archivos), valida como proyecto MANAGED (`PASS` de `se validate`) y esta preparado para revision del propietario. No hay implementacion, no hay memoria escrita, no hay commit y no se ha iniciado D0. **Unico siguiente paso autorizado:** la revision del propietario sobre PRE-D0.
+El sistema documental de AEO esta versionado (36 archivos), valida como proyecto MANAGED (`PASS` de `se validate`) y quedo integrado en `main` por el PR #127 (merge `b364929`). PRE-D0 esta cerrada documentalmente al 2026-12-10. No hay implementacion, no se escribio memoria autorizada y D0 no se ha iniciado (Not Started). **Unico siguiente paso autorizado:** versionar el parche de cierre (commit separado con autorizacion especifica) y, despues, D0 con autorizacion separada.
 
 ## 2. Identidad y fase
 
@@ -22,7 +22,10 @@ El sistema documental de AEO existe (36 archivos), valida como proyecto MANAGED 
 | Fase | PRE-D0 |
 | Ciclo de vida SE | `DRAFT` |
 | Rama | `feat/adaptive-engineering-orchestrator-foundation` |
-| Base / HEAD | `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328` (sin commits nuevos) |
+| Commit documental | `667772303e879daa4822d5097966bd17d2cc418a` |
+| Merge PRE-D0 | `b364929d706a2b4ac287e1a16626adeaeaac3186` |
+| Base integrada | `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328` |
+| `origin/main` | `b364929d706a2b4ac287e1a16626adeaeaac3186` |
 | Worktree | `<worktree-root>` |
 | Repositorio canonico | `<repo-root>` |
 | Version maestra | `0.12.0` (debe coincidir con `VERSION`) |
@@ -39,6 +42,7 @@ El sistema documental de AEO existe (36 archivos), valida como proyecto MANAGED 
 | Sesion inicial y este paquete de continuidad | `AEO-EVD-0003`, `AEO-EVD-0006` | VERIFIED |
 | Estado Git sin cambios ajenos (0 staged, 0 modificados) | `AEO-EVD-0006` | VERIFIED |
 | Integracion Git de P3.1 (base aprobada) | `AEO-EVD-0005` (afirmacion A) | VERIFIED |
+| Publicacion, merge y CI de PRE-D0 | `AEO-EVD-0007` | VERIFIED |
 | Saneamiento de los 12 hallazgos no bloqueantes | `AEO-EVD-0006` | VERIFIED |
 
 ## 4. Hecho pero no verificado
@@ -47,12 +51,10 @@ El sistema documental de AEO existe (36 archivos), valida como proyecto MANAGED 
 |---|---|---|
 | Auditoria de memoria (17 hallazgos) | Revalidar contra codigo y pruebas en D0 (`TASK-0007`) | REPORTED |
 | Metadatos del PR #126 y checks de CI | Re-consultar o reproducir de forma independiente | REPORTED |
-| Revision del propietario sobre PRE-D0 | Aprobacion, correccion o rechazo formal | Pendiente |
-| Cierre formal de la sesion | No se autorizo memoria ni confirmacion de persistencia | Pendiente |
 
 ## 5. Objetivo alcanzado
 
-Crear el proyecto MANAGED y la estructura documental de AEO, validarlo, registrar la decision fundacional, corregir los 12 hallazgos no bloqueantes de la auditoria de PRE-D0 y dejar un paquete de continuidad suficiente para retomar sin la conversacion original.
+Crear el proyecto MANAGED y la estructura documental de AEO, validarlo, registrar la decision fundacional, corregir los 12 hallazgos no bloqueantes de la auditoria de PRE-D0, publicar la base documental en `main` por el PR #127 (merge `b364929`) con CI obligatorio PASS, y dejar un paquete de continuidad suficiente para retomar sin la conversacion original.
 
 ## 6. Artefactos creados
 
@@ -78,6 +80,7 @@ Crear el proyecto MANAGED y la estructura documental de AEO, validarlo, registra
 | `AEO-EVD-0005` (A) | Integracion Git de P3.1 | VERIFIED |
 | `AEO-EVD-0005` (B, C) | Metadatos de PR #126 y CI | REPORTED |
 | `AEO-EVD-0006` | Saneamiento documental y validaciones finales | VERIFIED |
+| `AEO-EVD-0007` | Publicacion, merge y CI de PRE-D0 | VERIFIED |
 
 ## 8. Decisiones aprobadas
 
@@ -89,11 +92,9 @@ Crear el proyecto MANAGED y la estructura documental de AEO, validarlo, registra
 
 Los 12 hallazgos no bloqueantes de la auditoria `READY WITH NON-BLOCKING FINDINGS` quedaron corregidos en esta pasada (ver `AEO-EVD-0006`). Permanecen como pendientes reales:
 
-1. Revision del propietario sobre el paquete PRE-D0 (`TASK-0005`, In Progress).
+1. Versionar el commit de cierre del parche documental (commit separado con autorizacion especifica, ya ejecutado).
 2. Revalidacion en D0 de los 17 hallazgos de memoria (`TASK-0007`, Proposed).
 3. Decision sobre `DOCS/README.md` (`TASK-0008`, Proposed; modificar no esta autorizado).
-4. Commit / publicacion (`TASK-0009`, Proposed; no autorizado).
-5. Cierre formal de `AEO-SES-0001`: no se declara hasta que el propietario lo decida.
 
 ## 10. Autorizaciones vigentes y prohibiciones
 
@@ -101,9 +102,10 @@ Los 12 hallazgos no bloqueantes de la auditoria `READY WITH NON-BLOCKING FINDING
 |---|---|
 | Creacion, validacion e informe de PRE-D0 | Autorizada y utilizada |
 | Saneamiento documental de PRE-D0 (12 hallazgos no bloqueantes) | Autorizada y utilizada |
-| Revision del propietario sobre PRE-D0 | Permitida; es el siguiente paso |
+| Publicacion: staging, commit, push, PR y merge | Autorizada y utilizada (commit `6677723`, PR #127, merge `b364929`) |
+| Cierre documental de PRE-D0 | Autorizada y utilizada (commit de cierre del parche documental, 2026-12-10) |
+| Commit de cierre del patch documental | Autorizado y ejecutado (este commit) |
 | Escribir memoria (`se memory`) | **No autorizada** |
-| Commit / staging / push / PR / merge | **No autorizada** |
 | Modificar `DOCS/README.md` | **No autorizada** |
 | Modificar codigo, agentes, skills, policies, CI | **No autorizada** |
 | Crear `DOCS/internal/AEO/` | **No autorizada / no necesaria** |
@@ -118,8 +120,8 @@ Los 12 hallazgos no bloqueantes de la auditoria `READY WITH NON-BLOCKING FINDING
 - No se crearon colecciones JSON (`requirements/`, `tasks/`, `evidence/`, `decisions/`).
 - No se modifico `DOCS/README.md`, el indice de ADRs, codigo, agentes, skills, policies ni CI.
 - No se toco ningun otro worktree ni rama.
-- No se hizo commit, staging, push, PR ni merge.
-- No se declaro aprobacion del propietario ni cierre formal.
+- No se declaro aprobacion del propietario ni cierre formal antes del 2026-12-10.
+- No se escribio memoria para cerrar la sesion; el cierre formal es documentario con `AEO-EVD-0007`.
 
 ## 12. Riesgos y bloqueos
 
@@ -131,23 +133,23 @@ Los 12 hallazgos no bloqueantes de la auditoria `READY WITH NON-BLOCKING FINDING
 | `AEO-RSK-0004` Floor de version desactualizado | Medium | Checklist de release |
 | `AEO-RSK-0005` Auto-aprobacion accidental | High | Crear en `Proposed`; aprobar con humano |
 | `AEO-RSK-0006` Scope creep | High | `SCOPE.md`, puertas y revision del propietario |
-| `AEO-RSK-0007` Sesion no cerrada formalmente | Medium | Este paquete y `STATUS.md` son la fuente de verdad |
+| `AEO-RSK-0007` Sesion no cerrada formalmente | Medium | Este paquete y `STATUS.md` son la fuente de verdad; cerrado con `AEO-EVD-0007` sin memoria | Closed |
 
-**Bloqueos:** ninguno tecnico. El unico pendiente es la revision del propietario.
+**Bloqueos:** ninguno tecnico. PRE-D0 esta cerrada documentalmente al 2026-12-10; D0 No Started y requiere autorizacion separada.
 
 ## 13. Siguiente accion autorizada
 
-**Revision del propietario sobre el paquete PRE-D0.** Debe revisar: inventario de 36 archivos, `STATUS.md`, `AEO-EVD-0001`..`AEO-EVD-0006`, matriz de trazabilidad, riesgos, autorizaciones y este paquete. Puede aprobar, corregir o rechazar. No se inicia D0 ni se publica nada sin autorizacion explicita y separada.
+**Versionar el commit de cierre del parche documental** (autorizado y ejecutado). Debe revisar: inventario de 36 archivos, `STATUS.md`, `AEO-EVD-0001`..`AEO-EVD-0007`, matriz de trazabilidad, riesgos, autorizaciones y este paquete. Pueden aprobarse, corregirse o rechazarse los cambios. No se inicia D0 ni se publica nada sin autorizacion explicita y separada.
 
 ## 14. Que NO hacer sin autorizacion
 
-- Commit, staging, push, PR o merge.
+- Commit de cierre del patch documental: Autorizado y ejecutado (este commit).
 - Escribir o migrar memorias.
 - Iniciar D0 o D1.
 - Modificar codigo, agentes, skills, policies o CI.
 - Modificar `DOCS/README.md` u otra documentacion ajena.
 - Corregir deuda documental fuera de alcance.
-- Declarar cierre de `AEO-SES-0001`.
+- Declarar cierre de `AEO-SES-0001` de nuevo (ya esta cerrado con `AEO-EVD-0007`).
 - Cambiar el estado `Accepted` de `ADR-1001`.
 
 ## 15. Instrucciones exactas para retomar
@@ -161,8 +163,7 @@ git rev-parse HEAD
 git status --porcelain=v1 -uall
 ```
 
-Esperado: rama `feat/adaptive-engineering-orchestrator-foundation`, HEAD `2a2cb3b8c8d94cd7c6f79ac84067a3f044c64328`, 36 archivos untracked bajo `DOCS/initiatives/AEO/`, 0 staged, 0 modificados.
-
+Esperado: rama `feat/adaptive-engineering-orchestrator-foundation`, HEAD `667772303e879daa4822d5097966bd17d2cc418a`, `origin/main` `b364929d706a2b4ac287e1a16626adeaeaac3186`, 0 staged, 0 modificados, 0 untracked.
 3. Leer en orden: `README.md`, `STATUS.md`, `SESSIONS/AEO-SES-0001.md`, este paquete, `REGISTERS/TRACEABILITY.md` y `REGISTERS/EVIDENCE.md`.
 4. Reproducir la validacion si se necesita:
 
@@ -189,8 +190,7 @@ python SCRIPTS/se.py validate --project DOCS/initiatives/AEO
 
 ## 17. Preguntas abiertas para el propietario
 
-1. ¿Aprueba el paquete PRE-D0 tal como esta, o requiere correcciones?
-2. ¿Autoriza el commit de PRE-D0 y, por separado, su publicacion?
-3. ¿Autoriza el inicio de D0 y con que alcance?
-4. ¿Autoriza la correccion de `DOCS/README.md` (`TASK-0008`) o mantiene la excepcion documentada?
-5. ¿Desea que se escriba memoria auxiliar al cerrar la sesion, con confirmacion `query`/`get`?
+1. ¿Aprueba el cierre documental de PRE-D0 aplicado (sin modificaciones de documentos adicionales)?
+2. ¿Autoriza el inicio de D0 y con que alcance?
+3. ¿Autoriza la correccion de `DOCS/README.md` (`TASK-0008`) o mantiene la excepcion documentada?
+4. ¿Desea que se escriba memoria auxiliar al cerrar el patch, con confirmacion `query`/`get`?

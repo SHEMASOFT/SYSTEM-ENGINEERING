@@ -7,15 +7,16 @@ Indice principal de la iniciativa. Este documento permite a un agente nuevo ente
 | Campo | Valor |
 |---|---|
 | Iniciativa | AEO |
-| Fase | PRE-D0 — documentacion, memoria, trazabilidad y continuidad |
+| Fase | D2 — Diagnóstico AS-IS / Implementación piloto P0.1, **In Progress** (D0 y D1 cerradas: `be854d7`, `ef5f4ae`) |
 | Ciclo de vida SE | `DRAFT` |
 | Propietario | SHEMASOFT |
 | Documentacion canonica | `DOCS/initiatives/AEO/` |
 | Material interno | `DOCS/internal/AEO/` (no creado; solo si hay necesidad concreta) |
-| Validacion | MANAGED **PASS** — 2026-12-10 (`python SCRIPTS/se.py validate --project DOCS/initiatives/AEO`); valida manifiesto, schemas y colecciones JSON; **no** valida enlaces ni la semantica del contenido Markdown |
-| Ultima sesion | [`SESSIONS/AEO-SES-0001.md`](SESSIONS/AEO-SES-0001.md) — preparada para revision; paquete: [`SESSIONS/AEO-SES-0001-CONTINUITY.md`](SESSIONS/AEO-SES-0001-CONTINUITY.md) |
-| Proxima accion autorizada | Revision del propietario sobre PRE-D0 |
-| Implementacion | No autorizada |
+| Validacion | MANAGED **PASS** — 2026-12-13 (`python -X utf8 SCRIPTS/se.py validate --project DOCS/initiatives/AEO`); valida manifiesto, schemas y colecciones JSON; **no** valida enlaces ni la semantica del contenido Markdown |
+| Publicacion | PRE-D0: PR #127 merged (`b364929`); D2: PR #128 abierto (7 commits, CI 3/3 check-runs `success`, 0 reviews), sin merge; `6c9a87b` no autorizado retroactivamente (`AEO-EVD-0013`) |
+| Ultima sesion | [`SESSIONS/AEO-SES-D2-0002.md`](SESSIONS/AEO-SES-D2-0002.md) — cierre técnico/documental local completado y publicado como PR #128; cierre formal pendiente |
+| Proxima accion autorizada | Ninguna adicional: merge, release, despliegue y cierre formal requieren decisión del propietario |
+| Implementacion | `se audit ids` local autorizada y entregada como `DECLARED_SUPPORT` (`AEO-EVD-0012`); no promovida a contrato gobernado |
 
 ## Que es AEO
 

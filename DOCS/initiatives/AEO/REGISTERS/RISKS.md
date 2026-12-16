@@ -4,7 +4,7 @@
 |---|---|
 | Fuente de verdad | Este documento (PRE-D0, Markdown-first) |
 | Escala | Probabilidad/Impacto: Low, Medium, High; Exposicion derivada |
-| Ultima actualizacion | 2026-12-10 |
+| Ultima actualizacion | 2026-12-12 |
 
 ## Reglas
 
@@ -24,7 +24,18 @@
 | `AEO-RSK-0004` | Floor de version desactualizado al subir `VERSION` | Medium | Medium | Medium | Open |
 | `AEO-RSK-0005` | Auto-aprobacion accidental de estados | Medium | High | High | Open |
 | `AEO-RSK-0006` | Scope creep o implementacion no autorizada | Medium | High | High | Open |
-| `AEO-RSK-0007` | Sesion no cerrada formalmente por falta de memoria | Medium | Medium | Medium | Open |
+| `AEO-RSK-0007` | Sesion no cerrada formalmente por falta de memoria | Medium | Medium | Medium | Closed |
+| AEO-RSK-0008 | Hallazgos de memoria no reproducibles | Medium | High | High | Open |
+| AEO-RSK-0009 | Efectos secundarios no intencionados al ejecutar pruebas | Low | Medium | Medium | Open |
+| AEO-RSK-0010 | Confundir REPORTED con VERIFIED | Medium | High | High | Open |
+| AEO-RSK-0011 | Ampliación de alcance implícita durante el diagnóstico | Medium | High | High | Open |
+| AEO-RSK-0012 | D0 se prolonga sin criterio de salida claro | Medium | Medium | Medium | Open |
+| AEO-RSK-D1-0001 | Sobreingeniería: construir todas las capacidades horizontalmente | Medium | High | High | Open |
+| AEO-RSK-D1-0002 | Duplicación de capacidades existentes de SYSTEM-ENGINEERING | Medium | High | High | Open |
+| AEO-RSK-D1-0003 | Auto-aprobación de decisiones arquitectónicas | Medium | High | High | Open |
+| AEO-RSK-D1-0004 | Dependencia excesiva de un único proveedor/modelo | Medium | High | High | Open |
+| AEO-RSK-D1-0005 | Memoria auxiliar como fuente de verdad | Medium | High | High | Open |
+| `AEO-RSK-D2-0001` | D2 sin cierre formal y commit `6c9a87b` pendiente de decisión | Medium | High | High | Open |
 
 ## AEO-RSK-0001 — Deriva Markdown vs JSON
 
@@ -94,4 +105,162 @@
 
 **Mitigacion:** el paquete de continuidad y `STATUS.md` son la fuente de verdad; la memoria se escribira solo con autorizacion y confirmacion; no declarar cierre sin evidencia.
 
-**Responsable:** Coordinator. **Estado:** Open.
+**Resolucion:** cerrado con el commit de cierre del parche documental 2026-12-10: sesion cerrada sin memoria autorizada; no aplica confirmacion de persistencia. Evidencia: `AEO-EVD-0007`. Este estado `Closed` aplica **unicamente a PRE-D0**; no se extiende a D2.
+
+**Responsable:** Coordinator. **Estado:** Closed (alcance PRE-D0).
+## AEO-RSK-0008 — Hallazgos de memoria no reproducibles
+
+**Causa:** Algunos de los 17 hallazgos de la auditoría de memoria no pueden reproducirse contra código y pruebas disponibles.
+
+**Efecto:** Los hallazgos permanecen como REPORTED y no pueden usarse como base de cambios definitivos.
+
+**Mitigación:** Clasificar como REPORTED o BLOCKED; revalidar si aparecen nuevos datos.
+
+**Responsable:** Tester / Analyst. **Estado:** Open. **Evidencia:** ARCHITECTURE/AS_IS.md sección 7.
+
+---
+
+## AEO-RSK-0009 — Efectos secundarios no intencionados al ejecutar pruebas
+
+**Causa:** La ejecución de pruebas durante D0 podría tener efectos secundarios en el entorno.
+
+**Efecto:** Modificaciones no intencionadas al repositorio o al entorno de prueba.
+
+**Mitigación:** Ejecutar solo lecturas y pruebas de solo lectura; revisar git status después de cada comando.
+
+**Responsable:** Coordinador. **Estado:** Open.
+
+---
+
+## AEO-RSK-0010 — Confundir REPORTED con VERIFIED
+
+**Causa:** Un hallazgo REPORTED podría elevarse erróneamente a VERIFIED sin reproducción independiente.
+
+**Efecto:** Decisiones basadas en evidencia insuficiente.
+
+**Mitigación:** Exigir reproducción independiente antes de elevar; registrar limitación.
+
+**Responsable:** Reviewer. **Estado:** Open.
+
+---
+
+## AEO-RSK-0011 — Ampliación de alcance implícita durante el diagnóstico
+
+**Causa:** D0 es diagnóstico AS-IS; existe riesgo de deslizarse a diseño o implementación.
+
+**Efecto:** Se adelanta D1/D2, se modifica código o se alteran contratos sin autorización.
+
+**Mitigación:** Detenerse ante cualquier sugerencia de implementación; solicitar autorización separada.
+
+**Responsable:** Coordinador. **Estado:** Open.
+
+---
+
+## AEO-RSK-0012 — D0 se prolonga sin criterio de salida claro
+
+**Causa:** Falta de criterios de salida definidos puede hacer que D0 se prolongue indefinidamente.
+
+**Efecto:** Retraso en la transición a D1 y en la entrega de valor.
+
+**Mitigación:** Criterios de aceptación definidos de antemano; revisión de propietario en hitos intermedios.
+
+**Responsable:** Planner. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0001 — Sobreingeniería: construir todas las capacidades horizontalmente
+
+**Causa:** AEO es ambicioso y existe tendencia a diseñar todas las capacidades (C1-C9) de forma simultánea y completa.
+
+**Efecto:** sobreingeniería, delays en la entrega de valor, componentes sin uso inmediato, mayor complejidad de mantenimiento.
+
+**Mitigación:** construir verticalmente (P0 primero); entregar recorrido funcional completo antes de añadir capacidades; priorizar por valor funcional y dependencias.
+
+**Responsable:** Planner / Architect. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0002 — Duplicación de capacidades existentes de SYSTEM-ENGINEERING
+
+**Causa:** AEO aspira a cubrir áreas que ya están cubiertas por SYSTEM-ENGINEERING (agentes, skills, schemas, comandos, gates, lifecycle, políticas, CI).
+
+**Efecto:** componentes duplicados sin justificación, confusión sobre qué usar, mayor costo de mantenimiento.
+
+**Mitigación:** reutilizar mecanismos existentes; cada componente nuevo debe justificar por qué no puede resolverse con lo existente; adaptadores gobernados en lugar de duplicación.
+
+**Responsable:** Architect. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0003 — Auto-aprobación de decisiones arquitectónicas
+
+**Causa:** el coordinador (agente) podría aprobar sus propias decisiones de arquitectura sin intervención del propietario.
+
+**Efecto:** decisiones arquitectónicas sin supervisión humana, posible desalineación con los objetivos del propietario.
+
+**Mitigación:** todas las ADR de D1 requieren aprobación explícita del propietario; ningún agente aprueba su propia decisión.
+
+**Responsable:** Architect / Reviewer. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0004 — Dependencia excesiva de un único proveedor/modelo
+
+**Causa:** diseñar componentes que dependan de un único proveedor de IA o harness sin capa de abstracción.
+
+**Efecto:** bloqueo ante cambios de proveedor, falta de portabilidad, mayor costo si el proveedor cambia precios o condiciones.
+
+**Mitigación:** independencia de proveedor y modelo; adaptadores gobernados; selección de modelos basada en evidencia, no en popularidad.
+
+**Responsable:** Architect. **Estado:** Open.
+
+---
+
+## AEO-RSK-D1-0005 — Memoria auxiliar como fuente de verdad
+
+**Causa:** usar `se memory` (almacenamiento global, no versionado) como registro histórico o fuente de decisión en lugar de documentos versionados en Git.
+
+**Efecto:** decisiones sin respaldo versionado, pérdida de contexto, memoria no auditable.
+
+**Mitigación:** memoria solo como recuperación; documentos versionados como fuente de verdad; escritura de memoria solo con autorización y confirmación `query`/`get`.
+
+**Responsable:** Coordinator / Analyst. **Estado:** Open.
+
+---
+
+## Corrección D2 (2026-12-12)
+
+Esta sección registra la materialización de riesgos existentes durante D2 y el estado de la revisión independiente. No crea IDs nuevos.
+
+| Riesgo existente | Materialización | Evidencia | Estado |
+|---|---|---|---|
+| `AEO-RSK-0010` — Confundir REPORTED con VERIFIED | El informe D2 original presentó como `VERIFIED` una afirmación no reproducible ("280 IDs huérfanas"); la auditoría reproducible demuestra 0 IDs sin definición. | `AEO-EVD-0009` | Open |
+| `AEO-RSK-0006` — Scope creep o implementación no autorizada | El commit `6c9a87b` se creó sin autorización; se publicó solo como parte del PR #128, sin aprobación retroactiva ni merge. | `AEO-EVD-0009`, `AEO-EVD-0013` | Open |
+| `AEO-RSK-0005` — Auto-aprobación accidental de estados | La revisión independiente del piloto D2 fue simulada por el mismo agente que ejecutó. | `AEO-EVD-0009` | Open |
+| `AEO-RSK-D2-0001` — D2 sin cierre formal y decisión pendiente sobre `6c9a87b` y PR #128 | D2 permanece sin cierre formal; el commit `6c9a87b` sigue sin aprobación retroactiva; el PR #128 está abierto con merge pendiente; `TASK-0025` bloqueada. | `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0013` | Open |
+
+**Revisión independiente:** la revisión del Reviewer `ses_d979e8853ffeeIN3VFKW4eR2Gh` (lente adversarial, `review_lens: adversarial`) quedó **PARTIAL** con hallazgos H2-H8. Es una revisión real, no un PASS.
+
+**Ruta de resolución:** decisión del propietario sobre el destino del commit no autorizado y sobre el merge del PR #128; revisión independiente real. Ninguno de estos riesgos se cierra sin evidencia o decisión; D2 no se declara cerrada. El estado de este riesgo es independiente de `AEO-RSK-0007` (Closed solo en alcance PRE-D0).
+
+---
+
+## AEO-RSK-D2-0001 — D2 sin cierre formal y decisión pendiente sobre 6c9a87b y PR #128
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `AEO-RSK-D2-0001` |
+| Tipo | RISK |
+| Probabilidad | Medium |
+| Impacto | High |
+| Exposicion | High |
+| Estado | Open |
+| Fase | D2 (no PRE-D0) |
+| Causa | El commit `6c9a87b` se creo sin autorizacion; la rama y el PR #128 se publicaron con autorizacion posterior, pero el commit no se aprueba retroactivamente y el merge sigue pendiente; D2 no tiene cierre formal declarado. |
+| Efecto | Riesgo de merge no autorizado o cierre formal sin decision; ambiguedad sobre el estado de D2 y su entrega. |
+| Mitigacion | No ejecutar merge, release ni despliegue mientras no exista decision del propietario. No reescribir `6c9a87b` sin autorizacion. |
+| Responsable | SHEMASOFT (propietario) / Coordinator |
+| Evidencia | `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0013` |
+| Relacion | `TASK-0025` (Blocked: decision del propietario sobre merge del PR #128 y destino de `6c9a87b`) |
+| Ruta de resolucion | Decision del propietario sobre el destino de `6c9a87b` y el merge del PR #128. No se reescribe `6c9a87b` sin autorizacion. |
+

@@ -40,6 +40,7 @@ DECLARED_SUPPORT = frozenset(
     {
         "adapter",  # generates tool artifacts from the contracts
         "adopt",  # adopts an existing project into the managed layout
+        "audit",  # read-only reproducible AEO identifier audit (support command)
         "ceremony",  # reports the ceremony floor for a project profile
         "coverage",  # rebases the document coverage baseline (governed)
         "har",  # handoff/archive/restore helpers for a project
