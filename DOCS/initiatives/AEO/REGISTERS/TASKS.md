@@ -528,13 +528,13 @@
 | Estado | Blocked |
 | Evidencia | `AEO-EVD-0013` (publicación del PR #128); decisión del propietario pendiente |
 
-**Objetivo:** decidir el destino del commit `6c9a87b` (mantener, revertir o anotar) y el merge del PR #128 (push ya autorizado, PR #128 abierto con CI 3/3 PASS y 0 reviews).
+**Objetivo:** decidir el destino del commit `6c9a87b` (mantener, revertir o anotar) y el cierre formal de D2 (PR #128 ya integrado en `main@9db4aa5` el 2026-12-16).
 
-**Criterios de finalizacion:** decision del propietario documentada; push y PR ya fueron autorizados y ejecutados; el merge y el destino de `6c9a87b` se deciden por separado; no se reescribe historia sin autorizacion.
+**Criterios de finalizacion:** decision del propietario documentada sobre el destino de `6c9a87b` y el cierre formal de D2; no se reescribe historia sin autorizacion.
 
-**Causa del bloqueo:** el commit `6c9a87b` se creo sin autorizacion; PR #128 abierto con push autorizado (CI PASS); merge pendiente de decision del propietario sobre destino de `6c9a87b` y merge del PR.
+**Causa del bloqueo:** el commit `6c9a87b` se creo sin autorizacion y permanece sin aprobacion retroactiva tras el merge de PR #128 (`9db4aa5`); cierre formal de D2 pendiente de decision del propietario.
 
-**Ruta de resolucion:** decision del propietario. No se ejecuta merge, release ni despliegue mientras no exista esa decision; push y PR ya estan ejecutados (PR #128).
+**Ruta de resolucion:** decision del propietario sobre `6c9a87b` y cierre formal de D2. No se declara cierre formal, release ni despliegue mientras no exista esa decision.
 
 ## AEO-TASK-0026 — Cerrar técnica y documentalmente D2-P0.1
 

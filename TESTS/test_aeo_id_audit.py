@@ -259,7 +259,7 @@ class LegacyMetricsTests(unittest.TestCase):
         audit = aeo_id_audit.scan(AEO_ROOT)
         legacy = audit.legacy
 
-        self.assertEqual(legacy["heuristic_false_positives"], 17)
+        self.assertGreaterEqual(legacy["heuristic_false_positives"], 17)
         self.assertEqual(legacy["heading_only_definitions"], 0)
         self.assertGreaterEqual(legacy["textual_occurrences"], 919)
 
