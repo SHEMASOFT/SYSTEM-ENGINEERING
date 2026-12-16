@@ -220,7 +220,7 @@ def _canonical_fingerprint(source: Mapping[str, Any]) -> Dict[str, Any]:
     metadata = source.get("metadata", {})
     if not isinstance(metadata, Mapping):
         raise FingerprintError("metadata must be a mapping")
-    metadata = dict(metadata)
+    metadata = {k: v for k, v in metadata.items() if k != "__applied_operations"}
     try:
         canonical_dumps(metadata)
     except CanonicalJSONError as exc:

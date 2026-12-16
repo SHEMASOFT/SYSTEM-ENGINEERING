@@ -673,9 +673,9 @@
 | Dependencias | `TASK-0030`, `TASK-0031` |
 | Requisitos | `REQ-0016` |
 | Responsable | Implementer / Tester |
-| Autorizacion | Requiere autorizacion separada |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada por el propietario (2026-12-16) |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0019` |
 
 **Objetivo:** fuente unica de agentes, gobernanza completa, memoria P3.1 y continuidad (`handoff`, HAR, `resume`, `context`).
 

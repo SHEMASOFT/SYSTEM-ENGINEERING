@@ -47,14 +47,14 @@ MCP_VERSION = "2024-11-05"
 
 def _resolve_store(project):
     if project:
-        p = Path(project)
+        p = Path(project).resolve()
         if not (p / "PROJECT.json").exists():
             raise ValueError(f"no PROJECT.json in {p}")
         from se_core.artifacts import read_manifest
         manifest = read_manifest(p)
         pid = manifest.get("project_id", p.name)
         engine = MemoryEngine(root=repo_root())
-        return engine, pid
+        return engine, pid, p
 
     cwd = Path.cwd().resolve()
     repo = None
@@ -91,7 +91,7 @@ def _resolve_store(project):
             encoding="utf-8",
         )
     engine = MemoryEngine(root=repo_root(), global_store=store)
-    return engine, "PRJ-GLOBAL"
+    return engine, "PRJ-GLOBAL", None
 
 
 class MemoryServer:
@@ -213,12 +213,13 @@ class MemoryServer:
         return _resolve_store(project)
 
     def _search(self, args):
-        engine, pid = self._resolve(args.get("project"))
+        engine, pid, pdir = self._resolve(args.get("project"))
         result = engine.search(
             text=args["query"],
             project_id=pid if args.get("project") else None,
             types=args["types"].split(",") if args.get("types") else None,
             limit=args.get("limit", 10),
+            project_dir=pdir,
         )
         hits = result.get("hits", result.get("memories", []))
         compact = []
@@ -232,14 +233,14 @@ class MemoryServer:
         return {"hits": compact, "total": len(compact)}
 
     def _get(self, args):
-        engine, pid = self._resolve(args.get("project"))
-        record = engine.get(args["memory_id"], pid)
+        engine, pid, pdir = self._resolve(args.get("project"))
+        record = engine.get(args["memory_id"], pid, project_dir=pdir)
         if not record:
             return {"error": f"Memory {args['memory_id']} not found"}
         return record
 
     def _save(self, args):
-        engine, pid = self._resolve(args.get("project"))
+        engine, pid, pdir = self._resolve(args.get("project"))
         try:
             result = engine.add(
                 project_id=pid,
@@ -252,6 +253,7 @@ class MemoryServer:
                 source="mcp",
                 operation_id=args.get("operation_id"),
                 idempotency_key=args.get("idempotency_key"),
+                project_dir=pdir,
             )
         except Exception as e:
             return {"error": str(e)}
@@ -264,7 +266,7 @@ class MemoryServer:
             "decisions": args.get("decisions", []),
             "blockers": args.get("blockers", []),
         }
-        engine, pid = self._resolve(args.get("project"))
+        engine, pid, pdir = self._resolve(args.get("project"))
         try:
             result = engine.add(
                 project_id=pid,
@@ -276,18 +278,20 @@ class MemoryServer:
                 source="mcp",
                 operation_id=args.get("operation_id"),
                 idempotency_key=args.get("idempotency_key"),
+                project_dir=pdir,
             )
         except Exception as e:
             return {"error": str(e)}
         return result
 
     def _list(self, args):
-        engine, pid = self._resolve(args.get("project"))
+        engine, pid, pdir = self._resolve(args.get("project"))
         result = engine.query(
             project_id=pid if args.get("project") else None,
             types=args["types"].split(",") if args.get("types") else None,
             tags=args["tags"].split(",") if args.get("tags") else None,
             limit=args.get("limit", 20),
+            project_dir=pdir,
         )
         items = result.get("memories", [])
         compact = []

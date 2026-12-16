@@ -21,7 +21,7 @@
     "authorized_actions": {
       "type": "array",
       "uniqueItems": true,
-      "items": { "enum": ["READ", "ANALYZE", "WRITE_DOCS", "IMPLEMENT", "TEST", "DEPLOY", "DESTRUCTIVE"] }
+      "items": { "enum": ["READ", "ANALYZE", "WRITE_DOCS", "WRITE_MEMORY", "IMPLEMENT", "TEST", "DEPLOY", "DESTRUCTIVE"] }
     },
     "restrictions": { "type": "array", "items": { "type": "string" } },
     "capability_policy": {

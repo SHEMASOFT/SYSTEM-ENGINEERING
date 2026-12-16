@@ -232,7 +232,8 @@ def validate_agent_policy(data: dict, known: set, ops: dict) -> list:
     """Validate an agent contract capability declaration."""
     errors = []
     requires = (data or {}).get("capability_requires") or []
-    label = f"agent '{data.get('agent_id', '?')}'"
+    agent_label = data.get("agent_id") or data.get("id") or data.get("name") or "?"
+    label = f"agent '{agent_label}'"
     for cid in requires:
         if not CAPABILITY_ID_RE.match(cid):
             errors.append(f"{label}: invalid capability id '{cid}'")
@@ -435,12 +436,15 @@ def resolve_plan(root=None, project=None, agent=None, skill=None, task=None) -> 
             entry["conflicts"].append(msg)
 
     # Skill vs task write conflict (explicit re-grant of a forbidden write).
+    # Strict DENY precedence: a skill's write-forbidden constraint cannot be
+    # silently overridden to ALLOW/REQUIRED by a task policy.
     if skill_forbids_write and task is not None:
         policy = task.get("capability_policy") or {}
         for cid in known:
             if ops[cid] != OPERATION_WRITE:
                 continue
             if cid in (policy.get("requires") or []) or cid in (policy.get("allows") or []):
+                _set(cid, "DENY", "skill")
                 msg = (
                     f"task grants write capability '{cid}' but skill '{skill.get('skill_id', '?')}'"
                     " forbids writes"
@@ -454,9 +458,9 @@ def resolve_plan(root=None, project=None, agent=None, skill=None, task=None) -> 
         "status": "CONFLICT" if conflicts else "PASS",
         "context": {
             "project": (project or {}).get("project_id") if project else None,
-            "agent": (agent or {}).get("agent_id") if agent else None,
+            "agent": ((agent or {}).get("agent_id") or (agent or {}).get("id") or (agent or {}).get("name")) if agent else None,
             "skill": (skill or {}).get("skill_id") if skill else None,
-            "task": (task or {}).get("task_id") if task else None,
+            "task": ((task or {}).get("task_id") or (task or {}).get("id")) if task else None,
         },
         "capabilities": {
             cid: {

@@ -704,3 +704,26 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 **Limitaciones:** no se probaron llamadas de red contra APIs LLM externas (pruebas hermeticas con proveedores deterministas); el cierre de bypasses restantes de autoridad/capacidades y la auditoria de memoria P3.1 pasan a **Fase 1** (`TASK-0007`, `TASK-0032`).
 
 **Relaciones:** `REQ-0014`, `REQ-0015`, `TASK-0030`, `TASK-0031`, `GAP-0022`..`GAP-0029`.
+
+---
+
+## AEO-EVD-0019 — Fase 1: contratos de agentes, gobernanza, memoria P3.1 y continuidad
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-16 |
+| Rama | `feat/aeo-phase1-coherence-memory-continuity` |
+| Base | `main@beb8a38` (`VERSION 0.12.0`) |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Cambios verificados en Fase 1 (`AEO-TASK-0032`):**
+
+1. **Incremento 1.1 (`GAP-0030`)**: regla `shema-ai-coordinador` en `allOf` de `SCHEMAS/agent-contract.schema.json`; `WRITE_MEMORY` en `SCHEMAS/task/task.schema.json`; `AgentRunner._get_system_prompt` deriva el prompt canonicamente desde `AGENTS/*/agent.json` (`render_contract_system_prompt`). Pruebas en `TESTS/test_phase1_agent_contracts.py`.
+2. **Incremento 1.2 (`GAP-0029`)**: cierre de bypass `FAIL==FAIL` bajo `verdict=PASS` en `SCRIPTS/se_core/ceremony.py`; IDs canonicos de agente/tarea y precedencia estricta `DENY` en `SCRIPTS/se_core/capabilities.py`; rechazo fail-closed de tokens vacios o solo espacios en `SCRIPTS/se_core/authority.py`. Pruebas en `TESTS/test_phase1_governance_hardening.py`.
+3. **Incremento 1.3 (`GAP-0032`, `GAP-0041`)**: exclusion de `__applied_operations` en `SCRIPTS/se_core/memory/fingerprint.py`; correccion de `ledger.record_fingerprint` en `MemoryEngine._recover_pending_operation`; soporte de `project_dir` externo en `MemoryEngine.gc()` y en todos los handlers MCP de `SCRIPTS/se_core/mcp/memory_server.py`. Pruebas en `TESTS/test_phase1_memory_p31.py`.
+4. **Incremento 1.4 (`GAP-0033`)**: eliminacion de prefijo `se` duplicado en `cmd_resume` y emision JSON valida en `se handoff create --json` (`SCRIPTS/se_core/commands.py`). Pruebas en `TESTS/test_phase1_continuity.py`.
+
+**Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate` PASS, `se validate --project DOCS/initiatives/AEO` PASS, `release_master.py --check --ci` PASS, `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
+
+**Relaciones:** `REQ-0016`, `TASK-0032`, `GAP-0029`, `GAP-0030`, `GAP-0032`, `GAP-0033`, `GAP-0041`, `ADR-1006`.
