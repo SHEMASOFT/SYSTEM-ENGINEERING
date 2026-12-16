@@ -680,7 +680,7 @@ class MemoryEngine:
         record_project_dir, existing_record = self._load_record(memory_id, None, project_dir)
         if record_project_dir and existing_record:
             # Verify fingerprint matches the pending event's fingerprint
-            existing_fp = fingerprint.record_fingerprint(existing_record.to_dict())
+            existing_fp = ledger.record_fingerprint(existing_record.to_dict())
             if existing_fp == pending_fp:
                 # Record exists and matches - mark completed
                 completed = ledger.build_completed_event(pending_event)
@@ -1747,6 +1747,7 @@ class MemoryEngine:
         tag_filter: Optional[List[str]] = None,
         state_filter: Optional[List[str]] = None,
         dry_run: bool = False,
+        project_dir: Optional[Path] = None,
     ) -> Dict[str, Any]:
         """Garbage collect expired/eligible memories.
 
@@ -1763,21 +1764,30 @@ class MemoryEngine:
             tag_filter: Only consider memories with ALL these tags
             state_filter: Only consider memories in these states (default: ["archived", "deprecated"])
             dry_run: If True, only report what would be deleted
+            project_dir: Optional explicit project directory (managed workspace outside PROJECTS/)
 
         Returns:
             Dict with deleted_count, deleted_ids, skipped_protected, scanned_count
         """
         from datetime import datetime, timezone
 
-        # Determine projects to scan
-        if project_id:
-            projects = [project_id]
+        # Determine projects to scan as (pid, explicit_dir) pairs
+        targets: List[tuple] = []
+        if project_dir is not None:
+            resolved_dir = Path(project_dir).resolve()
+            pid = project_id
+            if not pid and (resolved_dir / "PROJECT.json").exists():
+                pid = read_manifest(resolved_dir).get("project_id", resolved_dir.name)
+            targets.append((pid or resolved_dir.name, resolved_dir))
+        elif project_id:
+            targets.append((project_id, None))
         else:
-            # Scan all projects under repo_root
-            projects = []
-            for p in (self.root / "PROJECTS").iterdir():
-                if p.is_dir() and (p / "PROJECT.json").exists():
-                    projects.append(p.name)
+            projects_root = self.root / "PROJECTS"
+            if projects_root.is_dir():
+                for p in projects_root.iterdir():
+                    if p.is_dir() and (p / "PROJECT.json").exists():
+                        pid = read_manifest(p).get("project_id", p.name)
+                        targets.append((pid, p))
 
         deleted_count = 0
         deleted_ids = []
@@ -1785,24 +1795,24 @@ class MemoryEngine:
         scanned_count = 0
         now = datetime.now(timezone.utc)
 
-        for pid in projects:
+        for pid, explicit_dir in targets:
             try:
-                project_dir = self._find_project_dir(pid)
-                if not project_dir:
+                pdir = self._find_project_dir(pid, explicit_dir)
+                if not pdir:
                     continue
             except Exception:
                 continue
 
-            mem_dir = project_dir / "memories"
+            mem_dir = pdir / "memories"
             if not mem_dir.exists():
                 continue
 
             # Execute GC for this project under store_session
             try:
-                with store_session(project_dir) as session:
+                with store_session(pdir) as session:
                     # Verify ledger integrity
                     try:
-                        ledger.verify_ledger(project_dir)
+                        ledger.verify_ledger(pdir)
                     except ledger.LedgerCorruptionError as e:
                         raise ValueError(f"Ledger corrupted for project {pid}: {e}") from e
 
@@ -1811,7 +1821,7 @@ class MemoryEngine:
                         try:
                             # Extract memory_id from filename (MEM-XXXX.json -> MEM-XXXX)
                             memory_id = mem_file.stem
-                            project_dir, record = self._load_record(memory_id, pid)
+                            _, record = self._load_record(memory_id, pid, pdir)
                             if not record:
                                 continue
 

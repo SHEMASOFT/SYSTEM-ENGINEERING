@@ -114,6 +114,10 @@
   },
   "allOf": [
     {
+      "if": { "properties": { "role": { "const": "shema-ai-coordinador" } }, "required": ["role"] },
+      "then": { "properties": { "name": { "const": "shema-ai-coordinador" } } }
+    },
+    {
       "if": { "properties": { "role": { "const": "coordinator" } }, "required": ["role"] },
       "then": { "properties": { "name": { "const": "coordinator" } } }
     },

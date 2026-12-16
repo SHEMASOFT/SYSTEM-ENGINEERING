@@ -305,7 +305,10 @@ def cmd_resume(args) -> int:
         # Execute the resume command
         # SE_ENTRY is the path to the se.py entry point
         se_entry = repo_root() / "SCRIPTS" / "se.py"
-        cmd_parts = [sys.executable, str(se_entry)] + shlex.split(command)
+        tokens = shlex.split(command)
+        if tokens and tokens[0] in ("se", "se.py"):
+            tokens = tokens[1:]
+        cmd_parts = [sys.executable, str(se_entry)] + tokens
         try:
             result = subprocess.run(
                 cmd_parts,
@@ -7955,10 +7958,29 @@ def _cmd_handoff_create(args, project: Path, manifest: dict, project_id: str) ->
 
     # Write HANDOFF.json
     handoff_path = project / "HANDOFF.json"
-    if handoff_path.exists() and not args.force:
+    existed = handoff_path.exists() and not getattr(args, "force", False)
+    if not existed:
+        write_json_atomic(handoff_path, handoff)
+
+    if wants_json(args):
+        envelope = build_envelope(
+            "handoff",
+            "PASS",
+            scope="identity",
+            project={"project_id": project_id, "lifecycle_state": handoff.get("lifecycle_state")},
+            lifecycle={"state": handoff.get("lifecycle_state")},
+            authority=handoff.get("authority"),
+            details={
+                "path": str(handoff_path),
+                "written": not existed,
+                "handoff": handoff,
+            },
+            source_root=str(project),
+        )
+        print(render_json(envelope))
+    elif existed:
         print(f"INFO: {handoff_path} already exists; keeping it (use --force to overwrite)")
     else:
-        write_json_atomic(handoff_path, handoff)
         print(f"PASS: created HANDOFF.json at {handoff_path}")
 
     return 0

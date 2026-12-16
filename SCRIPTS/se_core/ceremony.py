@@ -219,6 +219,11 @@ def _rdd_reason(
                     f"evidence {evd_id} result mismatch: EVD has {evd_result!r}, "
                     f"receipt claims {rdd_result!r}"
                 )
+            if verdict == "PASS" and evd_result in {"FAIL", "BLOCKED"}:
+                return (
+                    f"evidence {evd_id} has result {evd_result!r}, "
+                    "which contradicts a PASS verdict"
+                )
     unresolved = sorted(
         {
             str((entry or {}).get("id") or "(missing id)")

@@ -541,32 +541,57 @@ Return results as JSON with the following structure:
         
         return summarized
 
+    @staticmethod
+    def render_contract_system_prompt(agent_config: Dict[str, Any], agent_name: str) -> str:
+        """Render a deterministic system prompt directly from an agent contract.
+
+        ``AGENTS/<name>/agent.json`` is the single source of truth for agent
+        identity, permissions, restrictions and responsibilities.
+        """
+        explicit = agent_config.get("system_prompt")
+        if isinstance(explicit, str) and explicit.strip():
+            return explicit.strip()
+
+        purpose = agent_config.get("purpose") or agent_config.get("description")
+        responsibilities = agent_config.get("responsibilities") or []
+        permissions = agent_config.get("permissions") or []
+        restrictions = agent_config.get("restrictions") or []
+        verification = agent_config.get("verification_requirements") or []
+        delegation = agent_config.get("delegation_instructions") or []
+        if not (purpose or responsibilities or permissions or restrictions):
+            return ""
+
+        lines = [f"You are the `{agent_config.get('name', agent_name)}` agent for SYSTEM-ENGINEERING."]
+        if purpose:
+            lines.append(f"\nPurpose: {purpose}")
+        if responsibilities:
+            lines.append("\nResponsibilities:")
+            lines.extend(f"- {item}" for item in responsibilities)
+        if permissions:
+            lines.append(f"\nPermissions: {', '.join(permissions)}")
+        if restrictions:
+            lines.append("\nRestrictions:")
+            lines.extend(f"- {item}" for item in restrictions)
+        if verification:
+            lines.append("\nVerification Requirements:")
+            lines.extend(f"- {item}" for item in verification)
+        if delegation:
+            lines.append("\nDelegation Instructions:")
+            lines.extend(f"- {item}" for item in delegation)
+        return "\n".join(lines)
+
     def _get_system_prompt(self) -> str:
-        """Get system prompt for this agent."""
-        # Try to load from prompts directory
+        """Get system prompt from the canonical agent contract (single source of truth)."""
+        rendered = self.render_contract_system_prompt(self.agent_config, self.agent_name)
+        if rendered:
+            return rendered
+
+        # Legacy fallback only when an agent contract lacks prompt/contract fields
         prompt_path = self.root / "TEMPLATES" / "prompts" / "personas" / f"{self.agent_name}.md"
         if prompt_path.exists():
             return prompt_path.read_text(encoding="utf-8")
-        
-        # Fallback to agent config
-        system_prompt = self.agent_config.get("system_prompt", "")
-        if system_prompt:
-            return system_prompt
-        
-        # Default based on agent name
-        defaults = {
-            "analyst": "You are a senior systems analyst. Analyze requirements, identify risks, and propose solutions.",
-            "architect": "You are a senior software architect. Design systems, create technical specifications, and make architectural decisions.",
-            "implementer": "You are a senior software engineer. Implement features, write clean code, and follow best practices.",
-            "tester": "You are a senior QA engineer. Design tests, verify implementations, and ensure quality.",
-            "reviewer": "You are a senior code reviewer. Review code for correctness, security, and maintainability.",
-            "planner": "You are a technical planner. Create execution plans, estimate effort, and identify dependencies.",
-            "coordinator": "You are a technical coordinator. Coordinate tasks, manage dependencies, and track progress.",
-            "explorer": "You are a code explorer. Analyze codebases, find patterns, and document findings.",
-            "security": "You are a security engineer. Identify vulnerabilities, assess risks, and enforce security policies.",
-            "documentation": "You are a technical writer. Create clear, accurate documentation.",
-        }
-        return defaults.get(self.agent_name, f"You are a {self.agent_name}. Execute tasks professionally.")
+
+        return f"You are a {self.agent_name}. Execute tasks professionally."
 
     def run(
         self,

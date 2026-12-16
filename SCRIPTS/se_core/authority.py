@@ -83,7 +83,7 @@ def verify(presented: str, *, source: str) -> tuple[bool, dict]:
     token -- and is empty when verification fails. The token itself is never
     echoed or recorded. Fail closed when no stored token is readable.
     """
-    if not presented:
+    if not isinstance(presented, str) or not presented.strip():
         return False, {}
     stored = load_token()
     if stored is None:
