@@ -7,8 +7,6 @@ from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Optional
 
-import httpx
-
 
 class ModelSelectionError(Exception):
     """Raised when model selection is invalid or cannot be applied."""
@@ -160,8 +158,83 @@ def resolve_agent_model(project_root: Path, agent_name: str) -> str | None:
     return None
 
 
-def save_model_config(project_root: Path, global_model: str | None = None, agent_overrides: dict | None = None) -> bool:
-    """Save model configuration to opencode.jsonc."""
+def _runner_llm_config_path() -> Path:
+    """Location of the repo-level LLM config consumed by ``AgentRunner``."""
+    return Path(__file__).resolve().parents[3] / "SCRIPTS" / "se_core" / "llm" / "se-llm-config.json"
+
+
+def _split_model_spec(model_spec: str | None) -> tuple[str | None, str | None, str | None]:
+    """Split ``provider/model[variant]`` into ``(provider, model, variant)``."""
+    if not model_spec:
+        return None, None, None
+    spec = model_spec.strip()
+    variant = None
+    if "[" in spec and spec.endswith("]"):
+        spec, variant = spec[:-1].split("[", 1)
+    if "/" in spec:
+        provider, model = spec.split("/", 1)
+    else:
+        provider, model = None, spec
+    return (provider or None), (model or None), variant or None
+
+
+def sync_runner_llm_config(
+    global_model: str | None,
+    agent_overrides: dict | None,
+    path: Path | None = None,
+) -> bool:
+    """Mirror the selected model into the config ``AgentRunner`` reads.
+
+    ``se shema-ai model`` writes ``opencode.jsonc`` for the OpenCode runtime;
+    the Python runner reads ``SCRIPTS/se_core/llm/se-llm-config.json``. Without
+    this sync, configuring a model had no effect on ``se orchestrate`` or
+    ``se subagent`` (P0-03 split-brain). Temperature, max_tokens and other
+    runner-only settings already present in the file are preserved.
+    """
+    target = path or _runner_llm_config_path()
+    if not target.parent.exists():
+        return False
+
+    data: dict = {}
+    if target.exists():
+        try:
+            loaded = json.loads(target.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except (json.JSONDecodeError, OSError):
+            data = {}
+
+    provider, model, _variant = _split_model_spec(global_model)
+    if provider:
+        data["provider"] = provider
+    if model:
+        data["model"] = model
+
+    agents: dict = {}
+    for agent_name, override in (agent_overrides or {}).items():
+        entry = {}
+        for key in ("provider", "model", "variant"):
+            value = getattr(override, key, None)
+            if value:
+                entry[key] = value
+        if entry:
+            agents[agent_name] = entry
+    if agents:
+        data["agents"] = agents
+    else:
+        data.pop("agents", None)
+
+    target.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return True
+
+
+def save_model_config(
+    project_root: Path,
+    global_model: str | None = None,
+    agent_overrides: dict | None = None,
+    runner_config_path: Path | None = None,
+) -> bool:
+    """Save model configuration to opencode.jsonc and the runner LLM config."""
     config_path = project_root / "opencode.jsonc"
     if not config_path.exists():
         config_path = project_root / ".opencode" / "opencode.jsonc"
@@ -193,23 +266,36 @@ def save_model_config(project_root: Path, global_model: str | None = None, agent
 
     # Write back preserving formatting as much as possible
     config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+
+    # Keep the runtime that actually executes agents (AgentRunner) in sync.
+    sync_runner_llm_config(global_model, agent_overrides, path=runner_config_path)
     return True
 
 
 async def reload_opencode_config(project_root: Path) -> bool:
     """Trigger OpenCode hot reload via API."""
+    # httpx is optional: keep it lazy so importing this module (and the
+    # runtime adapters that depend on it) never requires httpx installed.
+    try:
+        import httpx
+    except ImportError:
+        httpx = None
+
     # Try HTTP API
     ports = [49374, 49375, 49376, 49377, 49378]
-    for port in ports:
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                resp = await client.post(f"http://localhost:{port}/api/config/reload")
-                if resp.status_code == 200:
-                    return True
-        except Exception:
-            continue
+    if httpx is not None:
+        for port in ports:
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    resp = await client.post(f"http://localhost:{port}/api/config/reload")
+                    if resp.status_code == 200:
+                        return True
+            except Exception:
+                continue
 
     # Try CLI
+    import subprocess
+
     try:
         result = subprocess.run(
             ["opencode", "config", "reload"],
@@ -223,6 +309,3 @@ async def reload_opencode_config(project_root: Path) -> bool:
         pass
 
     return False
-
-
-import subprocess  # noqa: E402

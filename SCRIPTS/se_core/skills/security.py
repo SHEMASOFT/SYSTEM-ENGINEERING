@@ -6,13 +6,16 @@ checks on SKILL.md and SKILL.json content. Cannot prove a skill is safe.
 
 from __future__ import annotations
 
+import os
 import re
+from pathlib import Path
 from typing import Any, Dict, List
 
 # Patterns that indicate potential security risks in skill content
 SUSPICIOUS_PATTERNS = [
     (r"rm\s+-rf", "destructive command: rm -rf"),
     (r"del\s+/[sfq]", "destructive command: del /s or /f or /q"),
+    (r"shutil\.rmtree\s*\(", "destructive command: shutil.rmtree()"),
     (r"curl\s+.*\|\s*(bash|sh|python)", "pipe to shell: curl | bash/sh/python"),
     (r"wget\s+.*\|\s*(bash|sh|python)", "pipe to shell: wget | bash/sh/python"),
     (r"eval\s*\(", "dynamic code execution: eval()"),
@@ -20,6 +23,7 @@ SUSPICIOUS_PATTERNS = [
     (r"os\.system\s*\(", "shell execution: os.system()"),
     (r"subprocess\.(call|run|Popen)\s*\(", "shell execution: subprocess"),
     (r"__import__\s*\(", "dynamic import: __import__()"),
+    (r"importlib\.import_module\s*\(", "dynamic import: importlib.import_module()"),
     (r"base64\.b64decode", "base64 decoding (possible obfuscation)"),
     (r"password|secret|token|api[_\s-]?key|credential", "possible credential reference"),
     (r"requests\.(get|post|put|delete)\s*\(", "network request: requests"),
@@ -32,6 +36,21 @@ SUSPICIOUS_PATTERNS = [
 SEVERITY_HIGH = "high"
 SEVERITY_MEDIUM = "medium"
 SEVERITY_LOW = "low"
+
+_HIGH_MARKERS = ("destructive", "pipe to shell", "dynamic import", "exec", "eval")
+_MEDIUM_MARKERS = ("network", "credential", "shell")
+
+# Bundled files scanned in addition to SKILL.md (which the caller passes in)
+_SCANNED_DIRS = ("scripts", "references", "assets")
+_MAX_SCAN_BYTES = 1024 * 1024
+
+
+def _severity_for(description: str) -> str:
+    if any(marker in description for marker in _HIGH_MARKERS):
+        return SEVERITY_HIGH
+    if any(marker in description for marker in _MEDIUM_MARKERS):
+        return SEVERITY_MEDIUM
+    return SEVERITY_LOW
 
 
 def scan_skill_content(content: str, filename: str = "SKILL.md") -> List[Dict[str, Any]]:
@@ -51,22 +70,46 @@ def scan_skill_content(content: str, filename: str = "SKILL.md") -> List[Dict[st
         for pattern, description in SUSPICIOUS_PATTERNS:
             match = re.search(pattern, line, re.IGNORECASE)
             if match:
-                # Determine severity
-                if "destructive" in description or "exec" in description or "eval" in description:
-                    severity = SEVERITY_HIGH
-                elif "network" in description or "credential" in description or "shell" in description:
-                    severity = SEVERITY_MEDIUM
-                else:
-                    severity = SEVERITY_LOW
-
                 findings.append({
                     "pattern": description,
-                    "severity": severity,
+                    "severity": _severity_for(description),
                     "line": i,
                     "snippet": line.strip()[:120],
                     "file": filename,
                 })
     return findings
+
+
+def _iter_bundled_text_files(skill_dir: Path):
+    """Yield (relative_name, text) for bundled text files, skipping unsafe or binary ones."""
+    candidates: List[Path] = []
+    sidecar = skill_dir / "SKILL.json"
+    if sidecar.is_file() and not sidecar.is_symlink():
+        candidates.append(sidecar)
+    for sub in _SCANNED_DIRS:
+        base = skill_dir / sub
+        if not base.is_dir() or base.is_symlink():
+            continue
+        for root, dirs, files in os.walk(base, followlinks=False):
+            dirs[:] = sorted(d for d in dirs if not (Path(root) / d).is_symlink())
+            for fname in sorted(files):
+                candidates.append(Path(root) / fname)
+    for path in candidates:
+        if path.is_symlink() or not path.is_file():
+            continue
+        try:
+            if path.stat().st_size > _MAX_SCAN_BYTES:
+                continue
+            raw = path.read_bytes()
+        except OSError:
+            continue
+        if b"\x00" in raw:
+            continue  # binary
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        yield path.relative_to(skill_dir).as_posix(), text
 
 
 def scan_skill_dir(skill_dir: str, skill_md_content: str, skill_json: Dict[str, Any]) -> Dict[str, Any]:
@@ -80,6 +123,13 @@ def scan_skill_dir(skill_dir: str, skill_md_content: str, skill_json: Dict[str, 
     - issues: list of structural issues
     """
     findings = scan_skill_content(skill_md_content, "SKILL.md")
+    scanned_files = ["SKILL.md"]
+    if skill_dir:
+        root = Path(skill_dir)
+        if root.is_dir() and not root.is_symlink():
+            for rel_name, text in _iter_bundled_text_files(root):
+                findings.extend(scan_skill_content(text, rel_name))
+                scanned_files.append(rel_name)
 
     issues = []
 
@@ -119,4 +169,5 @@ def scan_skill_dir(skill_dir: str, skill_md_content: str, skill_json: Dict[str, 
         "has_source": has_source,
         "issues": issues,
         "finding_count": len(findings),
+        "scanned_files": scanned_files,
     }

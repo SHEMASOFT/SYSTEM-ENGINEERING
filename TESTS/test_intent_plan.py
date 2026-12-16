@@ -107,19 +107,19 @@ class IntentCommandTests(unittest.TestCase):
             code, out = support.run_cli(
                 "intent", "--project", str(project), "--objective", "OBJ-0001", "--json"
             )
-            # The OBJECTIVE artifact has no SCOPE, so the derived intent is
-            # incomplete against se.intent/1 -> FAIL with a scope error, while
-            # the mapped fields themselves are correct.
-            self.assertEqual(code, 1, out)
+            # The OBJECTIVE artifact has no SCOPE field; its description is the
+            # declared scope, so `se intent --objective` is now derivable (P0-05).
+            self.assertEqual(code, 0, out)
             data = _load(out)
             self.assertEqual(data["contract"], "se.intent/1")
-            self.assertEqual(data["status"], "FAIL")
+            self.assertEqual(data["status"], "PASS")
             self.assertEqual(data["source"], {"objective_id": "OBJ-0001"})
             self.assertEqual(data["intent"]["objective"], "Objective title")
+            self.assertTrue(data["intent"]["scope"])
             self.assertEqual(
                 data["intent"]["success_criteria"], ["Observable success criterion."]
             )
-            self.assertTrue(any("scope" in e for e in data["validation"]["errors"]))
+            self.assertEqual(data["validation"]["errors"], [])
 
     def test_intent_requires_source(self):
         with tempfile.TemporaryDirectory() as tmp:

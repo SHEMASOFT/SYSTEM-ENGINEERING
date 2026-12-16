@@ -195,7 +195,8 @@ def create_provider_from_config(config: Dict[str, Any]) -> "LLMProvider":
         "provider_options": {
             "api_key_env": "OPENAI_API_KEY",
             "base_url": "https://api.openai.com/v1",
-            "organization": "org-id"
+            "organization": "org-id",
+            "timeout": 300
         }
     }
     
@@ -205,8 +206,8 @@ def create_provider_from_config(config: Dict[str, Any]) -> "LLMProvider":
     Returns:
         LLMProvider instance
     """
-    provider = config.get("provider", "").lower()
-    model = config.get("model", "")
+    provider = (config.get("provider") or "").lower()
+    model = config.get("model") or ""
     
     if not provider or not model:
         raise ValueError("Provider and model required in LLM config")
@@ -243,7 +244,11 @@ def create_provider_from_config(config: Dict[str, Any]) -> "LLMProvider":
     if api_key:
         kwargs["api_key"] = api_key
     
-    return create_provider(provider=provider, model=config["model"], **kwargs)
+    # Optional timeout
+    if "timeout" in provider_options:
+        kwargs["timeout"] = provider_options["timeout"]
+    
+    return create_provider(provider=provider, model=model, **kwargs)
 
 
 def register_provider(name: str, provider_cls: type) -> None:
