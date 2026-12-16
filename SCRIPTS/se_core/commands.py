@@ -953,7 +953,10 @@ def _intent_from_objective(project: Path, objective_id: str, project_id: str) ->
         "objective": str(obj.get("title") or ""),
         "project_id": str(obj.get("project_id") or project_id),
         "context": str(obj.get("description") or ""),
-        "scope": "",
+        # An OBJECTIVE carries no explicit SCOPE field; its description is the
+        # declared scope of the work. Leaving it empty made every
+        # `se intent --objective` derivation fail validation.
+        "scope": str(obj.get("description") or obj.get("title") or ""),
         "restrictions": [],
         "success_criteria": list(obj.get("success_criteria") or []),
     }
@@ -1315,7 +1318,7 @@ def cmd_plan(args) -> int:
                 "dependencies": [],
                 "parent_task": None,
                 "subtasks": [],
-                "authorized_actions": ["READ", "ANALYZE", "WRITE_DOCS"],
+                "authorized_actions": ["READ", "ANALYZE", "WRITE_DOCS", "IMPLEMENT"],
                 "restrictions": ["No production access.", "No destructive actions."],
                 "acceptance_criteria": ["Meets the linked requirement's acceptance criteria."],
                 "verification": "To be defined.",
@@ -1770,10 +1773,12 @@ def _execute_task(project: Path, task: dict, dry_run: bool = False) -> dict:
             "success": True,
             "task_id": task_id,
             "status": "DONE" if execution_result == "PASS" else execution_result,
-            "evidence": evidence.get("id") if evidence else None,
-            "artifact": artifact.get("artifact_id") if artifact else None,
+            # execute.schema.json types these as objects: emit the records, not
+            # bare identifiers, so `se execute --json` validates.
+            "evidence": evidence if evidence and "id" in evidence else None,
+            "artifact": artifact if artifact and "artifact_id" in artifact else None,
             "error": None,
-            "receipt": receipt.get("receipt_id"),
+            "receipt": receipt,
         }
     except Exception as exc:
             # Fail-closed: mark BLOCKED on any exception
@@ -1875,6 +1880,21 @@ def cmd_execute(args) -> int:
         if task.get("status") == "DONE" and not getattr(args, "force", False):
             results.append({"success": True, "task_id": tid, "status": "SKIPPED (already DONE)", "skipped": True})
             continue
+
+        # A cancelled or blocked task is not executable. Refuse it explicitly
+        # instead of running it as if it were READY.
+        if task.get("status") in {"CANCELLED", "BLOCKED"}:
+            reason = task.get("blocked_reason") or f"task status is {task.get('status')}"
+            results.append({
+                "success": False,
+                "task_id": tid,
+                "status": f"SKIPPED ({task.get('status')})",
+                "error": reason,
+                "skipped": True,
+            })
+            if not getattr(args, "continue_on_error", False):
+                break
+            continue
         
         # Check dependencies satisfied (FASE 4 - DEF-2)
         deps = task.get("dependencies") or []
@@ -1887,7 +1907,8 @@ def cmd_execute(args) -> int:
                     unsat.append(dep)
             if unsat:
                 err = f"dependencies not satisfied: {', '.join(sorted(unsat))}"
-                _update_task_status(project, task, "BLOCKED", reason=err)
+                if not args.dry_run:
+                    _update_task_status(project, task, "BLOCKED", reason=err)
                 res = {"success": False, "task_id": tid, "error": err, "skipped": True}
                 results.append(res)
                 if not getattr(args, "continue_on_error", False):
@@ -1898,6 +1919,15 @@ def cmd_execute(args) -> int:
         result = _execute_task(project, task, dry_run=args.dry_run)
         if result is not None:
             results.append(result)
+            if result.get("success", False):
+                # Refresh in-memory state so a downstream dependency sees the
+                # task the run just completed (previously it read stale state
+                # and marked dependents BLOCKED).
+                task["status"] = "DONE"
+                if not args.dry_run:
+                    latest = project / "tasks" / f"{tid}.json"
+                    if latest.exists():
+                        task.update(load_json(latest))
             if not result.get("success", False) and not getattr(args, "continue_on_error", False):
                 break
             continue
@@ -1913,7 +1943,9 @@ def cmd_execute(args) -> int:
     # Test expects executed==1 for actual execution. For our case INFO means executed with no effect; but test says "actual_creates_evidence_and_artifact" and expects executed==1
     # Need to align: if result.success and not skipped, count as executed
     executed = [r for r in results if r.get("success") and not r.get("skipped")]
-    failed = [r for r in results if not r.get("success") and not r.get("skipped")]
+    # A skipped result that is not a successful no-op (already DONE) is a
+    # refusal: cancelled/blocked tasks and unmet dependencies must fail the run.
+    failed = [r for r in results if not r.get("success")]
     skipped = [r for r in results if r.get("skipped")]
     
     overall_status = "PASS"
@@ -1929,27 +1961,13 @@ def cmd_execute(args) -> int:
         "failed": len(failed),
         "skipped": len(skipped),
         "results": results,
-        "execution_receipts": [r["receipt"] for r in results if r.get("receipt")],
+        "execution_receipts": [
+            r["receipt"]
+            for r in results
+            if isinstance(r.get("receipt"), dict)
+        ],
         "observation": {"observed_at": now_utc(), "tool": "se", "source_root": str(repo_root())},
     }
-    # Load full receipts if needed (tests expect full objects with evidence_ids/artifact_ids)
-    try:
-        recs = []
-        for r in results:
-            rid = r.get("receipt")
-            if not rid:
-                continue
-            rpath = project / "execution_receipts" / f"{rid}.json"
-            if rpath.exists():
-                try:
-                    recs.append(load_json(rpath))
-                except Exception:
-                    recs.append(rid)
-            else:
-                recs.append(rid)
-        envelope["execution_receipts"] = recs
-    except Exception:
-        pass
     if wants_json(args):
         print(render_json(envelope))
     
@@ -1962,11 +1980,36 @@ def cmd_execute(args) -> int:
             if r.get("skipped"):
                 print(f"  SKIPPED: {r['task_id']} ({r.get('status', r.get('error'))})")
             elif r["success"]:
-                print(f"  DONE:    {r['task_id']} (evidence: {r.get('evidence') or 'none'}, artifact: {r.get('artifact') or 'none'})")
+                evidence = r.get("evidence")
+                artifact = r.get("artifact")
+                evidence_id = (
+                    evidence.get("id") if isinstance(evidence, dict) else evidence
+                )
+                artifact_id = (
+                    artifact.get("artifact_id")
+                    if isinstance(artifact, dict)
+                    else artifact
+                )
+                print(
+                    f"  DONE:    {r['task_id']} "
+                    f"(evidence: {evidence_id or 'none'}, "
+                    f"artifact: {artifact_id or 'none'})"
+                )
             else:
                 print(f"  FAILED:  {r['task_id']} - {r.get('error')}")
     
     return 0 if overall_status == "PASS" else 1
+
+
+def _first_or_none(values):
+    """First element of a list, or None for empty/missing lists.
+
+    `se observe --json` used to index `[0]` unconditionally, so an evidence or
+    artifact with no related task crashed with IndexError.
+    """
+    if not values:
+        return None
+    return values[0]
 
 
 def cmd_observe(args) -> int:
@@ -2004,12 +2047,21 @@ def cmd_observe(args) -> int:
                 "pending": [{"id": t.get("id"), "title": t.get("title")} for t in pending],
             },
             "evidence": [
-                {"id": e.get("id"), "task": e.get("related_tasks", [None])[0], "result": e.get("result")}
+                {
+                    "id": e.get("id"),
+                    "task": _first_or_none(e.get("related_tasks")),
+                    "result": e.get("result"),
+                }
                 for e in exec_evidence
             ],
             "artifacts": [
-                {"id": a.get("artifact_id"), "task": a.get("produced_by", [None])[0], "kind": a.get("kind"),
-                 "location": a.get("location"), "checksum": a.get("checksum")}
+                {
+                    "id": a.get("artifact_id"),
+                    "task": _first_or_none(a.get("produced_by")),
+                    "kind": a.get("kind"),
+                    "location": a.get("location"),
+                    "checksum": a.get("checksum"),
+                }
                 for _, a in artifacts
             ],
             "execution_receipts": list(receipts.values()),
@@ -3735,6 +3787,7 @@ def cmd_release(args) -> int:
     releases, _ = collection(project, "release")
     release_id = next_id("release", releases)
     timestamp = now_utc()
+    approver = args.by or manifest.get("owner") or "owner"
     release = {
         "schema_version": "1",
         "id": release_id,
@@ -3747,7 +3800,7 @@ def cmd_release(args) -> int:
         "deployment_method": "",
         "rollback": "",
         "approval": {
-            "approved_by": args.by or "",
+            "approved_by": approver,
             "approved_at": timestamp,
             "status": "APPROVED" if args.approve else "PENDING",
         },
@@ -3757,11 +3810,9 @@ def cmd_release(args) -> int:
         "created_at": timestamp,
         "updated_at": timestamp,
         "owner": manifest.get("owner"),
-        "author": args.by or manifest.get("owner"),
+        "author": approver,
         "metadata": {},
     }
-    if args.approve:
-        release["approval"]["approved_by"] = args.by or manifest.get("owner") or "owner"
 
     errors = validate(release, load_schemas()["release"])
     if errors:
@@ -3776,7 +3827,9 @@ def cmd_release(args) -> int:
     else:
         g6 = evaluate_gate(project, "G6")
         if g6["status"] == "FAIL":
-            print("WARN: automated acceptance conditions (G6) are not met; owner approval was still recorded.")
+            # P0-09: Release approval requires G6 to pass (automated acceptance conditions)
+            print("FAIL: automated acceptance conditions (G6) are not met; approval blocked.")
+            return 1
     return 0
 
 
@@ -5755,13 +5808,20 @@ def run_consistency_checks(project: Path, root: Path, args) -> int:
         tasks, _ = collection(project, "task")
         task_data = [d for _, d in tasks]
 
+        # Receipts are keyed by receipt_id, so consistency must map them by
+        # task_id before comparing against task state.
+        task_ids_with_receipts = set()
+        for r in receipts.values():
+            tid = r.get("task_id")
+            if tid:
+                task_ids_with_receipts.add(tid)
+
         # Check IN_PROGRESS tasks don't have receipts (they shouldn't be complete)
         in_progress = [t for t in task_data if t.get("status") == "IN_PROGRESS"]
-        in_progress_with_receipt = []
-        for t in in_progress:
-            tid = t.get("id")
-            if tid and tid in receipts:
-                in_progress_with_receipt.append(tid)
+        in_progress_with_receipt = [
+            t.get("id") for t in in_progress
+            if t.get("id") and t.get("id") in task_ids_with_receipts
+        ]
 
         if in_progress_with_receipt:
             add_finding("CON-05", "FAIL", f"IN_PROGRESS tasks have receipts (should not): {in_progress_with_receipt}", obj="tasks")
@@ -5770,21 +5830,22 @@ def run_consistency_checks(project: Path, root: Path, args) -> int:
 
         # Check DONE tasks have receipts (already covered in CON-01, but verify status consistency)
         done_tasks = [t for t in task_data if t.get("status") == "DONE"]
-        done_without_receipt = []
-        for t in done_tasks:
-            tid = t.get("id")
-            if tid and tid not in receipts:
-                done_without_receipt.append(tid)
+        done_without_receipt = [
+            t.get("id") for t in done_tasks
+            if t.get("id") and t.get("id") not in task_ids_with_receipts
+        ]
 
         if done_without_receipt:
             add_finding("CON-05", "FAIL", f"DONE tasks without receipt: {done_without_receipt}", obj="tasks")
         else:
             add_finding("CON-05", "PASS", "Execution states consistent with receipts", obj="tasks")
 
-        # Check receipt statuses are valid
+        # Check receipt statuses are valid. Real receipts are written with
+        # status DONE (result PASS/INFO); legacy values remain accepted.
+        valid_statuses = {"DONE", "PASS", "FAIL", "BLOCKED", "DRY_RUN"}
         invalid_receipt_status = []
         for rid, r in receipts.items():
-            if r.get("status") not in {"PASS", "FAIL", "BLOCKED", "DRY_RUN"}:
+            if r.get("status") not in valid_statuses:
                 invalid_receipt_status.append(f"{rid}: {r.get('status')}")
 
         if invalid_receipt_status:
@@ -8121,26 +8182,52 @@ def cmd_restore(args) -> int:
 
         manifest_data = json.loads(tar.extractfile(manifest_member).read().decode("utf-8"))
 
+        # Validate every member BEFORE touching the filesystem (Tar Slip / link attacks)
+        target_resolved = target.resolve()
+        unsafe = []
+        for member in tar.getmembers():
+            name = member.name
+            if member.issym() or member.islnk():
+                unsafe.append(f"{name}: links are not allowed")
+                continue
+            if member.isdev() or member.isfifo() or not (member.isfile() or member.isdir()):
+                unsafe.append(f"{name}: special files are not allowed")
+                continue
+            if name.startswith(("/", "\\")) or (len(name) > 1 and name[1] == ":") or ".." in Path(name).parts:
+                unsafe.append(f"{name}: absolute or traversal path")
+                continue
+            dest = (target / name).resolve()
+            if dest != target_resolved and target_resolved not in dest.parents:
+                unsafe.append(f"{name}: escapes restore target")
+        if unsafe:
+            return _emit_failure(args, "restore", f"unsafe archive members: {unsafe}", scope="identity", source_root=str(archive_path))
+
         # Verify all file hashes
         import hashlib
         failed = []
+        listed = manifest_data.get("files", {}) or {}
         for member in tar.getmembers():
-            if member.name == "archive-manifest.json":
+            if member.name == "archive-manifest.json" or not member.isfile():
                 continue
             extracted = tar.extractfile(member)
             if extracted:
                 content = extracted.read()
-                expected = manifest_data.get("files", {}).get(member.name)
+                expected = listed.get(member.name)
                 if expected:
                     actual = "sha256:" + hashlib.sha256(content).hexdigest()
                     if actual != expected:
                         failed.append(f"{member.name}: hash mismatch")
+                else:
+                    failed.append(f"{member.name}: not listed in archive manifest")
 
         if failed and not args.force:
             return _emit_failure(args, "restore", f"hash verification failed: {failed}", scope="identity", source_root=str(archive_path))
 
-        # Extract all
-        tar.extractall(target)
+        # Extract all (members already validated; `data` filter as defence in depth)
+        try:
+            tar.extractall(target, filter="data")
+        except TypeError:
+            tar.extractall(target)
 
         # Validate restored project
         project_dir = target

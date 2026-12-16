@@ -265,7 +265,7 @@ class WorkflowRecoveryIntegrationTests(unittest.TestCase):
         self._write_workflow(
             WORKFLOW_ID,
             [
-                _node("n1", "step1", outputs={"step1_out": "memory:unused"}),
+                _node("n1", "step1", outputs={"step1_out": "context:step1_out"}),
                 _node("n2", "step2", inputs={"prev": "context:step1_out"}),
             ],
             edges=[{"from": "n1", "to": "n2"}],

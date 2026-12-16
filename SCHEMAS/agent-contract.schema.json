@@ -77,6 +77,27 @@
       }
     },
     "metadata": { "type": "object" },
+    "tools": {
+      "description": "Optional explicit tool list for the internal AgentRunner. When absent, read-only defaults are provided.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "context_max_inline": {
+      "description": "Optional per-agent threshold (characters) above which context values are summarized.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "system_prompt": {
+      "description": "Optional inline system prompt used when no persona template exists.",
+      "type": "string"
+    },
+    "max_tool_turns": {
+      "description": "Maximum tool-call turns before the runner fails instead of looping forever.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
     "llm_config": {
       "description": "Optional per-agent model configuration. The runtime adapters render it (OpenCode as provider/model, Codex as model).",
       "type": "object",

@@ -24,9 +24,9 @@
           "status": { "type": "string" },
           "error": { "type": ["string", "null"] },
           "skipped": { "type": "boolean" },
-          "evidence": { "type": ["object", "null"] },
-          "artifact": { "type": ["object", "null"] },
-          "receipt": { "type": ["object", "null"] }
+          "evidence": { "type": ["string", "object", "null"] },
+          "artifact": { "type": ["string", "object", "null"] },
+          "receipt": { "type": ["string", "object", "null"] }
         },
         "required": ["success", "task_id"]
       }

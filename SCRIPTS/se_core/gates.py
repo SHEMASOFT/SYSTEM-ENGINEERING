@@ -702,4 +702,21 @@ def evaluate_gate(project_dir, gate_id: str, root=None) -> dict:
         overall = "MANUAL"
     else:
         overall = "PASS"
-    return {"gate": gate, "conditions": results, "status": overall}
+    blocked = [
+        c for c in results if c.get("status") in ("FAIL", "WARN")
+    ] or [
+        c for c in results if c.get("status") == "MANUAL"
+    ]
+    if blocked:
+        detail = "; ".join(
+            f"{c.get('id', '?')}: {c.get('detail', '')}".strip()
+            for c in blocked
+        )
+    else:
+        detail = "all conditions passed"
+    return {
+        "gate": gate,
+        "conditions": results,
+        "status": overall,
+        "detail": detail,
+    }

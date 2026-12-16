@@ -28,7 +28,8 @@
           "outputs": { "type": "object" },
           "error": { "type": ["string", "null"] },
           "retry_count": { "type": "integer", "minimum": 0, "default": 0 },
-          "gate_results": { "type": "object" }
+          "gate_results": { "type": "object" },
+          "agent_result": { "type": "object" }
         }
       }
     },
@@ -39,13 +40,16 @@
         "additionalProperties": false,
         "required": ["status", "evaluated_at"],
         "properties": {
-          "status": { "enum": ["PASS", "FAIL", "MANUAL", "PENDING"] },
+          "status": { "enum": ["PASS", "FAIL", "MANUAL", "WARN", "PENDING"] },
           "evaluated_at": { "type": "string", "format": "date-time" },
+          "detail": { "type": "string" },
           "details": { "type": "object" }
         }
       }
     },
     "context": { "type": "object", "description": "Shared execution context passed between nodes" },
+    "workflow_telemetry": { "type": "object", "description": "Aggregated token, delegation and retry telemetry" },
+    "error": { "type": "string" },
     "created_at": { "type": "string", "format": "date-time" },
     "updated_at": { "type": "string", "format": "date-time" }
   }

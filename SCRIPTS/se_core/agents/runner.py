@@ -6,10 +6,12 @@ Executes agent actions using configured LLM providers.
 from __future__ import annotations
 
 import fnmatch
+import inspect
 import json
 import logging
 import os
 import re
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
@@ -31,12 +33,40 @@ _SEARCH_SKIP_DIRS = frozenset({".git", "__pycache__", ".pytest_cache", "node_mod
 # Maximum number of characters returned by a single `read`.
 _READ_MAX_CHARS = 1_000_000
 
+# Extensions a WRITE_DOCS-only agent may write (IMPLEMENT is required otherwise).
+_DOC_EXTENSIONS = frozenset({".md", ".mdx", ".markdown", ".rst", ".txt", ".adoc"})
+
 # Maximum number of matches returned by a single `search`.
 _SEARCH_MAX_MATCHES = 200
 
 
 class _ToolPathError(ValueError):
     """Raised when a tool path is missing or escapes the sandbox."""
+
+
+def _call_with_project_dir(fn, *args, project_dir: Optional[Path] = None, **kwargs):
+    """Forward project_dir only when the target callable accepts it."""
+    if project_dir is not None:
+        try:
+            sig = inspect.signature(fn)
+            params = sig.parameters
+            if "project_dir" in params or any(
+                p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+            ):
+                kwargs["project_dir"] = project_dir
+        except (TypeError, ValueError):
+            pass
+    return fn(*args, **kwargs)
+
+
+def _extract_json_text(content: str) -> str:
+    """Strip a single outer markdown code fence (```json ... ``` or ``` ... ```) if present."""
+    text = content.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if len(lines) >= 2 and lines[0].lstrip().startswith("```") and lines[-1].strip() == "```":
+            return "\n".join(lines[1:-1]).strip()
+    return text
 
 
 class AgentRunner:
@@ -140,9 +170,22 @@ Return results as JSON with the following structure:
             return None
         try:
             with open(config_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
         except (json.JSONDecodeError, OSError):
             return None
+        if not isinstance(data, dict):
+            return None
+        # Per-agent overrides written by `se shema-ai model --set` live in an
+        # `agents` map; they take precedence over the global provider/model.
+        overrides = data.pop("agents", None)
+        if isinstance(overrides, dict):
+            override = overrides.get(self.agent_name)
+            if isinstance(override, dict):
+                if override.get("provider"):
+                    data["provider"] = override["provider"]
+                if override.get("model"):
+                    data["model"] = override["model"]
+        return data
 
     @property
     def simulated(self) -> bool:
@@ -171,6 +214,11 @@ Return results as JSON with the following structure:
             permissions = self.agent_config.get("permissions", [])
             if "IMPLEMENT" in permissions or "WRITE_DOCS" in permissions:
                 default_tools.append("write")
+
+            # Memory retrieval is read-only and available to every agent that
+            # can use tools; it was advertised in the built-in registry but
+            # never offered in the default tool set.
+            default_tools.append("memory")
 
             for tool_name in default_tools:
                 tool_def = self._get_tool_definition(tool_name)
@@ -378,8 +426,21 @@ Return results as JSON with the following structure:
         telemetry["inputs_tokens"] = inputs_tokens
         telemetry["context_tokens"] = context_tokens
         
+        # Zero/negative context budget: drop all context keys instead of bypassing truncation
+        if context_budget <= 0:
+            telemetry["keys_dropped"] = list(context.keys())
+            empty_context_part = "Context:\n{}\n\n"
+            empty_tokens = estimate_tokens(empty_context_part)
+            telemetry["context_tokens"] = empty_tokens
+            telemetry["estimated_prompt_tokens"] = base_tokens + empty_tokens
+            user_content = action_part + inputs_part + empty_context_part + self._static_suffix
+            return [
+                LLMMessage(role="system", content=self._cached_system_prompt),
+                LLMMessage(role="user", content=user_content),
+            ], telemetry
+
         # If within budget, use as-is
-        if context_tokens <= context_budget or context_budget <= 0:
+        if context_tokens <= context_budget:
             user_content = action_part + inputs_part + context_part + self._static_suffix
             telemetry["estimated_prompt_tokens"] = base_tokens + context_tokens
             return [
@@ -515,6 +576,7 @@ Return results as JSON with the following structure:
         tools: Optional[List[Dict]] = None,
         temperature: Optional[float] = None,
         max_tokens: Optional[int] = None,
+        max_tool_turns: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Execute an agent action.
         
@@ -525,14 +587,25 @@ Return results as JSON with the following structure:
             tools: Additional tools to make available
             temperature: Override temperature
             max_tokens: Override max tokens
+            max_tool_turns: Override maximum tool-call turns
             
         Returns:
             Result dict with status, output, evidence, artifacts, and telemetry
         """
-        # Get LLM config overrides
+        # Get LLM config overrides (agent config > provider/config fallback)
         llm_config = self.agent_config.get("llm_config", {})
-        temperature = temperature if temperature is not None else llm_config.get("temperature", 0.3)
-        max_tokens = max_tokens or llm_config.get("max_tokens", 4096)
+        provider_config = getattr(self.llm_provider, "config", {}) or {}
+        temperature = (
+            temperature
+            if temperature is not None
+            else llm_config.get("temperature", provider_config.get("temperature", 0.3))
+        )
+        max_tokens = (
+            max_tokens
+            or llm_config.get("max_tokens")
+            or provider_config.get("max_tokens")
+            or 4096
+        )
         
         # Build messages with token budget awareness
         messages, telemetry = self._build_messages(action, inputs, context, max_tokens)
@@ -555,27 +628,98 @@ Return results as JSON with the following structure:
         all_tools = self.tools.copy()
         if tools:
             all_tools.extend(tools)
-        
-        # Call LLM
+
+        # Multi-turn tool loop: execute requested tools, feed the results back
+        # to the provider, and only accept a final response without tool calls.
+        max_turns = (
+            max_tool_turns
+            if max_tool_turns is not None
+            else self.agent_config.get("max_tool_turns", 5)
+        )
         try:
-            response = self.llm_provider.chat(
-                messages=messages,
-                tools=all_tools,
-                temperature=temperature,
-                max_tokens=max_tokens,
+            max_turns = max(1, int(max_turns))
+        except (TypeError, ValueError):
+            max_turns = 5
+
+        total_usage = {
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "cached_tokens": 0,
+        }
+        had_usage = False
+        response = None
+        for turn in range(max_turns):
+            try:
+                response = self.llm_provider.chat(
+                    messages=messages,
+                    tools=all_tools,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+            except Exception as e:
+                return {
+                    "status": "FAILED",
+                    "error": f"LLM call failed: {e}",
+                    "output": {},
+                    "outputs": {},
+                    "telemetry": telemetry,
+                }
+
+            resp_usage = getattr(response, "usage", None)
+            if isinstance(resp_usage, dict) and resp_usage:
+                had_usage = True
+                total_usage["prompt_tokens"] += resp_usage.get("prompt_tokens", 0) or 0
+                total_usage["completion_tokens"] += resp_usage.get("completion_tokens", 0) or 0
+                total_usage["total_tokens"] += resp_usage.get("total_tokens", 0) or 0
+                total_usage["cached_tokens"] += resp_usage.get("cached_tokens", 0) or 0
+
+            if not response.tool_calls:
+                break
+
+            tool_result = self._execute_tool_calls(response.tool_calls, context)
+            if tool_result.get("status") != "COMPLETED":
+                return {
+                    "status": "FAILED",
+                    "error": tool_result.get("error", "Tool execution failed"),
+                    "output": tool_result.get("output", {}),
+                    "outputs": tool_result.get("outputs", {}),
+                    "tool_results": tool_result.get("tool_results", []),
+                    "telemetry": telemetry,
+                }
+
+            messages.append(
+                LLMMessage(
+                    role="assistant",
+                    content=response.content or "",
+                    tool_calls=response.tool_calls,
+                )
             )
-        except Exception as e:
-            return {
-                "status": "FAILED",
-                "error": f"LLM call failed: {e}",
-                "output": {},
-                "telemetry": telemetry,
-            }
-        
-        # Process tool calls if any
-        if response.tool_calls:
-            return self._execute_tool_calls(response.tool_calls, context)
-        
+            for item in tool_result.get("tool_results", []):
+                messages.append(
+                    LLMMessage(
+                        role="tool",
+                        content=json.dumps(
+                            item.get("result", {}), ensure_ascii=False
+                        ),
+                        tool_call_id=item.get("tool_call_id"),
+                        name=item.get("name"),
+                    )
+                )
+
+            if turn == max_turns - 1:
+                return {
+                    "status": "FAILED",
+                    "error": (
+                        f"max_tool_turns ({max_turns}) exceeded without a "
+                        "final response"
+                    ),
+                    "output": tool_result.get("output", {}),
+                    "outputs": tool_result.get("outputs", {}),
+                    "tool_results": tool_result.get("tool_results", []),
+                    "telemetry": telemetry,
+                }
+
         # Handle provider finish_reason errors
         finish_reason = getattr(response, "finish_reason", None)
         if finish_reason == "error":
@@ -601,8 +745,7 @@ Return results as JSON with the following structure:
         
         # For length truncation, check if content is empty or truncated
         if finish_reason == "length":
-            content = response.content or ""
-            content = content.strip()
+            content = self._clean_json_content(response.content or "")
             if not content:
                 return {
                     "status": "FAILED",
@@ -622,8 +765,7 @@ Return results as JSON with the following structure:
                 }
         
         # Parse response content as JSON
-        content = response.content or ""
-        content = content.strip()
+        content = self._clean_json_content(response.content or "")
         if not content:
             return {
                 "status": "FAILED",
@@ -665,17 +807,19 @@ Return results as JSON with the following structure:
                 "status": "FAILED",
                 "error": output.get("error", "Provider reported failure"),
                 "output": output.get("output", {}),
+                "outputs": {},
                 "telemetry": telemetry,
             }
         
-        # Combine telemetry with provider usage
-        usage = getattr(response, "usage", {}) or {}
+        # Combine telemetry with accumulated provider usage across all turns
+        usage = total_usage if had_usage else (getattr(response, "usage", {}) or {})
         full_telemetry = {
             "context_processing": telemetry,
             "provider_usage": {
                 "prompt_tokens": usage.get("prompt_tokens", 0),
                 "completion_tokens": usage.get("completion_tokens", 0),
                 "total_tokens": usage.get("total_tokens", 0),
+                "cached_tokens": usage.get("cached_tokens", 0),
             },
             "finish_reason": finish_reason,
         }
@@ -690,12 +834,20 @@ Return results as JSON with the following structure:
             usage.get("total_tokens", 0),
         )
         
+        # `outputs` is the normalized contract consumed by OrchestrationEngine:
+        # the produced values live under the provider envelope's `output` key.
+        produced_outputs = output.get("output")
+        if not isinstance(produced_outputs, dict):
+            produced_outputs = {}
+
         # If using dummy provider, mark as SIMULATED
         from ..llm.providers import DummyProvider
         if isinstance(self.llm_provider, DummyProvider):
+            simulated_payload = output.get("output", {"echo": output})
             return {
                 "status": "SIMULATED",
-                "output": {"status": "SIMULATED", "output": output.get("output", {"echo": output})},
+                "output": {"status": "SIMULATED", "output": simulated_payload},
+                "outputs": simulated_payload if isinstance(simulated_payload, dict) else {},
                 "usage": usage,
                 "finish_reason": finish_reason,
                 "telemetry": full_telemetry,
@@ -704,6 +856,7 @@ Return results as JSON with the following structure:
         return {
             "status": "COMPLETED",
             "output": output,
+            "outputs": produced_outputs,
             "usage": usage,
             "finish_reason": finish_reason,
             "telemetry": full_telemetry,
@@ -759,6 +912,7 @@ Return results as JSON with the following structure:
         return {
             "status": "COMPLETED",
             "output": {"tool_results": results},
+            "outputs": {"tool_results": results},
             "tool_results": results,
         }
 
@@ -803,6 +957,41 @@ Return results as JSON with the following structure:
         """Check if agent has permission to write."""
         permissions = self.agent_config.get("permissions", [])
         return "IMPLEMENT" in permissions or "WRITE_DOCS" in permissions
+
+    def _may_write_target(self, target: Path) -> Tuple[bool, str]:
+        """Return (allowed, error) for a write target.
+
+        Every write is confined to the project workspace (never the repo root),
+        and `WRITE_DOCS` only authorizes documentation files; code writes
+        require `IMPLEMENT`.
+        """
+        if not self._is_write_allowed(target):
+            return False, f"path escapes sandbox: {target}. Tool execution failed."
+
+        permissions = self.agent_config.get("permissions", [])
+        if "IMPLEMENT" in permissions:
+            return True, ""
+        if "WRITE_DOCS" in permissions:
+            if target.suffix.lower() in _DOC_EXTENSIONS:
+                return True, ""
+            return False, (
+                "WRITE_DOCS does not authorize writing "
+                f"{target.suffix or '<no extension>'} files; IMPLEMENT permission "
+                "is required. Tool execution failed."
+            )
+        return False, "Agent lacks IMPLEMENT or WRITE_DOCS permission for write operations"
+
+    def _is_write_allowed(self, path: Path) -> bool:
+        """Writes are confined to the project workspace."""
+        try:
+            resolved = path.resolve()
+            project_resolved = self.project_dir.resolve()
+            return (
+                resolved == project_resolved
+                or project_resolved in resolved.parents
+            )
+        except Exception:
+            return False
 
     def _tool_read(self, args: Dict[str, Any]) -> Dict[str, Any]:
         """Read a file with path sandboxing."""
@@ -1123,35 +1312,38 @@ Return results as JSON with the following structure:
 
         try:
             path = Path(path_str)
-            if path.is_absolute():
-                if self._is_path_allowed(path):
-                    target = path
-                else:
-                    return {
-                        "tool": "write",
-                        "args": args,
-                        "status": "ERROR",
-                        "error": f"path escapes sandbox: {path}. Tool execution failed.",
-                    }
-            else:
-                target = (self.project_dir / path).resolve()
+            target = path if path.is_absolute() else (self.project_dir / path)
 
-            if not self._is_path_allowed(target):
+            allowed, error = self._may_write_target(target)
+            if not allowed:
                 return {
                     "tool": "write",
                     "args": args,
                     "status": "ERROR",
-                    "error": f"path escapes sandbox: {target}. Tool execution failed.",
+                    "error": error,
                 }
+            target = target.resolve()
 
-            # Write file
+            # Write file atomically with LF line endings
             target.parent.mkdir(parents=True, exist_ok=True)
             if isinstance(content, str):
-                data = content.encode("utf-8")
+                data = content.replace("\r\n", "\n").encode("utf-8")
             else:
                 data = json.dumps(content, indent=2, sort_keys=True).encode("utf-8")
 
-            target.write_bytes(data)
+            import os as _os
+            import tempfile as _tempfile
+            fd, tmp_name = _tempfile.mkstemp(dir=str(target.parent), prefix=".se-write-")
+            try:
+                with _os.fdopen(fd, "wb") as fh:
+                    fh.write(data)
+                _os.replace(tmp_name, target)
+            except Exception:
+                try:
+                    _os.unlink(tmp_name)
+                except OSError:
+                    pass
+                raise
 
             return {
                 "tool": "write",
@@ -1335,6 +1527,24 @@ Return results as JSON with the following structure:
                 "hits": compact_hits,
                 "total": search_result.get("summary", {}).get("total", len(compact_hits))
             }
+
+    @staticmethod
+    def _clean_json_content(content: str) -> str:
+        """Strip surrounding Markdown code fences from provider content.
+
+        Providers frequently wrap the required JSON object in ```json fences,
+        which used to make ``json.loads`` fail with a misleading "non-JSON
+        response" error.
+        """
+        text = (content or "").strip()
+        if text.startswith("```"):
+            lines = text.splitlines()
+            if lines:
+                lines = lines[1:]  # opening fence, with or without a language
+            if lines and lines[-1].strip().startswith("```"):
+                lines = lines[:-1]
+            text = "\n".join(lines).strip()
+        return text
 
     def validate_output(self, output: Dict, expected_schema: str) -> Tuple[bool, List[str]]:
         """Validate output against schema."""

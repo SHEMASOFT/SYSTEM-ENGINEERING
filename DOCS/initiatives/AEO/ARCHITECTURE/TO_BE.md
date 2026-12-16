@@ -277,3 +277,12 @@ Las decisiones relevantes se registran como ADR en `DECISIONS/` con alternativas
 - Riesgos y decisiones registrados.
 - Plan de implementación propuesto, no ejecutado.
 - Aprobación explícita del propietario para pasar a D2 o para diferir.
+
+---
+
+## Contratos operativos consolidados en Fase 0 (`ADR-1006`)
+
+Complementando la arquitectura objetivo C1-C9 anterior, la Fase 0 (`AEO-EVD-0017`, `AEO-EVD-0018`) consolida los contratos base de ejecucion sobre los que operara AEO:
+- Propagacion real de `outputs` y `memory:new:*` con `ReferenceDispatcher` y soporte de workspaces externos (`project_dir`).
+- Bucle multigiro acotado en `AgentRunner`, sandbox atomico LF restringido a `project_dir` y unificacion de modelo (`sync_runner_llm_config`).
+- Primitivas de workflow (`retry_policy`, `timeout_seconds`, `edges[].condition`, `_next_execution_id`, ondas paralelas) y defensa Tar Slip / contencion MCP / escaneo RCE de skills.

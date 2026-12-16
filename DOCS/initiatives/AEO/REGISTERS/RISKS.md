@@ -264,3 +264,24 @@ Esta sección registra la materialización de riesgos existentes durante D2 y el
 | Relacion | `TASK-0025` (Blocked: decision del propietario sobre merge del PR #128 y destino de `6c9a87b`) |
 | Ruta de resolucion | Decision del propietario sobre el destino de `6c9a87b` y el merge del PR #128. No se reescribe `6c9a87b` sin autorizacion. |
 
+---
+
+## AEO-RSK-0013 — Cambios P0 rompen pruebas o comportamiento existente
+
+**Causa:** la Fase 0 toca motor de orquestacion, runner, proveedores y seguridad; son superficies con pruebas acopladas a mocks.
+
+**Efecto:** regresiones no detectadas, workflows que antes "pasaban" y ahora fallan, o pruebas que dejan de ser validas.
+
+**Mitigacion:** un incremento por brecha; prueba que falla antes y pasa despues; ejecutar suite, `se doctor` y `se validate` por incremento; no declarar cierre sin evidencia.
+
+**Responsable:** Tester / Implementer. **Estado:** Open.
+
+## AEO-RSK-0014 — Bypass de gobernanza durante la propia Fase 0
+
+**Causa:** la Fase 0 modifica controles de ceremonia, autoridad y capacidades; el cambio podria introducir un nuevo bypass.
+
+**Efecto:** perdida de trazabilidad y de separacion de poderes.
+
+**Mitigacion:** revisar cada cambio de gobernanza contra `ceremony.py`, `authority.py` y `capabilities.py`; pruebas de ataque denegadas; revision independiente antes de cerrar `TASK-0031`.
+
+**Responsable:** Security / Reviewer. **Estado:** Open.

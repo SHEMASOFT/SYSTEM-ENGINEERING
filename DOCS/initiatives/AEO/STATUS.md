@@ -169,3 +169,18 @@ El siguiente estado se conserva como historia. Quedo **superado** por la actuali
 | Sesion actual | `AEO-SES-D1-0001` — diseno objetivo en curso |
 | Corpus | 36 archivos bajo `DOCS/initiatives/AEO/` |
 | Proxima accion | Completar diseno objetivo D1; D2 requeria autorizacion separada |
+
+---
+
+## 13. Capitulo posterior — Fase 0 completada (PR #129, 2026-12-16)
+
+| Campo | Valor |
+|---|---|
+| Base integrada | `main@9db4aa5` (PR #128 mergeado; `AEO-TASK-0025` permanece `Blocked` para destino de `6c9a87b` y cierre formal D2) |
+| Rama Fase 0 | `feat/aeo-phase0-stabilization` (PR #129, remapeada atomicamente sobre `9db4aa5`) |
+| Decision vigente Fase 0 | `ADR-1006` (`Accepted`) |
+| Tareas cerradas | `AEO-TASK-0029`, `AEO-TASK-0030`, `AEO-TASK-0031`, `AEO-TASK-0035` (`Completed`) |
+| Evidencia Fase 0 | `AEO-EVD-0014`, `AEO-EVD-0015`, `AEO-EVD-0016`, `AEO-EVD-0017`, `AEO-EVD-0018` |
+| Riesgos Fase 0 | `AEO-RSK-0013`, `AEO-RSK-0014` |
+| Sesion y continuidad vigente | [`SESSIONS/AEO-SES-0002.md`](SESSIONS/AEO-SES-0002.md) / [`SESSIONS/AEO-SES-0002-CONTINUITY.md`](SESSIONS/AEO-SES-0002-CONTINUITY.md) |
+| Proxima tarea autorizable | **Fase 1** (`AEO-TASK-0032`; siguiente evidencia correlativa tras `AEO-EVD-0018`) |

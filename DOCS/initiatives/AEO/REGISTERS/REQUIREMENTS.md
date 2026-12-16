@@ -308,3 +308,137 @@
 2. La ruta canonica esta declarada en `STATUS.md` y `CHARTER.md`.
 3. La inconsistencia de `DOCS/README.md` queda registrada como deuda.
 4. No se modifica `DOCS/README.md` sin autorizacion.
+
+---
+
+## AEO-REQ-0014 — Fase 0: motor de orquestacion, runner y capa LLM reales
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0014` |
+| Tipo | REQUIREMENT |
+| Prioridad | critical |
+| Estado | In Progress (Fase 0 autorizada) |
+| Dependencias | `REQ-0008`, `ADR-1006` |
+| Decision | `ADR-1006` |
+| Evidencia | `AEO-EVD-0014` (diagnostico) |
+
+**Descripcion:** el motor de orquestacion y el ejecutor de agentes deben funcionar de extremo a extremo con paso de contexto, herramientas y proveedores LLM reales.
+
+**Justificacion:** sin propagacion de salidas ni bucle multigiro, el sistema no orquesta agentes; solo simula hacerlo.
+
+**Criterios de aceptacion:**
+1. Un workflow de 3+ nodos propaga `outputs` y `memory:new:*` sin mock de `AgentRunner.run`.
+2. `AgentRunner` ejecuta un bucle multigiro de herramientas con `max_tool_turns`, limpieza de fences JSON y herramienta `memory`.
+3. Los proveedores LLM aceptan tools, `temperature` y `max_tokens`; el modelo configurado es el mismo que usa `AgentRunner`.
+4. `--start-node`, retry, timeout y condiciones estan implementados o retirados del esquema.
+5. `se execute --json` valida contra `execute.schema.json` y CON-05 pasa.
+6. `httpx` no bloquea los adaptadores cuando no esta instalado.
+
+## AEO-REQ-0015 — Fase 0: seguridad y gobernanza sin bypasses
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0015` |
+| Tipo | REQUIREMENT |
+| Prioridad | critical |
+| Estado | In Progress (Fase 0 autorizada) |
+| Dependencias | `REQ-0014`, `ADR-1006` |
+| Decision | `ADR-1006` |
+| Evidencia | `AEO-EVD-0014` (diagnostico) |
+
+**Descripcion:** el sandbox de escritura, los MCP de skills, `se restore` y los controles de ceremonia/autoridad/capacidades deben impedir escrituras y aprobaciones fuera de alcance.
+
+**Justificacion:** un escape de sandbox o un bypass de gobernanza invalida la trazabilidad y la seguridad del proceso.
+
+**Criterios de aceptacion:**
+1. Toda escritura de agente se contiene a `project_dir`; `WRITE_DOCS` no habilita `IMPLEMENT`.
+2. `skill_server` valida contencion de rutas antes de `rmtree`; `security.py` escanea `scripts/` y clasifica RCE como `high`.
+3. `se restore` filtra path traversal.
+4. Ceremonia, autoridad y capacidades se aplican antes del dispatch; los bypasses conocidos quedan denegados y probados.
+
+## AEO-REQ-0016 — Fase 1: coherencia de contratos, memoria y continuidad
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0016` |
+| Tipo | REQUIREMENT |
+| Prioridad | high |
+| Estado | Proposed (requiere autorizacion separada) |
+| Dependencias | `REQ-0014`, `REQ-0015` |
+| Decision | `ADR-1006` |
+| Evidencia | `AEO-EVD-0004`, `AEO-EVD-0014` |
+
+**Descripcion:** una sola fuente de verdad de agentes, gobernanza completa, memoria P3.1 correcta y continuidad real (`handoff`, HAR, `resume`, `context`).
+
+**Criterios de aceptacion:**
+1. `AgentRunner` deriva de `AGENTS/*/agent.json` o se retira la fuente duplicada.
+2. `WRITE_MEMORY` existe en `task.schema.json` y las capacidades se aplican en runtime con precedencia `DENY`.
+3. `ledger.classify_recovery()` es correcto tras `add`; FTS5 no borra otros proyectos; `topic_key` y `gc` funcionan.
+4. `handoff create` acepta tareas `BLOCKED`; HAR -> `answer` -> `resume` funciona; `context` evalua todos los gates.
+5. Proyectos externos como `DOCS/initiatives/AEO` se resuelven en MCP/intelligence/discovery.
+
+## AEO-REQ-0017 — Fase 2: orquestacion full-stack
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0017` |
+| Tipo | REQUIREMENT |
+| Prioridad | high |
+| Estado | Proposed (requiere autorizacion separada) |
+| Dependencias | `REQ-0014`, `REQ-0016` |
+| Decision | `ADR-1006` |
+| Evidencia | `AEO-EVD-0014` |
+
+**Descripcion:** unificar `intent -> plan -> workflow -> execute -> verify -> gate -> close` en un pipeline con oleadas paralelas, gates durables y evidencia por tarea.
+
+**Criterios de aceptacion:**
+1. Existe un compilador `Plan -> Workflow` con oleadas y dependencias.
+2. La ejecucion paralela real reintenta fallos transitorios.
+3. Un gate `MANUAL` pausa con HAR y checkpoint `PAUSED(har_id)`; `se resume` reanuda exactamente.
+4. Cada nodo actualiza `TASK` y emite `EVD`/`ART`/`EXR`.
+5. Se mide el ahorro de tokens antes/despues.
+6. `execution.schema.json` valida la salida real.
+
+## AEO-REQ-0018 — Fase 3: AEO, multi-runtime y observabilidad
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0018` |
+| Tipo | REQUIREMENT |
+| Prioridad | medium |
+| Estado | Proposed (requiere autorizacion separada) |
+| Dependencias | `REQ-0017` |
+| Decision | `ADR-1006` |
+| Evidencia | `AEO-EVD-0014` |
+
+**Descripcion:** adaptadores multi-runtime mantenibles, `commands.py` descompuesto y SE-CONSOLE con visibilidad real de orquestacion.
+
+**Criterios de aceptacion:**
+1. IR comun de adaptadores con `render_agent`, `render_command` y `render_mcp`; sin fugas `{env:...}`.
+2. Paridad multi-runtime auditada por `se doctor`.
+3. `commands.py` descompuesto en servicios con CLI delgado.
+4. SE-CONSOLE muestra workflows, oleadas, checkpoints, HAR, telemetria y proyectos externos.
+5. Documentacion y ADRs formales; `se coverage rebase` limpio.
+
+## AEO-REQ-0019 — Contexto persistente para cualquier harness
+
+| Campo | Valor |
+|---|---|
+| ID canonico | `REQ-0019` |
+| Tipo | REQUIREMENT |
+| Prioridad | critical |
+| Estado | In Progress |
+| Dependencias | `REQ-0001`, `REQ-0002` |
+| Decision | `ADR-1001`, `ADR-1006` |
+| Evidencia | `AEO-EVD-0014`, `AEO-EVD-0015` |
+
+**Descripcion:** cualquier agente o harness debe poder retomar AEO leyendo documentos versionados, sin depender de la conversacion original ni de memoria no versionada.
+
+**Justificacion:** el trabajo durara meses y cambiaran agentes, modelos y entornos.
+
+**Criterios de aceptacion:**
+1. `STATUS.md` refleja el estado real de Git y de la fase.
+2. `AS_IS.md`, `GAPS.md`, `TO_BE.md` y `ROADMAP.md` estan actualizados.
+3. Existe una sesion y un paquete de continuidad con instrucciones exactas.
+4. Un agente nuevo identifica la siguiente accion autorizada y lo que no debe hacer.

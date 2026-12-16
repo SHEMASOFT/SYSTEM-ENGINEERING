@@ -412,11 +412,44 @@ class SkillServer:
             _log(f"Tool {name} error: {e}")
             return {"error": str(e)}
 
+    @staticmethod
+    def _validate_safe_segment(value: Any, label: str) -> str:
+        """Reject anything that is not a single, plain path segment."""
+        if not isinstance(value, str) or not value or value in (".", ".."):
+            raise ValueError(f"invalid {label}: {value!r}")
+        if "/" in value or "\\" in value or "\x00" in value or ":" in value:
+            raise ValueError(f"invalid {label} (path separators are not allowed): {value!r}")
+        return value
+
+    @classmethod
+    def _ensure_within(cls, path: Path, base: Path, label: str) -> Path:
+        """Return ``path`` resolved, failing if it escapes ``base`` or crosses a symlink."""
+        base_resolved = base.resolve()
+        current = base
+        try:
+            rel_parts = path.relative_to(base).parts
+        except ValueError:
+            rel_parts = None
+        if rel_parts is not None:
+            for part in rel_parts:
+                current = current / part
+                if cls._is_symlink_or_reparse(current):
+                    raise ValueError(f"{label} crosses a symlink: {current}")
+        resolved = path.resolve()
+        if resolved != base_resolved and base_resolved not in resolved.parents:
+            raise ValueError(f"{label} escapes {base_resolved}: {path}")
+        return resolved
+
+    def _root(self) -> Path:
+        return self.project_root or repo_root()
+
     def _get_project_dir(self, project: str) -> Path:
-        """Get project directory path."""
-        if self.project_root:
-            return self.project_root / "PROJECTS" / project
-        return repo_root() / "PROJECTS" / project
+        """Get project directory path (single segment, contained in PROJECTS/)."""
+        self._validate_safe_segment(project, "project")
+        projects_root = self._root() / "PROJECTS"
+        project_dir = projects_root / project
+        self._ensure_within(project_dir, projects_root, "project")
+        return project_dir
 
     def _sdd_create(self, args: Dict) -> Dict:
         project = args["project"]
@@ -430,12 +463,13 @@ class SkillServer:
         )
         if errors:
             return {"error": errors}
-        return {"sdd_id": identifier, "path": str(path.relative_to(self.project_root))}
+        return {"sdd_id": identifier, "path": str(path.relative_to(self._root()))}
 
     def _sdd_validate(self, args: Dict) -> Dict:
         project = args["project"]
         sdd_id = args["sdd_id"]
         project_dir = self._get_project_dir(args["project"])
+        self._validate_safe_segment(sdd_id, "sdd_id")
         sdd_path = project_dir / "sdds" / f"{sdd_id}.json"
         if not sdd_path.exists():
             return {"error": f"SDD {sdd_id} not found"}
@@ -466,7 +500,7 @@ class SkillServer:
         )
         if errors:
             return {"error": errors}
-        return {"odd_id": identifier, "path": str(path.relative_to(self.project_root))}
+        return {"odd_id": identifier, "path": str(path.relative_to(self._root()))}
 
     def _odd_validate(self, args: Dict) -> Dict:
         """Validate an ODD artifact against schema."""
@@ -476,6 +510,7 @@ class SkillServer:
         project = args["project"]
         odd_id = args["odd_id"]
         project_dir = self._get_project_dir(args["project"])
+        self._validate_safe_segment(odd_id, "odd_id")
         odd_path = project_dir / "odds" / f"{odd_id}.json"
         if not odd_path.exists():
             return {"error": f"ODD {odd_id} not found"}
@@ -505,11 +540,12 @@ class SkillServer:
         )
         if errors:
             return {"error": errors}
-        return {"rdd_id": identifier, "path": str(path.relative_to(self.project_root))}
+        return {"rdd_id": identifier, "path": str(path.relative_to(self._root()))}
 
     def _rdd_validate(self, args: Dict) -> Dict:
         rdd_id = args["rdd_id"]
         project_dir = self._get_project_dir(args["project"])
+        self._validate_safe_segment(rdd_id, "rdd_id")
         rdd_path = project_dir / "rdds" / f"{rdd_id}.json"
         if not rdd_path.exists():
             return {"error": f"RDD {rdd_id} not found"}
@@ -608,6 +644,10 @@ class SkillServer:
 
         # Read SKILL.md if installed
         skill_dir = repo_root() / entry.get("path", f"SKILLS/{name}")
+        try:
+            self._ensure_within(skill_dir, repo_root() / "SKILLS", "skill path")
+        except ValueError as exc:
+            return {"error": str(exc)}
         skill_md_path = skill_dir / "SKILL.md"
         skill_json_path = skill_dir / "SKILL.json"
 
@@ -667,8 +707,18 @@ class SkillServer:
         if not entry:
             return {"error": f"Skill '{name}' not found in catalog"}
 
-        # Remove directory if it exists
-        skill_dir = repo_root() / entry.get("path", f"SKILLS/{name}")
+        # Remove directory if it exists (strictly inside SKILLS/, never the root itself)
+        skills_root = repo_root() / "SKILLS"
+        raw_path = entry.get("path", f"SKILLS/{name}")
+        if not isinstance(raw_path, str) or Path(raw_path).is_absolute() or ".." in Path(raw_path).parts:
+            return {"error": f"refusing to remove unsafe skill path: {raw_path!r}"}
+        skill_dir = repo_root() / raw_path
+        try:
+            resolved = self._ensure_within(skill_dir, skills_root, "skill path")
+        except ValueError as exc:
+            return {"error": str(exc)}
+        if resolved == skills_root.resolve():
+            return {"error": "refusing to remove the SKILLS/ root"}
         removed_files = []
         if skill_dir.exists():
             import shutil

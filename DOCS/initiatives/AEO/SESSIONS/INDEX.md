@@ -21,12 +21,14 @@
 | `AEO-SES-D0-0001` | 2026-12-10 | D0 | Diagnostico AS-IS de AEO | Cerrada (diagnostico completado) | `AEO-EVD-0002`, `AEO-EVD-0004` |
 | `AEO-SES-D1-0001` | 2026-12-10 | D1 | Diseno objetivo y diseno de implementacion | Cerrada (commit ef5f4ae) | `AEO-EVD-0002` |
 | `AEO-SES-D2-0001` | 2026-12-11 | D2 | Piloto P0.1: orquestacion minima funcional | Cierre técnico/documental local completado — cierre formal D2 pendiente del propietario | `AEO-EVD-0002`, `AEO-EVD-0004`, `AEO-EVD-0007`, `AEO-EVD-0009`, `AEO-EVD-0010`; informe [`REGISTERS/ID-AUDIT.md`](../REGISTERS/ID-AUDIT.md) |
-| `AEO-SES-D2-0002` | 2026-12-12 (actualizada 2026-12-13) | D2 | Implementacion funcional: adaptador se audit ids y publicacion del PR #128 | Cierre técnico/documental local completado — PR #128 abierto; cierre formal D2 pendiente del propietario | `AEO-EVD-0012`, `AEO-EVD-0013`; PR #128; paquete [`AEO-SES-D2-0002-CONTINUITY.md`](AEO-SES-D2-0002-CONTINUITY.md) |
+| `AEO-SES-D2-0002` | 2026-12-12 (actualizada 2026-12-13) | D2 | Implementacion funcional: adaptador se audit ids y publicacion del PR #128 | Cierre técnico/documental local completado — PR #128 integrado en `main@9db4aa5`; cierre formal D2 pendiente del propietario | `AEO-EVD-0012`, `AEO-EVD-0013`; PR #128; paquete [`AEO-SES-D2-0002-CONTINUITY.md`](AEO-SES-D2-0002-CONTINUITY.md) |
+| `AEO-SES-0002` | 2026-12-14 (actualizada 2026-12-16) | Fase 0 | Estabilizacion P0 de orquestacion, LLM, ejecucion CLI y seguridad (PR #129) | Completada y verificada; remapeada sobre `main@9db4aa5` | `AEO-EVD-0014`, `AEO-EVD-0015`, `AEO-EVD-0016`, `AEO-EVD-0017`, `AEO-EVD-0018`; [`AEO-SES-0002.md`](AEO-SES-0002.md) |
 
 ## Paquetes de continuidad
 
 | Sesion | Documento | Estado | Nota |
 |---|---|---|---|
+| `AEO-SES-0002` | [`AEO-SES-0002-CONTINUITY.md`](AEO-SES-0002-CONTINUITY.md) | Vigente | Cierre de Fase 0 consolidado y remapeado (`ADR-1006`, `EVD-0014`..`EVD-0018`, `TASK-0029`..`TASK-0035`); permite retomar Fase 1 (`TASK-0032`) desde cualquier harness/runtime |
 | `AEO-SES-D0-0001` | [`AEO-SES-D0-0001-CONTINUITY.md`](AEO-SES-D0-0001-CONTINUITY.md) | Historico | Sesion D0 cerrada 2026-12-10; diagnostico AS-IS completado; paquete conservado para trazabilidad |
 | `AEO-SES-D1-0001` | [`AEO-SES-D1-0001-CONTINUITY.md`](AEO-SES-D1-0001-CONTINUITY.md) | Historico / cerrado | Sesion D1 cerrada (commit `ef5f4ae`); diseno objetivo completado; paquete conservado para trazabilidad |
 | `AEO-SES-D2-0001` | [`AEO-SES-D2-0001-CONTINUITY.md`](AEO-SES-D2-0001-CONTINUITY.md) | Corregido, no aprobado | Sesion D2 cierre técnico/documental local completado 2026-12-11; commit base `6c9a87b` no autorizado; commit local de corrección `34a90b0` (no aprueba `6c9a87b`); decision del propietario pendiente; segunda revisión independiente: H2-H8 resueltos, N1-N4 resueltos, CORRECTION_REVIEW=PASS, FORMAL_CLOSURE=BLOCKED por propietario; baseline verificada (122 IDs/223 definiciones/1188 referencias/1411 ocurrencias/518 pares/462 referencia, 0 sin definición); paquete conservado |

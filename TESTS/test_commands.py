@@ -85,15 +85,27 @@ class CommandTests(unittest.TestCase):
             tasks = list((project / "tasks").glob("TASK-*.json"))
             self.assertEqual(len(tasks), 1)
 
-    def test_release_creation_and_approval(self):
+    def test_release_creation_planned(self):
+        """Release without --approve is PLANNED."""
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "demo"
+            run("init", "--dir", str(project), "--name", "Demo", "--owner", "o")
+            code, out = run("release", "--project", str(project), "--version", "0.1.0",
+                            "--scope", "Initial")
+            self.assertEqual(code, 0, out)
+            release = json.loads((project / "releases" / "REL-0001.json").read_text(encoding="utf-8"))
+            self.assertEqual(release["status"], "PLANNED")
+
+    def test_release_approval_requires_g6_pass(self):
+        """Release --approve is blocked when G6 (automated acceptance) is not met."""
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "demo"
             run("init", "--dir", str(project), "--name", "Demo", "--owner", "o")
             code, out = run("release", "--project", str(project), "--version", "0.1.0",
                             "--scope", "Initial", "--approve", "--by", "o")
-            self.assertEqual(code, 0, out)
-            release = json.loads((project / "releases" / "REL-0001.json").read_text(encoding="utf-8"))
-            self.assertEqual(release["status"], "APPROVED")
+            # Approval blocked because G6 is not met (no evidence/acceptance)
+            self.assertEqual(code, 1, out)
+            self.assertIn("automated acceptance conditions (G6) are not met", out)
 
     def test_review_reports_no_findings_for_clean_project(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -20,6 +20,11 @@
 | ADR | Fecha | Titulo | Estado | Supersede |
 |---|---|---|---|---|
 | [`ADR-1001`](ADR-1001-documentation-continuity-foundation.md) | 2026-12-10 | Fundacion documental, continuidad y enfoque Markdown-first | Accepted | Ninguna |
+| [`ADR-1002`](ADR-1002-architecture-objective-engineering-control-plane.md) | 2026-12-10 | Arquitectura objetivo AEO: Engineering Control Plane | Proposed | Ninguna |
+| [`ADR-1003`](ADR-1003-memory-model-subordinated.md) | 2026-12-10 | Modelo de memoria subordinado, no fuente de verdad | Proposed | Ninguna |
+| [`ADR-1004`](ADR-1004-integration-opencode-harness.md) | 2026-12-10 | Integracion con OpenCode como harness inicial | Proposed | Ninguna |
+| [`ADR-1005`](ADR-1005-product-strategy-p0-first.md) | 2026-12-10 | Estrategia de producto: construir verticalmente (P0 primero) | Proposed | Ninguna |
+| [`ADR-1006`](ADR-1006-d0-and-phase0-authorization.md) | 2026-12-14 | Autorizacion de D0 y estabilizacion Fase 0 | Accepted | Ninguna |
 
 ## Promocion a JSON
 

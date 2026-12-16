@@ -11,8 +11,10 @@ Deterministic workflow execution engine with:
 from __future__ import annotations
 
 import json
-import random
+import re
 import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 from dataclasses import dataclass, asdict
@@ -159,27 +161,8 @@ class OrchestrationEngine:
         # Load workflow
         workflow = self.load_workflow(workflow_id, project_id, project_dir=project_dir)
 
-        # Check for native execution mode (P3-C)
-        if workflow.get("execution_mode") == "native":
-            return {
-                "status": "NATIVE",
-                "execution_id": execution_id or f"WEX-{random.randint(1000, 9999):04d}",
-                "workflow_id": workflow_id,
-                "project_id": project_id,
-                "message": "Workflow configured for native execution. Use --native flag or run via OpenCode coordinator.",
-                "native_prompt": self.generate_native_execution_prompt(
-                    workflow_id=workflow_id,
-                    project_id=project_id,
-                    execution_id=execution_id,
-                    start_node=start_node,
-                ),
-            }
-
-        # Generate execution ID
-        if not execution_id:
-            execution_id = f"WEX-{random.randint(1000, 9999):04d}"
-
-        # Load project
+        # Resolve the project up front (needed for durable execution ids and
+        # for native mode's prompt generation).
         project_dir = self._find_project_dir(project_id, project_dir)
         if not project_dir:
             raise ValueError(f"Project {project_id} not found")
@@ -188,17 +171,42 @@ class OrchestrationEngine:
             raise ValueError(
                 f"project_id mismatch: workflow says {declared}, expected {project_id}"
             )
-        project_data = read_manifest(project_dir)
 
-        # Ceremony check: fail-closed before any execution (dry-run included)
+        # Generate a monotonic execution ID (never a random collision).
+        if not execution_id:
+            execution_id = self._next_execution_id(project_dir)
+
+        # Ceremony check: fail-closed before any execution (dry-run and native included)
         # A project with a declared work profile must have its ceremony floor met.
         ceremony_result = check_project_ceremony(project_dir)
         if ceremony_result["failures"]:
             return {
                 "status": "FAILED",
+                "execution_id": execution_id,
+                "workflow_id": workflow_id,
+                "project_id": project_id,
                 "error": "ceremony not satisfied: " + "; ".join(ceremony_result["failures"]),
                 "ceremony": ceremony_result,
                 "execution_order": [],
+            }
+
+        project_data = read_manifest(project_dir)
+
+        # Check for native execution mode (P3-C)
+        if workflow.get("execution_mode") == "native":
+            return {
+                "status": "NATIVE",
+                "execution_id": execution_id,
+                "workflow_id": workflow_id,
+                "project_id": project_id,
+                "message": "Workflow configured for native execution. Use --native flag or run via OpenCode coordinator.",
+                "native_prompt": self.generate_native_execution_prompt(
+                    workflow_id=workflow_id,
+                    project_id=project_id,
+                    execution_id=execution_id,
+                    start_node=start_node,
+                    project_dir=project_dir,
+                ),
             }
 
         # Initialize checkpoint manager (persistence lives next to the project)
@@ -230,6 +238,7 @@ class OrchestrationEngine:
         execution_id_final = execution_id
         from ..paths import now_utc
         now = now_utc()
+        started_at = now
 
         # Initialize node states (restoring the audit trail for resumed nodes)
         node_states = {}
@@ -249,14 +258,17 @@ class OrchestrationEngine:
                 state.update(saved)
             node_states[node_id] = state
 
-        # Build adjacency for topological sort
+        # Build adjacency for topological sort (explicit edges + depends_on)
         adj = defaultdict(list)
         in_degree = defaultdict(int)
         node_map = {n["node_id"]: n for n in workflow["nodes"]}
+        effective_edges = self._effective_edges(workflow, node_map)
+        incoming_edges: Dict[str, List[Tuple[str, Optional[str]]]] = defaultdict(list)
 
-        for edge in workflow.get("edges", []):
-            adj[edge["from"]].append(edge["to"])
-            in_degree[edge["to"]] += 1
+        for src, dst, condition in effective_edges:
+            adj[src].append(dst)
+            in_degree[dst] += 1
+            incoming_edges[dst].append((src, condition))
 
         # Add nodes with no edges
         for node in workflow["nodes"]:
@@ -272,7 +284,9 @@ class OrchestrationEngine:
         if resume_from_checkpoint:
             remaining_nodes = [n for n in execution_order if n not in completed_nodes]
             if remaining_nodes:
-                live_keys = self._compute_live_context_keys(execution_order, completed_nodes, node_map)
+                live_keys = self._compute_live_context_keys(
+                    execution_order, completed_nodes, node_map, workflow
+                )
                 context = self._prune_context(context, live_keys)
 
         if dry_run:
@@ -305,17 +319,46 @@ class OrchestrationEngine:
         for node_id in execution_order:
             # Resumed runs skip nodes already completed in the checkpoint
             if node_id in completed_nodes:
-                node_states[node_id]["status"] = "COMPLETED"
+                if node_states[node_id]["status"] == "PENDING":
+                    node_states[node_id]["status"] = "COMPLETED"
                 continue
 
             node = node_map[node_id]
+
+            # Edge conditions: a node is skipped only when every incoming
+            # edge is conditional and none of them evaluates true.
+            incoming = incoming_edges.get(node_id, [])
+            if incoming and all(cond is not None for _, cond in incoming):
+                if not any(
+                    self._evaluate_condition(cond, context)
+                    for _, cond in incoming
+                ):
+                    node_states[node_id]["status"] = "SKIPPED"
+                    node_states[node_id]["completed_at"] = now_utc()
+                    completed_nodes.append(node_id)
+                    checkpoint_manager.save(
+                        workflow_id=workflow_id,
+                        execution_id=execution_id_final,
+                        completed_nodes=completed_nodes,
+                        node_results=_checkpoint_node_snapshot(node_states),
+                        gate_results=gate_results,
+                        context=context,
+                        status="IN_PROGRESS",
+                    )
+                    continue
 
             # Check the node's gate (from the unified map, no duplication).
             gate_id = node_gates.get(node_id)
             if gate_id:
                 if gate_id not in gate_results:
                     # evaluate_gate(project_dir, gate_id) — project first.
-                    gate_results[gate_id] = evaluate_gate(project_dir, gate_id)
+                    raw_gate = evaluate_gate(project_dir, gate_id)
+                    gate_results[gate_id] = {
+                        "status": raw_gate.get("status"),
+                        "evaluated_at": now_utc(),
+                        "detail": raw_gate.get("detail", ""),
+                        "details": raw_gate,
+                    }
 
                 # Mirror `se transition`: only FAIL/WARN hard-block. MANUAL is
                 # an attestation concern resolved at the lifecycle boundary, not
@@ -347,13 +390,38 @@ class OrchestrationEngine:
                     )
                     return self._fail_execution(
                         execution_id_final, workflow, node_states,
-                        f"Gate {gate_id} failed: {gate_results[gate_id].get('detail', 'unknown')}"
+                        f"Gate {gate_id} failed: {gate_results[gate_id].get('detail', 'unknown')}",
+                        started_at=started_at,
                     )
 
-            # Execute node using AgentRunner
+            # Execute node using AgentRunner with timeout + retry policy.
             node_states[node_id]["status"] = "RUNNING"
             node_states[node_id]["started_at"] = now_utc()
-            result = self._execute_node(node, project_dir, context, workflow)
+
+            retry_policy = node.get("retry_policy") or {}
+            try:
+                max_retries = int(retry_policy.get("max_retries", 0) or 0)
+            except (TypeError, ValueError):
+                max_retries = 0
+            try:
+                backoff_seconds = float(
+                    retry_policy.get("backoff_seconds", 0) or 0
+                )
+            except (TypeError, ValueError):
+                backoff_seconds = 0.0
+
+            result = None
+            for attempt in range(max_retries + 1):
+                result = self._execute_node_with_timeout(
+                    node, project_dir, context, workflow
+                )
+                if result.get("status") != "FAILED":
+                    break
+                if attempt < max_retries:
+                    node_states[node_id]["retry_count"] += 1
+                    workflow_telemetry["retry_count"] += 1
+                    if backoff_seconds > 0:
+                        time.sleep(backoff_seconds)
             
             # Handle SIMULATED status: propagate without completing workflow
             if result["status"] == "SIMULATED":
@@ -374,17 +442,19 @@ class OrchestrationEngine:
                 
                 # Return SIMULATED as overall execution status
                 from ..paths import now_utc
-                return {
+                return self._validate_execution_result({
+                    "schema_version": "1",
                     "execution_id": execution_id_final,
                     "workflow_id": workflow["workflow_id"],
                     "project_id": workflow["project_id"],
                     "status": "SIMULATED",
+                    "started_at": started_at,
                     "completed_at": now_utc(),
                     "node_states": node_states,
                     "gate_results": gate_results,
                     "context": context,
                     "workflow_telemetry": workflow_telemetry,
-                }
+                })
             
             if result["status"] == "FAILED":
                 node_states[node_id]["status"] = "FAILED"
@@ -444,6 +514,7 @@ class OrchestrationEngine:
                     execution_id_final, workflow, node_states,
                     f"Node {node_id} failed: {result.get('error', 'unknown error')}",
                     workflow_telemetry=workflow_telemetry,
+                    started_at=started_at,
                 )
 
             # Update context with node outputs
@@ -460,7 +531,9 @@ class OrchestrationEngine:
             # Only prune if there are remaining nodes that need context
             remaining_nodes = [n for n in execution_order if n not in completed_nodes]
             if remaining_nodes:
-                live_keys = self._compute_live_context_keys(execution_order, completed_nodes, node_map)
+                live_keys = self._compute_live_context_keys(
+                    execution_order, completed_nodes, node_map, workflow
+                )
                 context = self._prune_context(context, live_keys)
 
             # Aggregate workflow telemetry (P1 token economy)
@@ -541,31 +614,174 @@ class OrchestrationEngine:
             project_dir=project_dir,
         )
 
-        return {
+        return self._validate_execution_result({
+            "schema_version": "1",
             "execution_id": execution_id_final,
             "workflow_id": workflow["workflow_id"],
             "project_id": workflow["project_id"],
             "status": "COMPLETED",
+            "started_at": started_at,
             "completed_at": now_utc(),
             "node_states": node_states,
             "gate_results": gate_results,
             "context": context,
             "workflow_telemetry": workflow_telemetry,
-        }
+        })
+
+    @staticmethod
+    def _effective_edges(
+        workflow: Dict[str, Any],
+        node_map: Dict[str, Dict[str, Any]],
+        strict: bool = True,
+    ) -> List[Tuple[str, str, Optional[str]]]:
+        """Explicit edges plus `depends_on` dependencies as unconditional edges.
+
+        With ``strict=False`` edges whose endpoints are outside ``node_map``
+        are ignored (used after filtering to a start-node subgraph).
+        """
+        edges: List[Tuple[str, str, Optional[str]]] = []
+        seen: Set[Tuple[str, str]] = set()
+        for edge in workflow.get("edges", []) or []:
+            src, dst = edge.get("from"), edge.get("to")
+            if src not in node_map or dst not in node_map:
+                if strict:
+                    raise ValueError(
+                        f"Edge references unknown node: {src!r} -> {dst!r}"
+                    )
+                continue
+            edges.append((src, dst, edge.get("condition")))
+            seen.add((src, dst))
+        for node in workflow.get("nodes", []) or []:
+            dst = node.get("node_id")
+            if dst not in node_map:
+                continue
+            for dep in node.get("depends_on", []) or []:
+                if dep not in node_map:
+                    if strict:
+                        raise ValueError(
+                            f"Node {dst!r} depends_on unknown node {dep!r}"
+                        )
+                    continue
+                if (dep, dst) not in seen:
+                    edges.append((dep, dst, None))
+                    seen.add((dep, dst))
+        return edges
+
+    @staticmethod
+    def _next_execution_id(project_dir: Path) -> str:
+        """Next monotonic WEX id for this project (no random collisions)."""
+        highest = 0
+        cp_dir = Path(project_dir) / ".workflows" / "checkpoints"
+        if cp_dir.is_dir():
+            for path in cp_dir.glob("CP-*.json"):
+                try:
+                    data = load_json(path)
+                except Exception:
+                    continue
+                match = re.match(r"^WEX-(\d+)$", str(data.get("execution_id", "")))
+                if match:
+                    highest = max(highest, int(match.group(1)))
+        return f"WEX-{highest + 1:04d}"
+
+    @staticmethod
+    def _resolve_condition_value(context: Dict[str, Any], key: str) -> Any:
+        if key in context:
+            return context[key]
+        current: Any = context
+        for part in key.split("."):
+            if isinstance(current, dict) and part in current:
+                current = current[part]
+            else:
+                return None
+        return current
+
+    @classmethod
+    def _evaluate_condition(cls, condition: str, context: Dict[str, Any]) -> bool:
+        """Evaluate a small, safe edge-condition grammar.
+
+        Supported forms: ``true``/``always``, ``false``/``never`` and
+        ``[context.]<key> ==|!= <literal>`` where literal is a JSON value or a
+        bare string. Anything else is rejected explicitly (fail-closed).
+        """
+        text = (condition or "").strip()
+        if not text:
+            return True
+        lowered = text.lower()
+        if lowered in ("true", "always"):
+            return True
+        if lowered in ("false", "never"):
+            return False
+        match = re.match(
+            r"^(?:(?:context|outputs?)\.)?([A-Za-z_][\w.-]*)\s*(==|!=)\s*(.+)$",
+            text,
+        )
+        if not match:
+            raise ValueError(f"Unsupported edge condition: {condition!r}")
+        key, operator, raw = match.groups()
+        try:
+            literal = json.loads(raw)
+        except json.JSONDecodeError:
+            literal = raw.strip()
+            if len(literal) >= 2 and literal[0] == literal[-1] and literal[0] in ("'", '"'):
+                literal = literal[1:-1]
+        actual = cls._resolve_condition_value(context, key)
+        return (actual == literal) if operator == "==" else (actual != literal)
+
+    def _execute_node_with_timeout(
+        self,
+        node: Dict[str, Any],
+        project_dir: Path,
+        context: Dict[str, Any],
+        workflow: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        timeout_seconds = node.get("timeout_seconds")
+        if not timeout_seconds:
+            return self._execute_node(node, project_dir, context, workflow)
+        executor = ThreadPoolExecutor(max_workers=1)
+        future = executor.submit(
+            self._execute_node, node, project_dir, context, workflow
+        )
+        try:
+            return future.result(timeout=float(timeout_seconds))
+        except FuturesTimeoutError:
+            return {
+                "status": "FAILED",
+                "error": (
+                    f"Node {node['node_id']} timed out after "
+                    f"{timeout_seconds}s"
+                ),
+                "output": {},
+                "outputs": {},
+            }
+        finally:
+            executor.shutdown(wait=False)
+
+    def _validate_execution_result(self, result: Dict[str, Any]) -> Dict[str, Any]:
+        schema = self._get_schema("workflow_execution")
+        errors = validate(result, schema) if schema else []
+        if errors:
+            raise ValueError(
+                "Workflow execution result failed schema validation: "
+                + "; ".join(errors)
+            )
+        return result
 
     def _compute_live_context_keys(
         self,
         execution_order: List[str],
         completed_nodes: List[str],
         node_map: Dict[str, Dict],
+        workflow: Optional[Dict[str, Any]] = None,
     ) -> Set[str]:
-        """Compute context keys that remaining (not yet completed) nodes will need.
+        """Compute context keys that remaining (not yet completed) nodes need.
 
-        Only keys declared in `node.inputs` with `context:` prefix are considered.
-        This is used to prune the global context to only what downstream nodes require.
+        Keys declared in `node.inputs` with a `context:` prefix are kept, and so
+        are keys referenced by edge conditions of still-pending nodes (otherwise
+        pruning would erase the value the condition must evaluate).
         """
         live_keys: Set[str] = set()
         completed_set = set(completed_nodes)
+        remaining = set(execution_order) - completed_set
         for node_id in execution_order:
             if node_id in completed_set:
                 continue
@@ -573,6 +789,20 @@ class OrchestrationEngine:
             for source in node.get("inputs", {}).values():
                 if isinstance(source, str) and source.startswith("context:"):
                     live_keys.add(source[8:])  # Remove "context:" prefix
+
+        if workflow:
+            for edge in workflow.get("edges", []) or []:
+                if edge.get("to") not in remaining:
+                    continue
+                condition = edge.get("condition")
+                if not condition:
+                    continue
+                match = re.match(
+                    r"^(?:(?:context|outputs?)\.)?([A-Za-z_][\w.-]*)\s*(?:==|!=)",
+                    condition.strip(),
+                )
+                if match:
+                    live_keys.add(match.group(1).split(".")[0])
         return live_keys
 
     def _prune_context(
@@ -596,6 +826,10 @@ class OrchestrationEngine:
         """Topological sort respecting gates and start node."""
         # Filter nodes if start_node specified
         if start_node:
+            if start_node not in node_map:
+                raise ValueError(
+                    f"start_node {start_node!r} not found in workflow"
+                )
             # Find all nodes reachable from start_node
             reachable = set()
             queue = deque([start_node])
@@ -605,10 +839,21 @@ class OrchestrationEngine:
                     continue
                 reachable.add(node)
                 for neighbor in adj.get(node, []):
-                    queue.append(neighbor)
-            # Filter workflow nodes
-            workflow["nodes"] = [n for n in workflow["nodes"] if n["node_id"] in reachable]
-            node_map = {n["node_id"]: n for n in workflow["nodes"]}
+                    if neighbor in node_map:
+                        queue.append(neighbor)
+            # Filter the node map without mutating the workflow definition
+            node_map = {
+                nid: n for nid, n in node_map.items() if nid in reachable
+            }
+            # Recompute in-degrees within the subgraph: edges coming from
+            # excluded upstream nodes must not block the new roots.
+            in_degree = defaultdict(int)
+            for nid in node_map:
+                in_degree[nid] = 0
+            for src, dst, _condition in self._effective_edges(
+                workflow, node_map, strict=False
+            ):
+                in_degree[dst] += 1
 
         # Kahn's algorithm
         queue = deque([n for n in node_map if in_degree.get(n, 0) == 0])
@@ -686,15 +931,24 @@ class OrchestrationEngine:
         node_id = node["node_id"]
         agent = node["agent"]
         action = node["action"]
-        inputs = node.get("inputs", {})
-        outputs = node.get("outputs", {})
+        from .dispatcher import create_dispatcher, call_with_project_dir
+
+        inputs = node.get("inputs", {}) or {}
+        outputs = node.get("outputs", {}) or {}
+        project_id = workflow.get("project_id")
+
+        if project_dir is None:
+            project_dir = self._find_project_dir(project_id)
 
         # Resolve inputs from context (explicit context:/memory:/literal: prefixes)
         resolved_inputs = {}
         for param, source in inputs.items():
-            if source.startswith("memory:"):
-                mem_id = source[7:]  # Remove "memory:"
-                mem = self.memory_engine.get(source[7:], workflow.get("project_id"))
+            if not isinstance(source, str):
+                resolved_inputs[param] = source
+            elif source.startswith("memory:"):
+                mem = call_with_project_dir(
+                    self.memory_engine.get, source[7:], project_id, project_dir=project_dir
+                )
                 if mem:
                     resolved_inputs[param] = mem.get("content", {})
                 else:
@@ -717,8 +971,9 @@ class OrchestrationEngine:
         filtered_context = {k: v for k, v in context.items() if k in context_keys} if context_keys else {}
 
         # P3-A: Auto-resolve memory references in inputs/context via Dispatcher
-        from .dispatcher import create_dispatcher
-        dispatcher = create_dispatcher(self.memory_engine, workflow.get("project_id"), node)
+        dispatcher = create_dispatcher(
+            self.memory_engine, project_id, node, project_dir=project_dir
+        )
         resolved_inputs = dispatcher.resolve_inputs(resolved_inputs)
         filtered_context = dispatcher.resolve_context(filtered_context)
 
@@ -726,8 +981,6 @@ class OrchestrationEngine:
         max_tokens = node.get("max_context_tokens")
 
         # Create AgentRunner for the assigned agent
-        if project_dir is None:
-            project_dir = self._find_project_dir(workflow.get("project_id"))
         try:
             runner = AgentRunner(
                 agent_name=agent,
@@ -745,81 +998,101 @@ class OrchestrationEngine:
             max_tokens=max_tokens,
         )
 
-        # Resolve node outputs: handle memory references (new and existing)
+        # Resolve node outputs: declared destinations map the produced values
+        # into the execution context (inline or as memory references).
         if result.get("status") == "COMPLETED":
-            node_outputs = result.get("outputs", {})
-            resolved_outputs = self._resolve_node_outputs(node_id, node_outputs, result, workflow)
+            declared_outputs = node.get("outputs") or {}
+            produced = result.get("outputs")
+            if not isinstance(produced, dict):
+                produced = {}
+            if not produced:
+                # Tolerate runners/stubs that only populate `output`.
+                raw = result.get("output")
+                if isinstance(raw, dict):
+                    inner = raw.get("output")
+                    if isinstance(inner, dict):
+                        produced = inner
+                    else:
+                        produced = {
+                            k: v
+                            for k, v in raw.items()
+                            if k not in ("status", "error", "evidence", "artifacts")
+                        }
+            if declared_outputs:
+                resolved_outputs = self._resolve_node_outputs(
+                    node_id, declared_outputs, produced, workflow, project_dir=project_dir
+                )
+            else:
+                resolved_outputs = dict(produced)
             result["outputs"] = resolved_outputs
             # Store the mapping from param -> memory reference for downstream resolution
-            result["output_refs"] = self._extract_output_refs(node_outputs)
+            result["output_refs"] = self._extract_output_refs(declared_outputs)
 
         return result
 
     def _resolve_node_outputs(
         self,
         node_id: str,
-        node_outputs: Dict[str, Any],
-        agent_result: Dict[str, Any],
+        declared_outputs: Dict[str, Any],
+        produced_outputs: Dict[str, Any],
         workflow: Dict,
+        project_dir: Optional[Path] = None,
     ) -> Dict[str, Any]:
-        """Resolve node outputs mapping to values for context.
+        """Resolve declared node outputs into context values.
 
-        Supports three output destination formats:
-        - `memory:new:topic_key` — create new memory with topic_key (upsert)
+        `declared_outputs` is the node's `outputs` mapping (param ->
+        destination); `produced_outputs` holds the values the agent produced.
+        Supported destination formats:
+        - `memory:new:topic_key` — create/update memory with topic_key (upsert)
         - `memory:mem_id` — reference existing memory by ID
-        - `literal:value` — inline value
-        - (fallback) direct value from agent_result.output[param]
+        - `literal:value` — inline literal value
+        - `context:key` (or any other destination) — inline produced value
 
         Returns dict of param -> resolved value (for context).
         For memory references, returns a reference dict {"memory_id": "...", "topic_key": "..."}.
         """
+        from .dispatcher import call_with_project_dir
+
         project_id = workflow.get("project_id")
         resolved = {}
-        agent_output = agent_result.get("output", {}) or {}
 
-        for param, dest in node_outputs.items():
-            # Only process string destinations with known prefixes
-            if isinstance(dest, str):
-                if dest.startswith("memory:new:"):
-                    # Create new memory with topic_key for upsert
-                    topic_key = dest[11:]  # Remove "memory:new:"
-                    content = agent_output.get(param)
-                    if content is None:
-                        # Fallback: check if the output value is directly in node_outputs
-                        content = node_outputs.get(param)
-                    mem_result = self.memory_engine.add(
-                        project_id=project_id,
-                        type="artifact",
-                        content={param: content} if content is not None else {param: node_outputs.get(param)},
-                        author="se-engine",
-                        scope="project",
-                        tags=["node_output", node_id, param],
-                        topic_key=f"node_output:{workflow.get('workflow_id')}:{node_id}:{param}",
-                        source="engine.execute",
-                        state="active",
-                    )
-                    # Store reference in context instead of full content
-                    resolved[param] = {
-                        "memory_id": mem_result["memory_id"],
-                        "topic_key": topic_key,
-                        "param": param,
-                    }
-                elif dest.startswith("memory:"):
-                    # Reference existing memory by ID
-                    mem_id = dest[7:]  # Remove "memory:"
-                    resolved[param] = {
-                        "memory_id": mem_id,
-                        "param": param,
-                    }
-                elif dest.startswith("literal:"):
-                    # Inline literal value
-                    resolved[param] = dest[8:]
-                else:
-                    # Fallback: direct value from agent output
-                    resolved[param] = agent_output.get(param, node_outputs.get(param))
+        for param, dest in (declared_outputs or {}).items():
+            value = produced_outputs.get(param) if isinstance(produced_outputs, dict) else None
+            if isinstance(dest, str) and dest.startswith("memory:new:"):
+                # Create new memory with topic_key for upsert
+                topic_key = dest[11:]  # Remove "memory:new:"
+                mem_result = call_with_project_dir(
+                    self.memory_engine.add,
+                    project_id=project_id,
+                    type="decision",
+                    content={param: value},
+                    author="se-engine",
+                    scope="project",
+                    tags=["node_output", node_id, param],
+                    topic_key=topic_key,
+                    source="engine.execute",
+                    state="active",
+                    project_dir=project_dir,
+                )
+                # Store reference in context instead of full content
+                resolved[param] = {
+                    "memory_id": mem_result["memory_id"],
+                    "topic_key": topic_key,
+                    "param": param,
+                }
+            elif isinstance(dest, str) and dest.startswith("memory:"):
+                # Reference existing memory by ID
+                mem_id = dest[7:]  # Remove "memory:"
+                resolved[param] = {
+                    "memory_id": mem_id,
+                    "param": param,
+                }
+            elif isinstance(dest, str) and dest.startswith("literal:"):
+                # Inline literal value
+                resolved[param] = dest[8:]
             else:
-                # Non-string destination: pass through as-is (backward compatibility)
-                resolved[param] = node_outputs.get(param)
+                # `context:<key>` and fallback: inline produced value
+                resolved[param] = value
 
         return resolved
 
@@ -910,23 +1183,44 @@ class OrchestrationEngine:
         node_states: Dict,
         error: str,
         workflow_telemetry: Optional[Dict] = None,
+        started_at: Optional[str] = None,
     ) -> Dict[str, Any]:
         from ..paths import now_utc
         result = {
+            "schema_version": "1",
             "execution_id": execution_id,
             "workflow_id": workflow["workflow_id"],
             "project_id": workflow["project_id"],
             "status": "FAILED",
+            "started_at": started_at or now_utc(),
             "completed_at": now_utc(),
+            "node_states": node_states,
             "error": error,
         }
         if workflow_telemetry is not None:
             result["workflow_telemetry"] = workflow_telemetry
-        return result
+        return self._validate_execution_result(result)
 
     def _get_schema(self, name: str) -> Dict[str, Any]:
         schemas = load_schemas(repo_root())
         return schemas.get(name, {})
+
+    @staticmethod
+    def _compute_waves(execution_order: List[str], adj: Dict[str, List[str]]) -> List[List[str]]:
+        """Group an execution order into topological dependency waves."""
+        in_order = set(execution_order)
+        level: Dict[str, int] = {n: 0 for n in execution_order}
+        for node in execution_order:
+            for neighbor in adj.get(node, []):
+                if neighbor in in_order:
+                    level[neighbor] = max(level[neighbor], level[node] + 1)
+        waves: List[List[str]] = []
+        for node in execution_order:
+            idx = level[node]
+            while len(waves) <= idx:
+                waves.append([])
+            waves[idx].append(node)
+        return waves
 
     def generate_native_execution_prompt(
         self,
@@ -947,52 +1241,50 @@ class OrchestrationEngine:
         # Load workflow
         workflow = self.load_workflow(workflow_id, project_id, project_dir=project_dir)
 
-        # Generate execution ID
-        if not execution_id:
-            execution_id = f"WEX-{random.randint(1000, 9999):04d}"
-
-        # Load project
+        # Load project (needed for the monotonic execution ID)
         project_dir = self._find_project_dir(project_id, project_dir)
         if not project_dir:
             raise ValueError(f"Project {project_id} not found")
-        project_data = read_manifest(project_dir)
 
-        # Build execution context
-        context = {
-            "workflow_id": workflow["workflow_id"],
-            "project_id": workflow["project_id"],
-            "project_name": workflow.get("name", ""),
-            "project_data": workflow,
-        }
+        # Ceremony floor applies to the native route too (fail-closed).
+        ceremony_result = check_project_ceremony(project_dir)
+        if ceremony_result["failures"]:
+            raise ValueError(
+                "ceremony not satisfied: " + "; ".join(ceremony_result["failures"])
+            )
+
+        # Generate execution ID
+        if not execution_id:
+            execution_id = self._next_execution_id(project_dir)
+
+        project_data = read_manifest(project_dir)
 
         # Build execution state
         execution_id_final = execution_id
         from ..paths import now_utc
         now = now_utc()
 
-        # Initialize node states
-        node_states = {}
-        for node in workflow["nodes"]:
-            node_states[node["node_id"]] = {
-                "status": "PENDING",
-                "started_at": None,
-                "completed_at": None,
-                "outputs": {},
-                "error": None,
-                "retry_count": 0,
-                "gate_results": {},
-            }
-
-        # Build adjacency for topological sort
+        # Build adjacency (edges + depends_on, deduplicated) for topological sort
         adj = defaultdict(list)
         in_degree = defaultdict(int)
         node_map = {n["node_id"]: n for n in workflow["nodes"]}
+        seen_edges: Set[Tuple[str, str]] = set()
 
-        for edge in workflow.get("edges", []):
-            adj[edge["from"]].append(edge["to"])
-            in_degree[edge["to"]] += 1
+        for edge in workflow.get("edges", []) or []:
+            pair = (edge["from"], edge["to"])
+            if pair not in seen_edges:
+                seen_edges.add(pair)
+                adj[pair[0]].append(pair[1])
+                in_degree[pair[1]] += 1
 
-        # Add nodes with no edges
+        for node in workflow["nodes"]:
+            for dep in node.get("depends_on", []) or []:
+                pair = (dep, node["node_id"])
+                if pair not in seen_edges:
+                    seen_edges.add(pair)
+                    adj[pair[0]].append(pair[1])
+                    in_degree[pair[1]] += 1
+
         for node in workflow["nodes"]:
             if node["node_id"] not in in_degree:
                 in_degree[node["node_id"]] = 0
@@ -1001,6 +1293,7 @@ class OrchestrationEngine:
         execution_order = self._topological_sort_with_gates(
             workflow, node_map, adj, in_degree, start_node
         )
+        waves = self._compute_waves(execution_order, adj)
 
         # Build the native execution prompt
         # Use minimal context - workflow already listed in "Nodes to Execute" above
@@ -1012,6 +1305,7 @@ class OrchestrationEngine:
             "project_name": workflow.get("name", ""),
             # project_data intentionally omitted - workflow fully listed above
         }
+        project_ref = str(project_dir)
 
         # Build the native execution prompt
         prompt_parts = [
@@ -1026,9 +1320,18 @@ class OrchestrationEngine:
             f"",
             f"{' -> '.join(execution_order)}",
             f"",
-            f"## Nodes to Execute",
+            f"## Dependency Waves",
             f"",
         ]
+        for idx, wave in enumerate(waves, 1):
+            prompt_parts.append(f"- Wave {idx}: {', '.join(wave)}")
+        prompt_parts.extend([
+            f"",
+            f"Nodes of the same wave are independent of each other.",
+            f"",
+            f"## Nodes to Execute",
+            f"",
+        ])
 
         for node_id in execution_order:
             node = node_map[node_id]
@@ -1041,6 +1344,15 @@ class OrchestrationEngine:
                 prompt_parts.append(f"- **Gate**: {node_gates[node_id]}")
             if node.get('max_context_tokens'):
                 prompt_parts.append(f"- **Max Context Tokens**: {node['max_context_tokens']}")
+            prompt_parts.append(f"- **Delegation**:")
+            prompt_parts.append(f"  ```json")
+            prompt_parts.append(f"  {{")
+            prompt_parts.append(f"    \"agent\": \"{node['agent']}\",")
+            prompt_parts.append(f"    \"description\": \"{node_id}: {node['action']}\",")
+            prompt_parts.append(f"    \"prompt\": \"<action + resolved values + filtered context for {node_id}>\",")
+            prompt_parts.append(f"    \"background\": <true only if every dependency of {node_id} already delivered>")
+            prompt_parts.append(f"  }}")
+            prompt_parts.append(f"  ```")
             prompt_parts.append(f"")
 
         prompt_parts.extend([
@@ -1051,13 +1363,13 @@ class OrchestrationEngine:
             f"### For each node in execution order:",
             f"",
             f"1. **Check gate** (if specified):",
-            f"   - If node has a `gate`, call `se gate --gate <GATE_ID> --project <project_dir>`",
+            f"   - If node has a `gate`, call `se gate --gate <GATE_ID> --project {project_ref}`",
             f"   - If gate status is FAIL or WARN -> report BLOCKED, stop execution",
             f"   - MANUAL gates are attested at the lifecycle boundary, not blocked here",
             f"",
             f"2. **Resolve inputs** (use the same logic as internal AgentRunner):",
             f"   - `context:key` -> from accumulated context below",
-            f"   - `memory:id` -> call `se memory get <id> --project <project_id>`",
+            f"   - `memory:id` -> call `se memory get --memory-id <id> --project {project_ref}`",
             f"   - `literal:value` -> use as-is",
             f"",
             f"3. **Build filtered subagent input** (use engine helper):",
@@ -1073,10 +1385,11 @@ class OrchestrationEngine:
             f"   filtered to ONLY keys declared in node.inputs with `context:` prefix.",
             f"   (Consistent with internal AgentRunner token economy - FASE 1)",
             f"",
-            f"4. **Delegate the node** with the native `subagent` tool:",
+            f"4. **Delegate the node** with the native `subagent` tool (use the node's own",
+            f"   **Delegation** snippet above; general shape):",
             f"   ```json",
             f"   {{",
-            f"     \"agent\": \"{node['agent']}\",",
+            f"     \"agent\": \"<agent-from-node-above>\",",
             f"     \"description\": \"<short 3-5 word label>\",",
             f"     \"prompt\": \"<action + inputs + filtered context, serialized from the helper result>\",",
             f"     \"background\": <true|false>",
@@ -1097,7 +1410,8 @@ class OrchestrationEngine:
             f"### Background delegation for independent nodes",
             f"",
             f"- A node is independent when every node it depends on has already delivered its outputs.",
-            f"- Independent nodes can be delegated with `background: true` so they run concurrently.",
+            f"- Independent nodes (same **Dependency Wave**) can be delegated with `background: true`",
+            f"  so they run concurrently.",
             f"- Collect their automatic completion notifications before starting any node that",
             f"  consumes their outputs.",
             f"- Never background a node whose inputs are still being produced by a running node.",
@@ -1113,8 +1427,8 @@ class OrchestrationEngine:
             f"### Gate Commands",
             f"",
             f"```bash",
-            f"se gate --gate G1 --project <project_dir>",
-            f"se gate --gate G2 --project <project_dir>",
+            f"se gate --gate G1 --project {project_ref}",
+            f"se gate --gate G2 --project {project_ref}",
             f"# etc.",
             f"```",
             f"",
@@ -1130,8 +1444,8 @@ class OrchestrationEngine:
             f"    \"node_id\": {{ \"status\": \"...\", \"outputs\": {{...}}, \"error\": \"...\" }}",
             f"  }},",
             f"  \"gate_results\": {{ \"G1\": \"PASS\", ... }},",
-            f"  \"final_context\": {{...}}",
-            f"  \"completed_at\": \"<ISO timestamp>\"",
+            f"  \"final_context\": {{...}},",
+            f"  \"completed_at\": \"<ISO timestamp>\",",
             f"  \"error\": \"<error message if FAILED>\"",
             f"}}",
             f"```",
