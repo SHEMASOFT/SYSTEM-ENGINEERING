@@ -17,13 +17,14 @@ HARNESS_DIRS = {
     "deepseek": (".dsh",),
     "pi": (".pi",),
     "hermes": (".hermes",),
+    "antigravity": (".agents",),
 }
 CONSOLE_URL = "http://127.0.0.1:8777"
 
 #: `--explain` says what each step does and which surface it touches.
 STEP_INFO = {
     "install": "Instala componentes y registra MCPs (toca ~/.se-installer y la config del runtime)",
-    "adapter": "Genera los artefactos del harness (toca .opencode/, .dsh/, .codex/, ...)",
+    "adapter": "Genera los artefactos del harness (toca .opencode/, .agents/, .dsh/, .codex/, ...)",
     "doctor": "Solo lectura: verifica estructura, contratos, adapters y configuración",
 }
 
