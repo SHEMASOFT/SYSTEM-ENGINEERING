@@ -87,6 +87,7 @@ def compile_plan_to_workflow(
     agent_map: Optional[Dict[str, str]] = None,
     gate_map: Optional[Dict[str, str]] = None,
     author: str = "se-compiler",
+    code_root: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Compile a ``se.plan/1`` dict into a validated ``workflow.schema.json`` DAG.
 
@@ -160,6 +161,31 @@ def compile_plan_to_workflow(
             if src_tid in known_task_ids and dst_tid in known_task_ids and src_tid != dst_tid:
                 edges_set.add((_task_id_to_node_id(src_tid), _task_id_to_node_id(dst_tid)))
 
+    # Optional CodeGraph conflict-avoidance edges for parallel wave safety
+    codegraph_conflict_edges: List[Dict[str, Any]] = []
+    if code_root is not None:
+        from ..codegraph import build_project_graph, detect_module_conflicts
+
+        task_modules: Dict[str, List[str]] = {}
+        order_index = {n["node_id"]: idx for idx, n in enumerate(nodes)}
+        for step in sorted_steps:
+            nid = _task_id_to_node_id(str(step["task_id"]))
+            mods = list(step.get("target_files") or []) + list(step.get("focus_modules") or [])
+            if mods:
+                task_modules[nid] = [str(m) for m in mods]
+        if len(task_modules) > 1:
+            cg = build_project_graph(code_root)
+            for conflict in detect_module_conflicts(cg, task_modules):
+                a, b = conflict["node_a"], conflict["node_b"]
+                src, dst = (a, b) if order_index.get(a, 0) < order_index.get(b, 0) else (b, a)
+                if (dst, src) not in edges_set and (src, dst) not in edges_set:
+                    edges_set.add((src, dst))
+                    codegraph_conflict_edges.append({
+                        "from": src,
+                        "to": dst,
+                        "shared_modules": conflict["shared_modules"],
+                    })
+
     edges = [{"from": src, "to": dst} for src, dst in sorted(edges_set)]
     for edge in edges:
         adj[edge["from"]].append(edge["to"])
@@ -192,6 +218,7 @@ def compile_plan_to_workflow(
             "parallel": bool(parallel),
             "pause_on_manual_gate": bool(pause_on_manual_gate),
             "emit_artifacts": bool(emit_artifacts),
+            "codegraph_conflict_edges": codegraph_conflict_edges,
         },
     }
 

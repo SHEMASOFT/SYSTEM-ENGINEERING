@@ -3920,6 +3920,62 @@ def cmd_uninstall(args) -> int:
     return uninstall.cmd_uninstall(args)
 
 
+def cmd_graph(args) -> int:
+    """Read-only native CodeGraph / Unified Engineering Graph inspector."""
+    import json as _json
+    from .codegraph import (
+        build_engineering_graph,
+        build_project_graph,
+        find_impacted_tests,
+        query_impact,
+    )
+
+    target = Path(getattr(args, "project", ".") or ".").resolve()
+    if not target.is_dir():
+        print(f"ERROR: directory not found: {target}")
+        return 1
+
+    code_root_arg = getattr(args, "code_root", None)
+    code_root = Path(code_root_arg).resolve() if code_root_arg else None
+    unified = bool(getattr(args, "unified", False))
+    impact_mod = (getattr(args, "impact", None) or "").strip()
+    want_tests = bool(getattr(args, "tests", False))
+    depth = int(getattr(args, "depth", 2) or 2)
+
+    if unified:
+        payload = build_engineering_graph(target, code_root=code_root)
+        code_graph = payload["code"]
+    else:
+        payload = build_project_graph(code_root or target)
+        code_graph = payload
+
+    if impact_mod:
+        payload["impact"] = query_impact(code_graph, impact_mod, depth=depth)
+        if want_tests:
+            payload["impacted_tests"] = find_impacted_tests(code_graph, [impact_mod], depth=max(depth, 3))
+
+    if bool(getattr(args, "json", False)):
+        print(_json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+
+    stats = payload["stats"]
+    print(f"SE GRAPH ({payload['schema']} | backend={payload['backend']})")
+    print(f"  nodes={stats['nodes']} edges={stats['edges']} files_scanned={stats['files_scanned']}")
+    if unified:
+        print(
+            f"  governance_nodes={stats['governance_nodes']} "
+            f"links={stats['governance_code_links']} untraced_modules={stats['untraced_modules']}"
+        )
+    if impact_mod:
+        imp = payload["impact"]
+        print(f"  impact({impact_mod}, depth={depth}):")
+        print(f"    dependencies: {', '.join(imp['dependencies']) or 'none'}")
+        print(f"    dependents:   {', '.join(imp['dependents']) or 'none'}")
+        if want_tests:
+            print(f"    impacted_tests: {', '.join(payload.get('impacted_tests', [])) or 'none'}")
+    return 0
+
+
 def _run_adapter_global(harness: str, args) -> int:
     """T32: install the agent layer at user level for a single harness."""
     from . import global_adapters
