@@ -232,7 +232,7 @@ def recommend_adoption(observations: Sequence[Dict[str, Any]]) -> List[Dict[str,
             "governance_checklist": [
                 "pass skills/security.py with risk_level != high",
                 "default read-only permissions; write requires authorized_actions or HAR",
-                "representable in adapter_ir.py across all 6 targets with zero {env:...} leaks",
+                "representable in adapter_ir.py across all supported targets with zero {env:...} leaks",
                 "record short ADR + owner approval before enabling in MANAGED projects",
             ],
         })

@@ -50,7 +50,9 @@ def _load_skills(root: Path) -> dict[str, str]:
 
 
 def mcp_entries(root: Path, project: Path | None = None) -> dict:
-    """Portable MCP server entries for a runtime config (no host paths)."""
+    """Portable MCP server entries for non-OpenCode runtime configs (no host paths, no {env:...} leaks)."""
+    from .adapter_ir import sanitize_env_placeholders
+
     project = Path(project or root)
     project_id = read_project_id(project)
     entries = {}
@@ -63,6 +65,9 @@ def mcp_entries(root: Path, project: Path | None = None) -> dict:
             interpreter=None,
             portable=True,
         )
+        # Non-OpenCode runtimes (Claude Code, Codex, Pi, Hermes) use ${VAR},
+        # never OpenCode's {env:VAR} placeholder syntax.
+        spec = sanitize_env_placeholders(spec, "claude-code")
         entries[spec["name"]] = spec
     return entries
 

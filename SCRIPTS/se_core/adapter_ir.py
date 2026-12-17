@@ -24,6 +24,7 @@ SUPPORTED_TARGETS: Tuple[str, ...] = (
     "deepseek",
     "pi",
     "hermes",
+    "antigravity",
 )
 
 _ENV_PLACEHOLDER_RE = re.compile(r"\{env:([A-Za-z_][A-Za-z0-9_]*)\}")
@@ -187,6 +188,19 @@ def render_agent(agent: AgentIR, target: str) -> str:
             f"Prohibitions:\n{prohib_lines}\n"
             f'"""\n'
         )
+    elif t == "antigravity":
+        body = (
+            f"---\n"
+            f"name: {agent.name}\n"
+            f"role: {agent.role}\n"
+            f"trigger: model_decision\n"
+            f"description: {agent.description}\n"
+            f"permissions: [{perms}]\n"
+            f"---\n\n"
+            f"# {agent.name}\n\n"
+            f"## Responsibilities\n{resp_lines}\n\n"
+            f"## Prohibitions\n{prohib_lines}\n"
+        )
     else:
         body = (
             f"---\n"
@@ -206,14 +220,24 @@ def render_agent(agent: AgentIR, target: str) -> str:
 def render_command(command: CommandIR, target: str) -> str:
     """Render a ``CommandIR`` into target-appropriate command specification text."""
     t = _require_target(target)
-    body = (
-        f"---\n"
-        f"name: {command.name}\n"
-        f"target: {t}\n"
-        f"description: {command.description}\n"
-        f"---\n\n"
-        f"Run `{command.usage}`.\n"
-    )
+    if t == "antigravity":
+        body = (
+            f"---\n"
+            f"name: se-{command.name}\n"
+            f"description: {command.description}\n"
+            f"---\n\n"
+            f"# se {command.name}\n\n"
+            f"Run `{command.usage}`.\n"
+        )
+    else:
+        body = (
+            f"---\n"
+            f"name: {command.name}\n"
+            f"target: {t}\n"
+            f"description: {command.description}\n"
+            f"---\n\n"
+            f"Run `{command.usage}`.\n"
+        )
     return sanitize_env_placeholders(body, t)
 
 
@@ -231,11 +255,73 @@ def render_mcp(server: McpServerIR, target: str) -> Dict[str, Any]:
             "environment": env_clean,
             "enabled": True,
         }
+    if t == "antigravity":
+        return {
+            "command": cmd_clean,
+            "args": args_clean,
+            "env": env_clean,
+        }
     return {
         "transport": server.transport,
         "command": cmd_clean,
         "args": args_clean,
         "env": env_clean,
+    }
+
+
+def generate_antigravity_workspace(
+    root: Path,
+    output_dir: Path,
+    *,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Generate official Antigravity workspace customizations from SE canonical IR.
+
+    Writes:
+    - ``.agents/rules/<agent>.md`` (``trigger: model_decision``)
+    - ``.agents/skills/se-<cmd>/SKILL.md`` (progressive disclosure)
+    - ``mcp_config.json`` (with ``${VAR}`` env placeholders, zero ``{env:...}`` leaks)
+    """
+    bundle = load_bundle_ir(root)
+    out = Path(output_dir)
+    planned: Dict[Path, str] = {}
+
+    for agent in bundle.agents:
+        planned[out / ".agents" / "rules" / f"{agent.name}.md"] = render_agent(agent, "antigravity")
+
+    for cmd in bundle.commands:
+        planned[out / ".agents" / "skills" / f"se-{cmd.name}" / "SKILL.md"] = render_command(cmd, "antigravity")
+
+    mcp_config = {
+        "mcpServers": {
+            srv.name: render_mcp(srv, "antigravity")
+            for srv in bundle.mcp_servers
+        }
+    }
+    planned[out / "mcp_config.json"] = json.dumps(mcp_config, indent=2, ensure_ascii=False) + "\n"
+
+    leaks: List[str] = []
+    for content in planned.values():
+        leaks.extend(find_env_leaks(content, "antigravity"))
+    if leaks:
+        raise ValueError(f"Antigravity workspace generation leaked env placeholders: {sorted(set(leaks))}")
+
+    if not dry_run:
+        for target_path, content in planned.items():
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            with target_path.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(content)
+
+    return {
+        "status": "PASS",
+        "target": "antigravity",
+        "dry_run": dry_run,
+        "counts": {
+            "agents": len(bundle.agents),
+            "commands": len(bundle.commands),
+            "mcp_servers": len(bundle.mcp_servers),
+        },
+        "files": sorted(str(p.relative_to(out).as_posix()) for p in planned),
     }
 
 
