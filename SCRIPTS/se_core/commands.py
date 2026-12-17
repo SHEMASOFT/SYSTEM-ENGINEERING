@@ -4039,6 +4039,22 @@ def cmd_adapter_hermes(args) -> int:
     return _report_adapter("Hermes Adapter", runtimes.generate_hermes(root, output, dry_run), dry_run)
 
 
+def cmd_adapter_antigravity(args) -> int:
+    if getattr(args, "global_", False):
+        return _run_adapter_global("antigravity", args)
+    from .adapter_ir import generate_antigravity_workspace
+
+    root = repo_root()
+    output = Path(args.output) if getattr(args, "output", None) else root
+    dry_run = bool(getattr(args, "dry_run", False))
+    result = generate_antigravity_workspace(root, output, dry_run=dry_run)
+    print("Antigravity Adapter")
+    verb = "Would write" if dry_run else "Wrote"
+    print(f"{verb} {len(result['files'])} file(s) to {output}")
+    print(f"Status: {result['status']}")
+    return 0 if result["status"] == "PASS" else 1
+
+
 def cmd_adapter_all(args) -> int:
     if getattr(args, "global_", False):
         from . import global_adapters

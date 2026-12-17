@@ -67,6 +67,51 @@ class AntigravityRuntimeAdapterTests(unittest.TestCase):
             self.assertIn("se-skill-server", mcp_data["mcpServers"])
             self.assertEqual(find_env_leaks(mcp_data, "antigravity"), [])
 
+    def test_all_seven_live_generators_have_zero_json_errors_and_zero_env_leaks(self) -> None:
+        from se_core import global_adapters, runtimes
+        from se_core.opencode.generator import generate as gen_opencode
+
+        generators = {
+            "opencode": lambda out: gen_opencode(ROOT, out, dry_run=False),
+            "claude-code": lambda out: runtimes.generate_claude_code(ROOT, out, dry_run=False),
+            "deepseek": lambda out: runtimes.generate_deepseek(ROOT, out, dry_run=False),
+            "codex": lambda out: runtimes.generate_codex(ROOT, out, dry_run=False),
+            "pi": lambda out: runtimes.generate_pi(ROOT, out, dry_run=False),
+            "hermes": lambda out: runtimes.generate_hermes(ROOT, out, dry_run=False),
+            "antigravity": lambda out: generate_antigravity_workspace(ROOT, out, dry_run=False),
+        }
+
+        for name, gen_fn in generators.items():
+            self.assertIn(name, global_adapters.SUPPORTED)
+            with tempfile.TemporaryDirectory() as td:
+                out = Path(td)
+                gen_fn(out)
+                files = [p for p in out.rglob("*") if p.is_file()]
+                self.assertTrue(files, f"{name} generated zero files")
+                for f in files:
+                    txt = f.read_text(encoding="utf-8", errors="replace")
+                    if name != "opencode":
+                        leaks = find_env_leaks(txt, name)
+                        self.assertEqual(
+                            leaks,
+                            [],
+                            f"{name} leaked {{env:...}} in {f.relative_to(out)}: {leaks}",
+                        )
+                    if f.suffix == ".json":
+                        json.loads(txt)
+
+    def test_antigravity_global_install_targets_gemini_config(self) -> None:
+        from se_core import global_adapters
+
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            dest = global_adapters.global_root("antigravity", home=home)
+            self.assertEqual(dest, home / ".gemini" / "config")
+            plan = global_adapters.install_global("antigravity", ROOT, dest_root=dest, dry_run=False)
+            self.assertEqual(plan["status"], "PASS")
+            self.assertTrue((dest / "rules").is_dir())
+            self.assertTrue((dest / "skills").is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()

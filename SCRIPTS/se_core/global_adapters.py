@@ -35,7 +35,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-SUPPORTED = ("opencode", "claude-code", "deepseek", "codex", "pi", "hermes")
+SUPPORTED = ("opencode", "claude-code", "deepseek", "codex", "pi", "hermes", "antigravity")
 
 #: ``(source in staging, path relative to the user-level destination, kind)``.
 #: ``kind`` is ``copy`` for generated files and ``instructions`` for Markdown
@@ -68,6 +68,10 @@ _LAYOUT = {
     ),
     "hermes": (
         (".hermes/skills", "skills", "copy"),
+    ),
+    "antigravity": (
+        (".agents/rules", "rules", "copy"),
+        (".agents/skills", "skills", "copy"),
     ),
 }
 
@@ -112,6 +116,10 @@ def global_root(harness: str, home: Path | str | None = None) -> Path:
         if home is not None:
             return Path(home) / ".hermes"
         return Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
+    if harness == "antigravity":
+        if home is not None:
+            return Path(home) / ".gemini" / "config"
+        return Path(os.environ.get("ANTIGRAVITY_CONFIG_HOME") or Path.home() / ".gemini" / "config")
     raise ValueError(unsupported_reason(harness))
 
 
@@ -122,6 +130,11 @@ def _generate(harness: str, repo_root: Path, staging: Path) -> None:
         result = generate(repo_root, staging, dry_run=False)
         if result["status"] == "FAIL":
             raise ValueError("; ".join(result.get("errors", [])) or "opencode generator failed")
+        return
+    if harness == "antigravity":
+        from .adapter_ir import generate_antigravity_workspace
+
+        generate_antigravity_workspace(repo_root, staging, dry_run=False)
         return
     from . import runtimes
 

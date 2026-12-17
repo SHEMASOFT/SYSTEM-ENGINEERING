@@ -339,6 +339,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_hermes.add_argument("--dry-run", action="store_true", help="Show the generation plan without writing files")
     p_hermes.set_defaults(func=commands.cmd_adapter_hermes)
 
+    p_antigravity = p_adapter_sub.add_parser(
+        "antigravity", help="Generate Antigravity assets (.agents/rules + .agents/skills + mcp_config.json)"
+    )
+    p_antigravity.add_argument("--output", default=None, help="Output directory (default: repo root)")
+    p_antigravity.add_argument("--dry-run", action="store_true", help="Show the generation plan without writing files")
+    p_antigravity.set_defaults(func=commands.cmd_adapter_antigravity)
+
     p_adapter_all = p_adapter_sub.add_parser(
         "all",
         help="Generate claude-code, codex, deepseek and pi (Hermes writes shared AGENTS.md/settings.json: run adapter hermes separately)",
@@ -347,12 +354,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_adapter_all.add_argument("--dry-run", action="store_true", help="Show the generation plan without writing files")
     p_adapter_all.set_defaults(func=commands.cmd_adapter_all)
 
-    for adapter_parser in (p_opencode, p_claude, p_codex, p_deepseek, p_pi, p_hermes, p_adapter_all):
+    for adapter_parser in (p_opencode, p_claude, p_codex, p_deepseek, p_pi, p_hermes, p_antigravity, p_adapter_all):
         adapter_parser.add_argument(
             "--global",
             dest="global_",
             action="store_true",
-            help="Install the agent layer at user level (opencode and claude-code; T32)",
+            help="Install the agent layer at user level (supported harnesses; T32)",
         )
 
     # coverage
