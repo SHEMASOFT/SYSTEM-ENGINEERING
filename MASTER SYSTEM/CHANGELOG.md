@@ -7,6 +7,21 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-17
+
+### Added
+
+- **SDD/ODD Slice Injection & Automatic RDD Emission** (`SCRIPTS/se_core/orchestration/design_context.py`, `artifacts_emitter.py`): role-scoped `build_sdd_odd_slice()` (>70% token reduction vs. raw SDD/ODD) wired into `ContextEnvelope`, plus automatic schema-valid `RDD` emission (`emit_workflow_rdd`) passing `se ceremony`.
+- **Budgeted Auto-Recall & Selective Auto-Capture** (`SCRIPTS/se_core/orchestration/memory_hooks.py`): automatic Top-K memory recall (`<= 400` tokens) per node, Git-governed promotion candidates (`se_memory_promotion_candidates`), and selective capture of `DECISION`/`GOTCHA`/`CONVENTION` with `review_after` TTL.
+- **JIT Skill & MCP Router + Adoption Governance** (`SCRIPTS/se_core/skill_mcp_router.py`, `DOCS/reference/skill-mcp-adoption.md`): 2-level Progressive Disclosure (`L1` catalog index + `L2` on-demand bodies), fail-closed blocking on `security.py` `high` risk or strict `DENY` write capabilities, and structured `recommend_adoption()` for missing skills/MCPs.
+- **Wave Workspace Isolation, Verifier Loop & Model Tier Routing** (`SCRIPTS/se_core/orchestration/coordination.py`): per-node workspace isolation (`WaveWorkspaceIsolator`), bounded `implementer <-> verifier` loop with `HAR` escalation (`run_verifier_loop`), and task-complexity model tiering (`route_model_tier`).
+- **Antigravity as 7th Official Runtime Target** (`SCRIPTS/se_core/adapter_ir.py`, `global_adapters.py`, `cli.py`, `commands.py`): full support for `se adapter antigravity` (`--output`, `--global`, `--dry-run`) generating `.agents/rules/se-*.md` (`trigger: model_decision`), `.agents/skills/se-<cmd>/SKILL.md`, and `mcp_config.json`, verified by `se doctor` (`7 targets`).
+- **Automated Release Publication** (`.github/workflows/release-publish.yml`): idempotent workflow that creates the annotated `v<VERSION>` tag and GitHub Release from `MASTER SYSTEM/CHANGELOG.md` whenever `VERSION` changes on `main`.
+
+### Fixed
+
+- **Non-OpenCode `{env:...}` MCP Leaks** (`SCRIPTS/se_core/runtimes.py`): sanitized `{env:CONTEXT7_API_KEY}` placeholders in `mcp_entries()` across Claude Code, Codex, Pi, and Hermes generators (0 leaks across all 7 live runtime targets).
+
 ## [0.13.0] - 2026-12-17
 
 ### Added

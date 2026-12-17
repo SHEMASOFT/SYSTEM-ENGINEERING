@@ -1,6 +1,6 @@
 # Versioning
 
-The Master System follows semantic versioning. Current version: **0.13.0**
+The Master System follows semantic versioning. Current version: **0.14.0**
 (see [`VERSION`](../../VERSION); status: FOUNDATION / DEVELOPMENT).
 
 While the version is `0.x`:
