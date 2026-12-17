@@ -1,6 +1,6 @@
 # Versioning
 
-The Master System follows semantic versioning. Current version: **0.12.0**
+The Master System follows semantic versioning. Current version: **0.13.0**
 (see [`VERSION`](../../VERSION); status: FOUNDATION / DEVELOPMENT).
 
 While the version is `0.x`:
@@ -24,3 +24,13 @@ actual projects.
 - Adding a required field, changing an enum value, or changing a gate condition is a
   breaking change (major while `>=1.0`, minor while `0.x`).
 - Schema changes must update `SCHEMAS/`, templates, tests and docs together.
+
+## Release & documentation synchronization rule
+
+Every version bump MUST be executed through `SCRIPTS/release_master.py --bump <patch|minor> --reason "..."` (never by hand-editing `VERSION` alone). The release tool enforces and automates synchronization across all active version surfaces:
+
+1. **Canonical manifests & versions:** `VERSION`, `SYSTEM.json`, `MASTER SYSTEM/VERSION`, `MASTER SYSTEM/MANIFEST.json`, and `MASTER SYSTEM/CHANGELOG.md` (with structured `Added` / `Changed` / `Fixed` / `Security` sections reviewed before merge).
+2. **Live documentation & UI badges:** `README.md` (header and body), `DOCS/reference/versioning.md`, `SCRIPTS/se_installer_web/static/index.html`, `DOCS/visualization/README.md`, `DOCS/visualization/index.html`, and `DOCS/visuals/hero/scene*.html`.
+3. **Managed workspaces:** every `MANAGED` `PROJECT.json` under `PROJECTS/*` and `DOCS/initiatives/*` (`master_system_version`).
+4. **Generated artifacts & provenance:** `.opencode/adapter-manifest.json` regeneration and `DOCS/coverage-baseline.json` + `DOCS/coverage-baseline.log.jsonl` rebase.
+5. **Enforcement:** `python3 SCRIPTS/release_master.py --check --ci` runs in CI and fails (exit 1) on any drift across these active surfaces; historical records (ADRs, prior changelog entries, AEO historical session logs, and CI fixtures) are never rewritten.

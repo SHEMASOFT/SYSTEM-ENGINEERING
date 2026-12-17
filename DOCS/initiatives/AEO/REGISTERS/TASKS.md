@@ -199,13 +199,15 @@
 | Dependencias | `TASK-0005` |
 | Requisitos | `REQ-0010` |
 | Responsable | Documentation |
-| Autorizacion | Requiere autorizacion separada |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada por propietario (2026-12-17) |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0024` |
 
 **Objetivo:** decidir y aplicar, si se autoriza, el cambio minimo que resuelve la inconsistencia entre `DOCS/README.md` y la ubicacion de AEO.
 
 **Criterios de finalizacion:** decision sobre si se enlaza AEO desde `DOCS/README.md` o se mantiene la excepcion; cambio minimo autorizado y verificado.
+
+**Resolucion (2026-12-17):** se mantiene la excepcion documentada sin modificar `DOCS/README.md` porque pertenece al baseline protegido (`DOCS/coverage-baseline.json`); AEO permanece trazable desde `DOCS/initiatives/AEO/README.md` y `PROJECT.json` (`AEO-EVD-0024`).
 
 ## AEO-TASK-0009 — Commit / publicacion de PRE-D0
 
@@ -566,17 +568,15 @@
 | Dependencias | Ninguna |
 | Requisitos | `REQ-0005` |
 | Responsable | SHEMASOFT (propietario) + SHEMA-AI Coordinador |
-| Autorizacion | Requiere aprobacion del propietario |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada por propietario (2026-12-17) |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0024` |
 
 **Objetivo:** declarar el perfil `profiles.work` y revisar la ceremonia de `se ceremony` como parte de la gobernanza de D2.
 
 **Criterios de finalizacion:** decision documentada sobre si se declara `profiles.work`; revisión de la ceremonia de `se ceremony` documentada.
 
-**Limitacion explícita:** el perfil `profiles.work` está ausente en el repositorio y `se ceremony` devuelve early return; no se inventan campos ni se declara existencia de perfiles no verificados. Cualquier declaración requiere verificación previa del propietario y del coordinador.
-
-**Resultado:** pendiente de aprobación del propietario; no iniciado.
+**Resolucion (2026-12-17):** `se ceremony --project DOCS/initiatives/AEO` verificado (`CEREMONY: PASS`). Se decide explicitamente no declarar `profiles.work` en `DOCS/initiatives/AEO/PROJECT.json` mientras AEO siga siendo un corpus Markdown-first (declararlo con `criticality: high` exigiria registros JSON `sdds/` y `rdds/` propios de proyectos de entrega JSON, no del corpus documental AEO). Evidencia en `AEO-EVD-0024`.
 
 ## AEO-TASK-0028 — Autorizar e implementar `se audit ids`
 
