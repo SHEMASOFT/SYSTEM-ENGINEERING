@@ -194,3 +194,174 @@ def graph_summary_for_context(
         "impacts": impacts,
         "summary": summary_text,
     }
+
+
+def path_to_module_id(path_or_mod: str) -> str:
+    """Normalize a relative Python file path or dotted module name into a module ID."""
+    raw = str(path_or_mod or "").strip().replace("\\", "/").lstrip("./")
+    if not raw:
+        return ""
+    if raw.endswith(".py"):
+        raw = raw[:-3]
+        mod = raw.replace("/", ".")
+        if mod.endswith(".__init__"):
+            mod = mod[: -len(".__init__")]
+        return mod
+    return raw.replace("/", ".")
+
+
+def _is_test_node(node: dict[str, Any]) -> bool:
+    path = str(node.get("path") or "").replace("\\", "/")
+    parts = path.split("/")
+    filename = parts[-1] if parts else ""
+    return (
+        filename.startswith("test_")
+        or filename.endswith("_test.py")
+        or any(p.lower() == "tests" for p in parts[:-1])
+    )
+
+
+def find_impacted_tests(
+    graph: dict[str, Any],
+    changed_modules: list[str],
+    *,
+    depth: int = 3,
+) -> list[str]:
+    """Return sorted relative test file paths impacted by ``changed_modules``."""
+    normalized = [path_to_module_id(m) for m in changed_modules if str(m).strip()]
+    nodes_by_id = {n["id"]: n for n in graph.get("nodes", []) if "id" in n}
+    impacted_ids: set[str] = set()
+    for mod in normalized:
+        impacted_ids.add(mod)
+        imp = query_impact(graph, mod, depth=depth)
+        impacted_ids.update(imp.get("dependents", []))
+
+    test_paths: set[str] = set()
+    for nid, node in nodes_by_id.items():
+        if not _is_test_node(node):
+            continue
+        if nid in impacted_ids:
+            test_paths.add(node["path"])
+            continue
+        # Fallback: match by leaf module name in test filename when imports are dynamic
+        for mod in normalized:
+            leaf = mod.split(".")[-1]
+            if leaf and leaf in Path(node["path"]).stem:
+                test_paths.add(node["path"])
+                break
+
+    return sorted(test_paths)
+
+
+def detect_module_conflicts(
+    graph: dict[str, Any],
+    task_modules: dict[str, list[str]],
+) -> list[dict[str, Any]]:
+    """Detect pairs of tasks whose target modules or 1-hop impact sets overlap."""
+    node_footprints: dict[str, set[str]] = {}
+    for task_id, mods in task_modules.items():
+        fp: set[str] = set()
+        for raw in mods:
+            mod = path_to_module_id(raw)
+            if not mod:
+                continue
+            fp.add(mod)
+            imp = query_impact(graph, mod, depth=1)
+            fp.update(imp.get("dependents", []))
+        if fp:
+            node_footprints[task_id] = fp
+
+    task_ids = sorted(node_footprints.keys())
+    conflicts: list[dict[str, Any]] = []
+    for i, a in enumerate(task_ids):
+        for b in task_ids[i + 1 :]:
+            shared = sorted(node_footprints[a] & node_footprints[b])
+            if shared:
+                conflicts.append({
+                    "node_a": a,
+                    "node_b": b,
+                    "shared_modules": shared,
+                })
+    return conflicts
+
+
+_GOVERNANCE_RECORD_DIRS: tuple[tuple[str, str], ...] = (
+    ("requirements", "REQ"),
+    ("designs", "DESIGN"),
+    ("tasks", "TASK"),
+    ("evidence", "EVD"),
+    ("decisions", "DEC"),
+    ("risks", "RSK"),
+)
+
+
+def build_engineering_graph(
+    project_dir: Path | str,
+    *,
+    code_root: Path | str | None = None,
+    max_files: int = 250,
+) -> dict[str, Any]:
+    """Build Unified SE Engineering Graph (Code AST + Governance Records + Trace Links)."""
+    import json as _json
+
+    proj = Path(project_dir).resolve()
+    croot = Path(code_root).resolve() if code_root is not None else proj
+    code_graph = build_project_graph(croot, max_files=max_files)
+
+    gov_nodes: list[dict[str, Any]] = []
+    gov_edges: list[dict[str, str]] = []
+    traced_modules: set[str] = set()
+
+    code_nodes = code_graph.get("nodes", [])
+    for folder, kind in _GOVERNANCE_RECORD_DIRS:
+        rec_dir = proj / folder
+        if not rec_dir.is_dir():
+            continue
+        for rec_file in sorted(rec_dir.glob("*.json")):
+            try:
+                data = _json.loads(rec_file.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if not isinstance(data, dict):
+                continue
+            rid = str(data.get("id") or data.get("task_id") or data.get("requirement_id") or rec_file.stem)
+            title = str(data.get("title") or data.get("name") or rid)
+            status = str(data.get("status") or "UNKNOWN")
+            gov_nodes.append({
+                "id": rid,
+                "kind": kind,
+                "title": title,
+                "status": status,
+                "path": rec_file.relative_to(proj).as_posix(),
+            })
+            serialized = _json.dumps(data, ensure_ascii=False)
+            for cnode in code_nodes:
+                if cnode["path"] in serialized or cnode["id"] in serialized:
+                    gov_edges.append({
+                        "source": rid,
+                        "target": cnode["id"],
+                        "kind": "traces_to_code",
+                    })
+                    traced_modules.add(cnode["id"])
+
+    untraced_modules = sorted(
+        c["id"] for c in code_nodes if c["id"] not in traced_modules and not _is_test_node(c)
+    )
+
+    return {
+        "schema": "se.engineering-graph/1",
+        "backend": code_graph["backend"],
+        "project": proj.name,
+        "code_root": croot.name,
+        "stats": {
+            **code_graph["stats"],
+            "governance_nodes": len(gov_nodes),
+            "governance_code_links": len(gov_edges),
+            "untraced_modules": len(untraced_modules),
+        },
+        "code": code_graph,
+        "governance_nodes": gov_nodes,
+        "governance_edges": gov_edges,
+        "untraced_modules": untraced_modules,
+    }
+
