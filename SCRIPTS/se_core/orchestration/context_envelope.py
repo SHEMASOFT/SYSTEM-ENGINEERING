@@ -56,6 +56,30 @@ def _compact_value(value: Any, max_chars: int) -> Tuple[Any, bool]:
     )
 
 
+def _focus_modules_from_node(node: Dict[str, Any]) -> List[str]:
+    """Derive module IDs from node focus_modules / codegraph_focus / target_files."""
+    focus: List[str] = []
+    for field in ("focus_modules", "codegraph_focus"):
+        vals = node.get(field)
+        if isinstance(vals, list):
+            for v in vals:
+                if isinstance(v, str) and v.strip():
+                    focus.append(v.strip())
+    for field in ("target_files", "files"):
+        vals = node.get(field)
+        if isinstance(vals, list):
+            for v in vals:
+                if isinstance(v, str) and v.strip().endswith(".py"):
+                    clean = v.strip().replace("\\", "/").lstrip("./")
+                    mod = clean[:-3].replace("/", ".")
+                    if mod.endswith(".__init__"):
+                        mod = mod[: -len(".__init__")]
+                    if mod:
+                        focus.append(mod)
+    # Deduplicate preserving order
+    return list(dict.fromkeys(focus))
+
+
 def build_context_envelope(
     node: Dict[str, Any],
     full_context: Dict[str, Any],
@@ -65,6 +89,9 @@ def build_context_envelope(
     execution_id: str,
     max_value_chars: int = 400,
     max_envelope_tokens: Optional[int] = None,
+    project_dir: Any = None,
+    include_codegraph: bool = False,
+    max_codegraph_chars: int = 800,
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """Build a compact Context Envelope for ``node`` and measure token savings.
 
@@ -92,6 +119,24 @@ def build_context_envelope(
         else:
             keys_dropped.append(key)
 
+    # Optional/automatic CodeGraph impact slice when project_dir is supplied
+    focus_modules = _focus_modules_from_node(node)
+    codegraph_included = False
+    codegraph_tokens = 0
+    if project_dir is not None and (include_codegraph or focus_modules):
+        from ..codegraph import graph_summary_for_context
+
+        cg_slice = graph_summary_for_context(
+            project_dir,
+            focus_modules=focus_modules,
+            max_chars=max_codegraph_chars,
+        )
+        if cg_slice.get("stats", {}).get("nodes", 0) > 0:
+            envelope_context["_codegraph"] = cg_slice["summary"]
+            keys_kept.append("_codegraph")
+            codegraph_included = True
+            codegraph_tokens = estimate_tokens(cg_slice["summary"])
+
     # Enforce hard token cap if configured on node/caller
     budget = max_envelope_tokens or node.get("max_context_tokens")
     if isinstance(budget, int) and budget > 0:
@@ -104,6 +149,9 @@ def build_context_envelope(
             envelope_context.pop(largest, None)
             if largest in keys_kept:
                 keys_kept.remove(largest)
+            if largest == "_codegraph":
+                codegraph_included = False
+                codegraph_tokens = 0
             keys_dropped.append(largest)
 
     envelope_tokens = estimate_tokens(envelope_context)
@@ -123,6 +171,9 @@ def build_context_envelope(
         "keys_kept": keys_kept,
         "keys_dropped": sorted(set(keys_dropped)),
         "keys_compacted": keys_compacted,
+        "codegraph_included": codegraph_included,
+        "codegraph_tokens": codegraph_tokens,
+        "codegraph_focus": focus_modules,
     }
     return envelope_context, metrics
 

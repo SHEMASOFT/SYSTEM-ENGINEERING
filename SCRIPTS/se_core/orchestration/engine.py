@@ -672,6 +672,8 @@ class OrchestrationEngine:
                     project_id=workflow["project_id"],
                     workflow_id=workflow_id,
                     execution_id=execution_id_final,
+                    project_dir=project_dir,
+                    include_codegraph=bool(wf_meta.get("include_codegraph")),
                 )
                 envelope_metrics_by_node[node_id] = env_metrics
                 has_context_refs = any(
