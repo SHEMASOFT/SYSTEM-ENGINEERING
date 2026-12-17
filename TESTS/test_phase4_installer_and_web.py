@@ -62,6 +62,37 @@ class UnifiedInstallerAndWebTests(unittest.TestCase):
         doctor_cmd = lifecycle.build_doctor_command("python3", cli, as_json=True)
         self.assertEqual(doctor_cmd, ["python3", str(cli), "doctor", "--json"])
 
+    def test_web_installer_ui_exposes_antigravity_and_lifecycle_buttons(self) -> None:
+        html = (ROOT / "SCRIPTS" / "se_installer_web" / "static" / "index.html").read_text(encoding="utf-8")
+        for token in (
+            'id="rt-antigravity"',
+            'id="ad-rt-antigravity"',
+            "runLifecycle('setup')",
+            "runLifecycle('sync')",
+            "runLifecycle('update')",
+            "runLifecycle('doctor')",
+        ):
+            self.assertIn(token, html)
+
+    def test_console_ui_exposes_graph_and_orchestration_tab(self) -> None:
+        html = (ROOT / "SE-CONSOLE" / "web" / "index.html").read_text(encoding="utf-8")
+        js = (ROOT / "SE-CONSOLE" / "web" / "assets" / "console.js").read_text(encoding="utf-8")
+        self.assertIn('data-view="graph"', html)
+        self.assertIn("async function viewGraph()", js)
+        self.assertIn("/api/graph?project=", js)
+        self.assertIn("/api/orchestration?project=", js)
+
+    def test_intelligence_engine_resolves_docs_initiatives_and_external_dir(self) -> None:
+        from se_core.intelligence.engine import IntelligenceEngine
+
+        eng = IntelligenceEngine(root=ROOT)
+        aeo_dir = eng._find_project_dir("PRJ-AEO")
+        self.assertIsNotNone(aeo_dir)
+        self.assertEqual(aeo_dir.name, "AEO")
+
+        direct = eng._find_project_dir("PRJ-AEO", project_dir=ROOT / "DOCS" / "initiatives" / "AEO")
+        self.assertEqual(direct, ROOT / "DOCS" / "initiatives" / "AEO")
+
 
 if __name__ == "__main__":
     unittest.main()

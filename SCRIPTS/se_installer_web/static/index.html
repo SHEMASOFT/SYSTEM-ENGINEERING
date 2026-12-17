@@ -710,6 +710,7 @@
                                 <label class="checkbox-label"><input type="checkbox" id="rt-pi"> Pi</label>
                                 <label class="checkbox-label"><input type="checkbox" id="rt-hermes"> Hermes</label>
                                 <label class="checkbox-label"><input type="checkbox" id="rt-deepseek"> DeepSeek</label>
+                                <label class="checkbox-label"><input type="checkbox" id="rt-antigravity"> Antigravity</label>
                             </div>
                         </div>
                         <div class="form-group">
@@ -732,6 +733,15 @@
                             <button class="btn btn-secondary" id="btnRefresh" onclick="loadComponents()">
                                 <span>&#128284;</span> Refrescar
                             </button>
+                        </div>
+                        <div class="form-group" style="margin-top:14px;">
+                            <label class="form-label">Ciclo de Vida Unificado (CLI)</label>
+                            <div class="actions">
+                                <button class="btn btn-secondary" id="btnLifecycleSetup" onclick="runLifecycle('setup')">&#9889; Setup</button>
+                                <button class="btn btn-secondary" id="btnLifecycleSync" onclick="runLifecycle('sync')">&#128260; Sync</button>
+                                <button class="btn btn-secondary" id="btnLifecycleUpdate" onclick="runLifecycle('update')">&#11014;&#65039; Update</button>
+                                <button class="btn btn-secondary" id="btnLifecycleDoctor" onclick="runLifecycle('doctor')">&#129658; Doctor</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -801,6 +811,7 @@
                                 <label class="checkbox-label"><input type="checkbox" id="ad-rt-pi"> Pi</label>
                                 <label class="checkbox-label"><input type="checkbox" id="ad-rt-hermes"> Hermes</label>
                                 <label class="checkbox-label"><input type="checkbox" id="ad-rt-deepseek"> DeepSeek</label>
+                                <label class="checkbox-label"><input type="checkbox" id="ad-rt-antigravity"> Antigravity</label>
                             </div>
                         </div>
                         <div class="actions">
@@ -1133,6 +1144,7 @@
             if (document.getElementById('rt-pi').checked) runtimes.push('pi');
             if (document.getElementById('rt-hermes').checked) runtimes.push('hermes');
             if (document.getElementById('rt-deepseek').checked) runtimes.push('deepseek');
+            if (document.getElementById('rt-antigravity').checked) runtimes.push('antigravity');
 
             if (!runtimes.length) {
                 alert('Selecciona al menos un runtime');
@@ -1158,6 +1170,28 @@
                 console.error(e);
                 addLog('error', 'Error: ' + e.message);
                 alert('Error al instalar: ' + e.message);
+            } finally {
+                setInstalling(false);
+            }
+        }
+
+        async function runLifecycle(action) {
+            const dryRun = document.getElementById('opt-dryrun').checked;
+            setInstalling(true);
+            try {
+                addLog('output', 'Ejecutando ciclo de vida: ' + action + (dryRun ? ' (dry-run)' : '') + '...');
+                const res = action === 'doctor'
+                    ? await api('/doctor')
+                    : await api('/' + action, {
+                        method: 'POST',
+                        body: JSON.stringify({ project: '.', dry_run: dryRun })
+                    });
+                if (res.stdout) addLog('output', res.stdout.slice(0, 1200));
+                if (res.stderr) addLog('error', res.stderr.slice(0, 600));
+                addLog(res.ok ? 'completed' : 'error', action + ' finalizado (exit ' + res.returncode + ')');
+            } catch (e) {
+                console.error(e);
+                addLog('error', 'Error en ' + action + ': ' + e.message);
             } finally {
                 setInstalling(false);
             }
@@ -1226,6 +1260,7 @@
             if (document.getElementById('ad-rt-pi').checked) runtimes.push('pi');
             if (document.getElementById('ad-rt-hermes').checked) runtimes.push('hermes');
             if (document.getElementById('ad-rt-deepseek').checked) runtimes.push('deepseek');
+            if (document.getElementById('ad-rt-antigravity').checked) runtimes.push('antigravity');
 
             if (!runtimes.length) {
                 alert('Selecciona al menos un runtime');

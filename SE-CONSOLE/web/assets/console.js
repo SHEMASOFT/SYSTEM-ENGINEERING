@@ -2660,6 +2660,90 @@
     return wrap;
   }
 
+  // --------------------------------------------------- screen: graph & orchestration
+  async function viewGraph() {
+    var wrap = el("div");
+    wrap.appendChild(el("h2", { class: "section-title", text: "CodeGraph & Orquestación (solo lectura)" }));
+    var pathInput = el("input", {
+      type: "text",
+      class: "search-input mono",
+      value: "SCRIPTS/se_core",
+      placeholder: "Ruta de código (ej. SCRIPTS/se_core)",
+      "aria-label": "Ruta de código"
+    });
+    var impactInput = el("input", {
+      type: "text",
+      class: "search-input mono",
+      value: "",
+      placeholder: "Impacto de módulo (opcional, ej. codegraph)",
+      "aria-label": "Módulo de impacto"
+    });
+    var graphOut = el("div");
+    var orchOut = el("div");
+
+    async function loadGraph() {
+      graphOut.innerHTML = "";
+      graphOut.appendChild(el("p", { class: "loading", text: "Analizando grafo AST…" }));
+      var q = "/api/graph?project=" + encodeURIComponent(pathInput.value.trim() || "SCRIPTS/se_core");
+      if (impactInput.value.trim()) q += "&impact=" + encodeURIComponent(impactInput.value.trim());
+      var data = await get(q);
+      graphOut.innerHTML = "";
+      var st = data.stats || {};
+      graphOut.appendChild(el("p", { class: "mono" }, [
+        el("span", { class: "tag tag-OBSERVED", text: data.backend || "native-ast" }),
+        el("span", { text: "  módulos=" + (st.nodes || 0) + " · aristas=" + (st.edges || 0) + " · archivos=" + (st.files_scanned || 0) })
+      ]));
+      if (data.impact) {
+        var imp = data.impact;
+        graphOut.appendChild(el("div", { class: "card", style: "margin:10px 0" }, [
+          el("strong", { class: "mono", text: "Impacto: " + imp.target }),
+          el("p", { class: "mono", text: "Dependencias: " + ((imp.dependencies || []).join(", ") || "ninguna") }),
+          el("p", { class: "mono", text: "Dependientes (afectados): " + ((imp.dependents || []).join(", ") || "ninguno") })
+        ]));
+      }
+      var tbl = el("table", { class: "data-table" });
+      tbl.appendChild(el("thead", {}, [el("tr", {}, [
+        el("th", { text: "Módulo" }),
+        el("th", { text: "Archivo" }),
+        el("th", { text: "Clases / Funciones" }),
+        el("th", { text: "Imports" })
+      ])]));
+      var tb = el("tbody");
+      (data.nodes || []).slice(0, 40).forEach(function (n) {
+        tb.appendChild(el("tr", {}, [
+          el("td", { class: "mono", text: n.id }),
+          el("td", { class: "mono", text: n.path }),
+          el("td", { text: String((n.classes || []).length) + " / " + String((n.functions || []).length) }),
+          el("td", { text: String((n.imports || []).length) })
+        ]));
+      });
+      tbl.appendChild(tb);
+      graphOut.appendChild(tbl);
+    }
+
+    async function loadOrch() {
+      orchOut.innerHTML = "";
+      try {
+        var od = await get("/api/orchestration?project=" + encodeURIComponent("DOCS/initiatives/AEO"));
+        orchOut.appendChild(el("h3", { class: "section-title", text: "Orquestación (DOCS/initiatives/AEO)" }));
+        orchOut.appendChild(el("p", { class: "mono", text: "workflows=" + ((od.workflows || []).length) + " · hars=" + ((od.hars || []).length) + " · checkpoints=" + ((od.checkpoints || []).length) }));
+      } catch (e) {
+        orchOut.appendChild(el("p", { class: "empty", text: "Sin datos de orquestación disponibles." }));
+      }
+    }
+
+    wrap.appendChild(el("div", { class: "tag-row", style: "margin-bottom:12px" }, [
+      pathInput,
+      impactInput,
+      el("button", { type: "button", class: "btn btn-small", text: "Analizar grafo", onclick: loadGraph })
+    ]));
+    wrap.appendChild(graphOut);
+    wrap.appendChild(orchOut);
+    await loadGraph();
+    await loadOrch();
+    return wrap;
+  }
+
   // ---------------------------------------------------------------- router
   function go(view) {
     state.view = view;
@@ -2673,6 +2757,7 @@
     var p;
     if (view === "projects") p = viewProjects();
     else if (view === "attention") p = viewAttention();
+    else if (view === "graph") p = viewGraph();
     else if (view === "reports") p = viewReports();
     else if (view === "search") p = viewSearch();
     else p = viewOverview();
