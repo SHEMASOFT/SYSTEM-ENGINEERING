@@ -237,3 +237,15 @@ El siguiente estado se conserva como historia. Quedo **superado** por la actuali
 | Riesgo cerrado | `AEO-RSK-D2-0001` (`Closed`) |
 | Evidencia | `AEO-EVD-0022` |
 | Paquete de continuidad vigente | [`SESSIONS/AEO-SES-0005-CONTINUITY.md`](SESSIONS/AEO-SES-0005-CONTINUITY.md) |
+
+---
+
+## 18. Cierre de tareas pendientes y corte de release 0.13.0 (2026-12-17)
+
+| Campo | Valor |
+|---|---|
+| Rama | `release/v0.13.0` (base `main@ace4519`) |
+| Tareas cerradas | `AEO-TASK-0027` (`Completed`), `AEO-TASK-0008` (`Completed`) — `0` tareas `Proposed` o `Blocked` pendientes en `TASKS.md` |
+| Evidencia | `AEO-EVD-0024` |
+| Version objetivo | `0.13.0` (`release_master.py --bump minor`) |
+| Limpieza de ramas | Ramas remotas antiguas de Fase 0 eliminadas |

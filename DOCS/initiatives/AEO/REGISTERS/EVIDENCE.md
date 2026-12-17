@@ -818,3 +818,26 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 **Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate` PASS, `TESTS/run_tests.py` OK.
 
 **Relaciones:** `RSK-0015`, `TASK-0034`, `REQ-0017`, `REQ-0018`.
+
+---
+
+## AEO-EVD-0024 — Cierre de AEO-TASK-0027, AEO-TASK-0008 y corte de release 0.13.0
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-17 |
+| Rama | `release/v0.13.0` |
+| Base | `main@ace4519` (`VERSION 0.12.0` -> `0.13.0`) |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Cambios verificados:**
+
+1. `AEO-TASK-0027`: `se ceremony --project DOCS/initiatives/AEO` verificado (`CEREMONY: PASS`); se documenta la decision de no declarar `profiles.work` en `DOCS/initiatives/AEO/PROJECT.json` mientras AEO siga siendo una iniciativa Markdown-first.
+2. `AEO-TASK-0008`: se documenta la excepcion de no editar `DOCS/README.md` por pertenecer al baseline protegido (`DOCS/coverage-baseline.json`).
+3. Limpieza de ramas remotas antiguas de Fase 0 (`feat/aeo-phase0-stabilization` eliminada; `feat/aeo-phase0-opencode` ya eliminada).
+4. Corte de release **0.13.0** via `SCRIPTS/release_master.py --bump minor` (versiones, manifiestos, `CHANGELOG.md`, adaptador `.opencode` y `DOCS/coverage-baseline.json` alineados).
+
+**Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se ceremony --project DOCS/initiatives/AEO` PASS, `se doctor` PASS=21, `se validate` PASS, `release_master.py --check --ci` PASS (`VERSION 0.13.0`), `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
+
+**Relaciones:** `TASK-0008`, `TASK-0027`, `REQ-0005`, `REQ-0010`, `ADR-1006`.
