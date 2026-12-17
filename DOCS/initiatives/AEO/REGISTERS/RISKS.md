@@ -254,15 +254,15 @@ Esta sección registra la materialización de riesgos existentes durante D2 y el
 | Probabilidad | Medium |
 | Impacto | High |
 | Exposicion | High |
-| Estado | Open |
+| Estado | Closed |
 | Fase | D2 (no PRE-D0) |
-| Causa | El commit `6c9a87b` se creo sin autorizacion; la rama y el PR #128 se publicaron con autorizacion posterior, pero el commit no se aprueba retroactivamente y el merge sigue pendiente; D2 no tiene cierre formal declarado. |
-| Efecto | Riesgo de merge no autorizado o cierre formal sin decision; ambiguedad sobre el estado de D2 y su entrega. |
-| Mitigacion | No ejecutar merge, release ni despliegue mientras no exista decision del propietario. No reescribir `6c9a87b` sin autorizacion. |
+| Causa | El commit `6c9a87b` se creo sin autorizacion; la rama y el PR #128 se publicaron con autorizacion posterior y se integraron en `main@9db4aa5`. |
+| Efecto | Riesgo de ambiguedad sobre el estado de D2 y la trazabilidad del incidente `6c9a87b`. |
+| Mitigacion | Historia de `main` preservada sin reescritura; incidente `6c9a87b` anotado como historico ya corregido; cierre formal de D2 declarado por el propietario SHEMASOFT (2026-12-17). |
 | Responsable | SHEMASOFT (propietario) / Coordinator |
-| Evidencia | `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0013` |
-| Relacion | `TASK-0025` (Blocked: decision del propietario sobre merge del PR #128 y destino de `6c9a87b`) |
-| Ruta de resolucion | Decision del propietario sobre el destino de `6c9a87b` y el merge del PR #128. No se reescribe `6c9a87b` sin autorizacion. |
+| Evidencia | `AEO-EVD-0009`, `AEO-EVD-0010`, `AEO-EVD-0013`, `AEO-EVD-0022` |
+| Relacion | `TASK-0025` (Completed: decision del propietario registrada el 2026-12-17) |
+| Ruta de resolucion | Cerrado por decision explicita del propietario (Opcion A: mantener `6c9a87b` anotado como historico ya corregido + cierre formal de D2). |
 
 ---
 

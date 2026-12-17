@@ -773,3 +773,26 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 **Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21 (con paridad multi-runtime de 6 targets), `se validate` PASS, `se validate --project DOCS/initiatives/AEO` PASS, `release_master.py --check --ci` PASS, `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
 
 **Relaciones:** `REQ-0018`, `TASK-0034`, `GAP-0034`, `GAP-0035`, `GAP-0036`, `RSK-0015`, `ADR-1006`.
+
+---
+
+## AEO-EVD-0022 — Decision del propietario sobre 6c9a87b y cierre formal de D2
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-17 |
+| Rama | `docs/aeo-close-task-0025-d2-formal` |
+| Base | `main@6973940` (`VERSION 0.12.0`) |
+| Autoridad | SHEMASOFT (propietario) |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Decision registrada (Opcion A):**
+
+1. El commit `6c9a87b` (3 archivos de sesion D2 ya corregidos por `34a90b0`, `a143006`, `ea8acd4` e integrados en `main@9db4aa5`) se mantiene en la historia de `main` anotado como incidente historico ya corregido, sin reescribir historia.
+2. Se declara el **cierre formal de D2**.
+3. `AEO-TASK-0025` pasa a `Completed` y `AEO-RSK-D2-0001` pasa a `Closed`.
+
+**Validaciones:** `se audit ids --project DOCS/initiatives/AEO` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate --project DOCS/initiatives/AEO` PASS.
+
+**Relaciones:** `TASK-0025`, `RSK-D2-0001`, `EVD-0013`, `ADR-1006`.
