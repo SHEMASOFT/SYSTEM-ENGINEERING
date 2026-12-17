@@ -1002,6 +1002,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_auto.add_argument("--json", action="store_true", help="Emit a machine-readable se.auto/1 envelope instead of human-readable output")
     p_auto.set_defaults(func=commands.cmd_auto)
 
+    # graph (read-only support command)
+    p_graph = sub.add_parser("graph", help="Inspect native Python CodeGraph and unified SE engineering graph (read-only)")
+    p_graph.add_argument("--project", default=".", help="Project or code directory to inspect")
+    p_graph.add_argument("--code-root", dest="code_root", default=None, help="Optional code directory when --project points to a governance workspace")
+    p_graph.add_argument("--impact", default=None, help="Module ID or relative .py path to compute impact radius")
+    p_graph.add_argument("--depth", type=int, default=2, help="Impact traversal depth (default: 2)")
+    p_graph.add_argument("--tests", action="store_true", help="Include impacted test files for --impact")
+    p_graph.add_argument("--unified", action="store_true", help="Build unified engineering graph (Code AST + SE governance records)")
+    p_graph.add_argument("--json", action="store_true", help="Emit machine-readable JSON graph")
+    p_graph.set_defaults(func=commands.cmd_graph)
+
     # shema-ai
     p_shema = sub.add_parser(
         "shema-ai",

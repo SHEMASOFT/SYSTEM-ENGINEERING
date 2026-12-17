@@ -45,7 +45,7 @@ Conventions:
   serialization surface and perform no reconstruction.
 - Outside the contract, the CLI also exposes support subcommands: `install`, `sync`,
   `uninstall` and `adapter` manage the tool itself and its generated artifacts, while
-  `adopt`, `audit`, `ceremony`, `coverage`, `har`, `intelligence`, `memory`, `resume`, `run`, `setup`,
+  `adopt`, `audit`, `ceremony`, `coverage`, `graph`, `har`, `intelligence`, `memory`, `resume`, `run`, `setup`,
   `skill`, `subagent` and `status` are documented support. `TESTS/test_cli_contract_boundary.py` pins that
   boundary: adding a subcommand means choosing between the contract (a governed change:
   ADR + `VERSION` bump, per ADR-0020) and this support list.

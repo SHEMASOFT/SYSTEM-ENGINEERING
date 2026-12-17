@@ -92,9 +92,29 @@ def route_skills_and_mcps(
     changed_files: Sequence[str] = (),
     mcp_catalog: Sequence[Dict[str, Any]] = (),
     skills_override: Sequence[Dict[str, Any]] | None = None,
+    project_dir: Path | None = None,
 ) -> Dict[str, Any]:
     """Select Level-1 index + Level-2 just-in-time skills/MCPs with strict security/DENY gates."""
     skills = list(skills_override) if skills_override is not None else _load_skills_catalog(root)
+
+    effective_changed_files = list(changed_files)
+    codegraph_expanded_files: List[str] = []
+    if project_dir is not None and changed_files:
+        from .codegraph import build_project_graph, path_to_module_id, query_impact
+
+        graph = build_project_graph(project_dir)
+        by_id = {n["id"]: n["path"] for n in graph.get("nodes", []) if "id" in n}
+        extra: set[str] = set()
+        for cf in changed_files:
+            mod = path_to_module_id(cf)
+            if not mod:
+                continue
+            for dep in query_impact(graph, mod, depth=1).get("dependents", []):
+                dep_path = by_id.get(dep)
+                if dep_path and dep_path not in effective_changed_files:
+                    extra.add(dep_path)
+        codegraph_expanded_files = sorted(extra)
+        effective_changed_files.extend(codegraph_expanded_files)
 
     agent_perms = {str(p).upper() for p in agent_permissions}
     task_perms = {str(p).upper() for p in task_authorized_actions}
@@ -130,7 +150,7 @@ def route_skills_and_mcps(
             skill.get("triggers") or {},
             task_type=task_type,
             text_blob=text_blob,
-            changed_files=changed_files,
+            changed_files=effective_changed_files,
             gate_id=gate_id,
         ):
             continue
@@ -165,7 +185,7 @@ def route_skills_and_mcps(
             mcp.get("triggers") or {},
             task_type=task_type,
             text_blob=text_blob,
-            changed_files=changed_files,
+            changed_files=effective_changed_files,
             gate_id=gate_id,
         ):
             continue
@@ -189,6 +209,7 @@ def route_skills_and_mcps(
         "blocked_skills": blocked_skills,
         "activated_mcps": activated_mcps,
         "blocked_mcps": blocked_mcps,
+        "codegraph_expanded_files": codegraph_expanded_files,
         "metrics": {
             "raw_tokens": raw_tokens,
             "routed_tokens": routed_tokens,

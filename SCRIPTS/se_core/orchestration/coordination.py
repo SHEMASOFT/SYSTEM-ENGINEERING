@@ -99,6 +99,42 @@ def run_verifier_loop(
     }
 
 
+def build_targeted_verification_plan(
+    project_dir: Path | str,
+    changed_files: Sequence[str],
+    *,
+    depth: int = 2,
+) -> Dict[str, Any]:
+    """Use native CodeGraph to compute impacted modules, tests, and review risk tier."""
+    from ..codegraph import (
+        build_project_graph,
+        find_impacted_tests,
+        path_to_module_id,
+        query_impact,
+    )
+
+    graph = build_project_graph(project_dir)
+    changed_mods = [path_to_module_id(f) for f in changed_files if str(f).strip()]
+    dependents: set[str] = set()
+    dependencies: set[str] = set()
+    for mod in changed_mods:
+        imp = query_impact(graph, mod, depth=depth)
+        dependents.update(imp.get("dependents", []))
+        dependencies.update(imp.get("dependencies", []))
+
+    impacted_tests = find_impacted_tests(graph, changed_mods, depth=max(depth, 3))
+    risk = "high" if len(dependents) >= 3 else "medium"
+    return {
+        "backend": graph["backend"],
+        "changed_modules": changed_mods,
+        "impacted_dependents": sorted(dependents),
+        "impacted_dependencies": sorted(dependencies),
+        "impacted_tests": impacted_tests,
+        "recommended_risk": risk,
+        "recommended_tier": "reasoning" if risk == "high" else "balanced",
+    }
+
+
 class WaveWorkspaceIsolator:
     """Isolates parallel write-capable nodes in a wave and detects file conflicts on merge."""
 
