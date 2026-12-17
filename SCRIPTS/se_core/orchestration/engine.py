@@ -520,6 +520,31 @@ class OrchestrationEngine:
             "parallel_waves_executed": 0,
         }
 
+        # Multi-user collaboration guard: record portable actor identity and
+        # fail-closed if another actor holds an active lease on this workflow/task.
+        from ..collaboration import check_lease_conflict, resolve_actor_identity
+
+        actor_identity = resolve_actor_identity()
+        workflow_telemetry["actor_identity"] = actor_identity
+        if not dry_run:
+            lease_targets: List[str] = [workflow_id]
+            for n in workflow["nodes"]:
+                tid = (n.get("inputs") or {}).get("task_id") or n.get("task_id")
+                if isinstance(tid, str) and tid.strip():
+                    lease_targets.append(tid.strip())
+            for res_id in lease_targets:
+                conflict = check_lease_conflict(project_dir, res_id, actor_identity["actor_id"])
+                if conflict is not None:
+                    return {
+                        "workflow_id": workflow_id,
+                        "execution_id": execution_id_final,
+                        "status": "FAILED",
+                        "error": f"LEASE_CONFLICT: resource {res_id} is currently leased by {conflict.get('actor_id')} until {conflict.get('expires_at')}",
+                        "lease_conflict": conflict,
+                        "actor_identity": actor_identity,
+                        "workflow_telemetry": workflow_telemetry,
+                    }
+
         for wave in waves:
             runnable_nodes: List[str] = []
 

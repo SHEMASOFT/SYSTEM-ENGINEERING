@@ -139,6 +139,113 @@ class PhaseBCollaborationTests(unittest.TestCase):
             self.assertEqual(p4.returncode, 0)
             self.assertEqual(json.loads(p4.stdout)["status"], "RELEASED")
 
+    def test_hmac_signed_user_tokens_fail_closed(self) -> None:
+        from se_core.collaboration import issue_user_token, verify_user_token
+
+        secret = "super-secret-signing-key-for-se-console-2026"
+        t0 = 1_700_000_000.0
+        tok = issue_user_token(actor_id="maria.qa", role="approver", secret=secret, ttl_seconds=600, now_ts=t0)
+        ok = verify_user_token(tok, secret=secret, now_ts=t0 + 10)
+        self.assertTrue(ok["valid"])
+        self.assertEqual(ok["actor_id"], "maria.qa")
+        self.assertEqual(ok["role"], "approver")
+
+        # Tampered signature fails closed
+        bad_sig = verify_user_token(tok[:-4] + "AAAA", secret=secret, now_ts=t0 + 10)
+        self.assertFalse(bad_sig["valid"])
+
+        # Expired token fails closed
+        expired = verify_user_token(tok, secret=secret, now_ts=t0 + 700)
+        self.assertFalse(expired["valid"])
+
+    def test_remote_lease_merge_and_conflict_detection(self) -> None:
+        from se_core.collaboration import merge_lease_stores, sync_leases_from_snapshot
+
+        t0 = 1_700_000_000.0
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp)
+            acquire_lease(proj, "TASK-0001", actor_id="ana", ttl_seconds=600, now_ts=t0)
+            remote_ok = {
+                "schema": "se.leases/1",
+                "leases": {
+                    "TASK-0002": {
+                        "resource_id": "TASK-0002",
+                        "actor_id": "luis",
+                        "acquired_at": "2026-12-17T10:00:00Z",
+                        "expires_at_epoch": t0 + 600,
+                    }
+                },
+            }
+            merged = sync_leases_from_snapshot(proj, remote_ok, now_ts=t0 + 5)
+            self.assertEqual(merged["status"], "MERGED")
+            self.assertEqual(len(list_leases(proj, now_ts=t0 + 5)), 2)
+
+            # Cross-actor conflict on TASK-0001 fails closed
+            remote_conflict = {
+                "schema": "se.leases/1",
+                "leases": {
+                    "TASK-0001": {
+                        "resource_id": "TASK-0001",
+                        "actor_id": "carlos",
+                        "acquired_at": "2026-12-17T10:05:00Z",
+                        "expires_at_epoch": t0 + 600,
+                    }
+                },
+            }
+            res = merge_lease_stores(merged["store"], remote_conflict, now_ts=t0 + 10)
+            self.assertEqual(res["status"], "CONFLICT")
+            self.assertEqual(res["conflicts"][0]["resource_id"], "TASK-0001")
+
+    def test_workflow_engine_enforces_active_lease_fail_closed(self) -> None:
+        import os
+        from se_core.orchestration.engine import OrchestrationEngine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp)
+            (proj / "PROJECT.json").write_text(
+                json.dumps({
+                    "schema_version": "1",
+                    "project_id": "PRJ-COLLAB",
+                    "name": "Collab Test",
+                    "owner": "team",
+                    "lifecycle_state": "DRAFT",
+                    "version": "0.1.0",
+                }),
+                encoding="utf-8",
+            )
+            wf_dir = proj / "workflows"
+            wf_dir.mkdir()
+            (wf_dir / "WF-0001.json").write_text(
+                json.dumps({
+                    "schema_version": "1",
+                    "workflow_id": "WF-0001",
+                    "project_id": "PRJ-COLLAB",
+                    "name": "Lease Guard WF",
+                    "version": "1.0.0",
+                    "status": "READY",
+                    "nodes": [{"node_id": "n1", "agent": "shema-ai-implementer", "action": "noop", "inputs": {"task_id": "TASK-0099"}, "outputs": {}}],
+                    "edges": [],
+                    "created_at": "2026-12-17T00:00:00Z",
+                    "updated_at": "2026-12-17T00:00:00Z",
+                }),
+                encoding="utf-8",
+            )
+            acquire_lease(proj, "TASK-0099", actor_id="ana", harness="antigravity", ttl_seconds=600)
+
+            old_actor = os.environ.get("SE_ACTOR")
+            os.environ["SE_ACTOR"] = "luis"
+            try:
+                engine = OrchestrationEngine()
+                res = engine.execute("WF-0001", "PRJ-COLLAB", project_dir=proj, dry_run=False)
+                self.assertEqual(res["status"], "FAILED")
+                self.assertIn("LEASE_CONFLICT", res["error"])
+                self.assertEqual(res["lease_conflict"]["actor_id"], "ana")
+            finally:
+                if old_actor is None:
+                    os.environ.pop("SE_ACTOR", None)
+                else:
+                    os.environ["SE_ACTOR"] = old_actor
+
 
 if __name__ == "__main__":
     unittest.main()
