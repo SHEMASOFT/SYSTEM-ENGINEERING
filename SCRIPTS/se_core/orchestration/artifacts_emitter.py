@@ -134,3 +134,116 @@ def emit_node_execution_records(
         "artifact_id": artifact_id,
         "receipt_id": receipt_id,
     }
+
+
+def _resolve_candidate_hash(project_dir: Path, seed: str) -> str:
+    """Return current git HEAD hash if inside a git repo, else a deterministic SHA-256."""
+    import hashlib
+    import subprocess
+
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(project_dir),
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        candidate = (proc.stdout or "").strip().lower()
+        if proc.returncode == 0 and re.fullmatch(r"[0-9a-f]{7,64}", candidate):
+            return candidate
+    except Exception:
+        pass
+    return hashlib.sha256(seed.encode("utf-8")).hexdigest()[:40]
+
+
+def emit_workflow_rdd(
+    project_dir: Path,
+    *,
+    workflow_id: str,
+    execution_id: str,
+    evidence_ids: list[str],
+    reviewer: str = "shema-ai-qa",
+    candidate_ref: Optional[str] = None,
+    candidate_hash: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Synthesize a schema-valid ``RDD-NNNN.json`` review receipt from emitted EVDs.
+
+    Status is always ``REVIEW`` (never self-approved) and ``verdict`` is derived
+    strictly from the underlying EVD files (matching ``ceremony.py`` fail-closed
+    rules: ``PASS`` requires every referenced EVD to have ``result == "PASS"``).
+    """
+    from ..artifacts import collection, next_id, write_artifact
+    from ..paths import repo_root
+    from ..schemas import load_schemas, validate
+
+    project_path = Path(project_dir)
+    manifest = read_manifest(project_path)
+    project_id = manifest.get("project_id", "")
+
+    evd_entries = []
+    results_seen = set()
+    for evd_id in evidence_ids:
+        evd_path = project_path / "evidence" / f"{evd_id}.json"
+        if not evd_path.exists():
+            continue
+        evd_data = load_json(evd_path)
+        evd_result = str(evd_data.get("result", "INFO")).upper()
+        if evd_result not in {"PASS", "PARTIAL", "BLOCKED", "FAIL", "INFO"}:
+            evd_result = "INFO"
+        results_seen.add(evd_result)
+        evd_entries.append({
+            "id": evd_id,
+            "claim": str(evd_data.get("title") or f"Evidence {evd_id}"),
+            "result": evd_result,
+            "path": f"evidence/{evd_id}.json",
+        })
+
+    if not evd_entries:
+        raise ValueError("Cannot emit RDD without at least one persisted EVD record")
+
+    if "FAIL" in results_seen:
+        verdict = "FAIL"
+    elif "BLOCKED" in results_seen:
+        verdict = "BLOCKED"
+    elif results_seen == {"PASS"}:
+        verdict = "PASS"
+    else:
+        verdict = "PARTIAL"
+
+    existing_rdds, _ = collection(project_path, "rdd")
+    rdd_id = next_id("rdd", existing_rdds)
+    now = now_utc()
+    ref = candidate_ref or f"{workflow_id}/{execution_id}"
+    resolved_hash = candidate_hash or _resolve_candidate_hash(
+        project_path, f"{project_id}:{workflow_id}:{execution_id}"
+    )
+
+    rdd: Dict[str, Any] = {
+        "schema_version": "1",
+        "rdd_id": rdd_id,
+        "project_id": project_id,
+        "title": f"Workflow {workflow_id} ({execution_id}) review receipt",
+        "version": "1.0.0",
+        "status": "REVIEW",
+        "candidate": {
+            "kind": "worktree",
+            "ref": ref,
+            "hash": resolved_hash,
+            "captured_at": now,
+        },
+        "verdict": verdict,
+        "evidence": evd_entries,
+        "reviewer": reviewer,
+        "reviewed_at": now,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    schemas = load_schemas(repo_root())
+    errors = validate(rdd, schemas["rdd"])
+    if errors:
+        raise ValueError(f"RDD validation failed: {'; '.join(errors)}")
+
+    write_artifact(project_path, "rdd", rdd)
+    return rdd

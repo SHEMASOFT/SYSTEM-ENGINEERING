@@ -841,3 +841,26 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 **Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se ceremony --project DOCS/initiatives/AEO` PASS, `se doctor` PASS=21, `se validate` PASS, `release_master.py --check --ci` PASS (`VERSION 0.13.0`), `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
 
 **Relaciones:** `TASK-0008`, `TASK-0027`, `REQ-0005`, `REQ-0010`, `ADR-1006`.
+
+---
+
+## AEO-EVD-0025 — Evolucion v0.14.0: ciclo ODD/SDD/RDD, memoria automatica acotada, router JIT de Skills/MCPs y coordinacion avanzada
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-17 |
+| Rama | `feat/v0.14-adaptive-orchestration` |
+| Base | `main@bac80ce` (`VERSION 0.13.0`, PR #136 integrado) |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Cambios verificados:**
+
+1. **Incremento 4.1 (Ciclo `ODD -> SDD -> RDD`)**: `SCRIPTS/se_core/orchestration/design_context.py` (`build_sdd_odd_slice` con presupuesto duro y >70% de ahorro frente a SDD/ODD completos) y `emit_workflow_rdd()` en `SCRIPTS/se_core/orchestration/artifacts_emitter.py` emitiendo `RDD-NNNN` en `REVIEW` conforme a `rdd.schema.json` y `se ceremony`. Pruebas en `TESTS/test_phase4_sdd_odd_rdd_orchestration.py`.
+2. **Incremento 4.2 (Memoria automatica con presupuesto)**: `SCRIPTS/se_core/orchestration/memory_hooks.py` (`auto_recall_for_node` Top-K <= 400 tokens con deteccion de candidatos de promocion a Git + `auto_capture_node_memory` selectivo con `topic_key` y `review_after`/TTL). Pruebas en `TESTS/test_phase4_auto_memory.py`.
+3. **Incremento 4.3 (Router JIT de Skills/MCPs y politica de adopcion)**: `SCRIPTS/se_core/skill_mcp_router.py` (Progressive Disclosure en 2 niveles, bloqueo fail-closed por `skills/security.py` `high` y `DENY` estricto de escritura + `recommend_adoption`) y `DOCS/reference/skill-mcp-adoption.md`. Pruebas en `TESTS/test_phase4_skill_mcp_router.py`.
+4. **Incremento 4.4 y 4.5 (Coordinacion avanzada y benchmark de tokens)**: `SCRIPTS/se_core/orchestration/coordination.py` (`WaveWorkspaceIsolator`, `run_verifier_loop` con escalado a HAR, `route_model_tier`) y benchmark determinista E2E en `TESTS/test_phase4_subagent_coordination.py` (>= 45% de ahorro combinado de tokens).
+
+**Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate` PASS, `se validate --project DOCS/initiatives/AEO` PASS, `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
+
+**Relaciones:** `REQ-0017`, `REQ-0018`, `REQ-0019`, `ADR-1006`.

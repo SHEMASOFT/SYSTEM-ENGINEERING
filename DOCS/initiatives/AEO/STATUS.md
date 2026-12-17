@@ -249,3 +249,15 @@ El siguiente estado se conserva como historia. Quedo **superado** por la actuali
 | Evidencia | `AEO-EVD-0024` |
 | Version objetivo | `0.13.0` (`release_master.py --bump minor`) |
 | Limpieza de ramas | Ramas remotas antiguas de Fase 0 eliminadas |
+
+---
+
+## 19. Evolucion v0.14.0 — Orquestacion adaptativa, ODD/SDD/RDD y economia de tokens (2026-12-17)
+
+| Campo | Valor |
+|---|---|
+| Base integrada | `main@bac80ce` (`v0.13.0` publicada + `release-publish.yml` integrado) |
+| Rama | `feat/v0.14-adaptive-orchestration` |
+| Evidencia | `AEO-EVD-0025` |
+| Capacidades | Slices compactos `SDD`/`ODD` + emisor `RDD`, Auto-Recall/Auto-Capture acotado, Router JIT de Skills/MCPs + politica de adopcion, aislamiento de workspaces por oleada, Verifier Loop y Model Routing |
+| Proxima accion | Revision/merge del PR y posterior corte `release_master.py --bump minor` a `0.14.0` (auto-tag via `release-publish.yml`) |
