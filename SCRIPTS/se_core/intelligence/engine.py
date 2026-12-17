@@ -52,14 +52,25 @@ class IntelligenceEngine:
     def __init__(self, root: Optional[Path] = None):
         self.root = Path(root) if root else repo_root()
 
-    def _find_project_dir(self, project_id: str) -> Optional[Path]:
-        for p in (self.root / "PROJECTS").glob("*"):
-            if (p / "PROJECT.json").exists():
-                try:
-                    if read_manifest(p).get("project_id") == project_id:
-                        return p
-                except Exception:
-                    continue
+    def _find_project_dir(self, project_id: str, project_dir: Optional[Path] = None) -> Optional[Path]:
+        if project_dir is not None:
+            candidate = Path(project_dir)
+            if (candidate / "PROJECT.json").exists():
+                return candidate
+        direct = Path(project_id)
+        if direct.is_dir() and (direct / "PROJECT.json").exists():
+            return direct
+        search_roots = [self.root / "PROJECTS", self.root / "DOCS" / "initiatives"]
+        for base in search_roots:
+            if not base.is_dir():
+                continue
+            for p in sorted(base.glob("*")):
+                if (p / "PROJECT.json").exists():
+                    try:
+                        if read_manifest(p).get("project_id") == project_id:
+                            return p
+                    except Exception:
+                        continue
         return None
 
     def run(
@@ -71,11 +82,13 @@ class IntelligenceEngine:
         author: Optional[str] = None,
         memory_topics: Optional[List[str]] = None,
         memory_limit: int = 10,
+        project_dir: Optional[Path] = None,
     ) -> Dict[str, Any]:
         """Run the intelligence pipeline for a project (read-only)."""
-        project_dir = self._find_project_dir(project_id)
-        if project_dir is None:
+        resolved_dir = self._find_project_dir(project_id, project_dir=project_dir)
+        if resolved_dir is None:
             raise ValueError(f"Project {project_id} not found")
+        project_dir = resolved_dir
 
         manifest = read_manifest(project_dir)
         lifecycle = manifest.get("lifecycle_state") or "UNKNOWN"
