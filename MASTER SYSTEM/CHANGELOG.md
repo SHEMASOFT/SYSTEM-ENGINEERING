@@ -7,6 +7,20 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-17
+
+### Added
+
+- **Unified Native Python CodeGraph & Full-Flow Integration** (`SCRIPTS/se_core/codegraph.py`, `orchestration/context_envelope.py`, `compiler.py`, `coordination.py`, `skill_mcp_router.py`, `cli.py`, `commands.py`): zero-dependency AST dependency/impact graph + Unified Engineering Graph (`se.engineering-graph/1` linking SE governance records to code modules), automatic budgeted `_codegraph` slice injection in `ContextEnvelope`, conflict-aware parallel wave serialization in `compile_plan_to_workflow`, targeted test/impact verification planning (`build_targeted_verification_plan`), CodeGraph-expanded JIT Skill/MCP routing, and the `se graph` CLI support command.
+- **Unified CLI & Web Installer Lifecycle (+ Antigravity)** (`SCRIPTS/se_core/setup.py`, `SCRIPTS/se_installer_web/se_installer_web/lifecycle.py`, `main.py`, `static/index.html`): `.agents/` auto-detection for Antigravity in `se setup`, Web Installer endpoints (`GET /api/runtimes`, `POST /api/setup`, `POST /api/sync`, `POST /api/update`, `GET /api/doctor`), and 1-click UI lifecycle buttons + Antigravity checkboxes.
+- **SE-CONSOLE Graph & Orchestration View** (`SE-CONSOLE/console/api.py`, `web/index.html`, `web/assets/console.js`): read-only `GET /api/graph` endpoint and **Grafo & Orquestación** tab combining CodeGraph impact inspection and `/api/orchestration`.
+
+### Changed
+
+- **IntelligenceEngine External Workspace Support** (`SCRIPTS/se_core/intelligence/engine.py`): `_find_project_dir()` and `run()` now resolve `DOCS/initiatives/*` (including `PRJ-AEO`) and explicit `project_dir` workspaces alongside `PROJECTS/*`.
+- **README Verified Capabilities Alignment** (`README.md`): documented the 7 official runtime targets, unified CLI/Web installer lifecycle, adaptive orchestration, and native CodeGraph.
+
+
 ## [0.14.0] - 2026-12-17
 
 ### Added
