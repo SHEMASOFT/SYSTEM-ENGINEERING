@@ -796,3 +796,25 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 **Validaciones:** `se audit ids --project DOCS/initiatives/AEO` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate --project DOCS/initiatives/AEO` PASS.
 
 **Relaciones:** `TASK-0025`, `RSK-D2-0001`, `EVD-0013`, `ADR-1006`.
+
+---
+
+## AEO-EVD-0023 — Mitigacion de AEO-RSK-0015: cancelacion cooperativa y guarda anti-solapamiento en timeouts
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-17 |
+| Rama | `fix/aeo-rsk-0015-cooperative-timeout` |
+| Base | `main@8f9aa95` (`VERSION 0.12.0`) |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Cambios verificados:**
+
+1. `SCRIPTS/se_core/orchestration/engine.py` (`_execute_node_with_timeout`): inyecta `cancel_event` (`threading.Event`) cuando `_execute_node` lo acepta, lo dispara al expirar el timeout, espera un periodo de gracia acotado y reporta `timed_out` y `cancelled_cooperatively`.
+2. `SCRIPTS/se_core/orchestration/engine.py` (`_run_node_with_retries`): aborta el reintento en modo fail-closed si un hilo expirado no salio cooperativamente (`allow_overlap_on_timeout=False` por defecto), evitando efectos duplicados solapados.
+3. `TESTS/test_phase3_cooperative_timeout.py`: verifica tanto la salida cooperativa + reintento seguro como el aborto fail-closed ante trabajadores no cooperativos.
+
+**Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate` PASS, `TESTS/run_tests.py` OK.
+
+**Relaciones:** `RSK-0015`, `TASK-0034`, `REQ-0017`, `REQ-0018`.

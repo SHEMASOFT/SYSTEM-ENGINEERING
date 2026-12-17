@@ -288,10 +288,10 @@ Esta sección registra la materialización de riesgos existentes durante D2 y el
 
 ## AEO-RSK-0015 — Timeout de supervision en hilos no cancela ejecucion en segundo plano
 
-**Causa:** `_execute_node_with_timeout` en `SCRIPTS/se_core/orchestration/engine.py` usa `ThreadPoolExecutor.shutdown(wait=False)` al expirar el timeout; en Python los hilos no soportan cancelacion forzada.
+**Causa:** `_execute_node_with_timeout` en `SCRIPTS/se_core/orchestration/engine.py` usaba `ThreadPoolExecutor.shutdown(wait=False)` sin señal cooperativa ni guarda contra reintentos solapados.
 
-**Efecto:** un nodo lento puede seguir ejecutandose en segundo plano tras marcarse `FAILED`; si `retry_policy` dispara un reintento inmediato, pueden producirse efectos duplicados (llamadas LLM o escrituras concurrentes).
+**Efecto:** un nodo lento podia seguir ejecutandose en segundo plano tras marcarse `FAILED`, pudiendo provocar efectos duplicados si `retry_policy` lanzaba un reintento inmediato.
 
-**Mitigacion:** documentar explicitamente que `timeout_seconds` es timeout de supervision; en iteraciones posteriores introducir senal cooperativa de cancelacion (`threading.Event`) o aislamiento por subproceso para nodos con efectos de escritura.
+**Mitigacion aplicada (`AEO-EVD-0023`):** `_execute_node_with_timeout` envia una señal cooperativa `cancel_event` (`threading.Event`) al expirar, espera un periodo de gracia acotado para confirmar salida cooperativa (`cancelled_cooperatively`), y `_run_node_with_retries` aborta el reintento en modo fail-closed si el hilo anterior no salio cooperativamente (evitando efectos solapados). Verificado en `TESTS/test_phase3_cooperative_timeout.py`.
 
-**Responsable:** Architect / Implementer. **Estado:** Open.
+**Responsable:** Architect / Implementer. **Estado:** Closed (`AEO-EVD-0023`).

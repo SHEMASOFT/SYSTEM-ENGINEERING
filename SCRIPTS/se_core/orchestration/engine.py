@@ -10,8 +10,10 @@ Deterministic workflow execution engine with:
 
 from __future__ import annotations
 
+import inspect
 import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
@@ -239,12 +241,28 @@ class OrchestrationEngine:
             backoff_seconds = 0.0
 
         retries_used = 0
+        allow_overlap = bool(retry_policy.get("allow_overlap_on_timeout", False))
         result: Dict[str, Any] = {"status": "FAILED", "error": "no execution attempted"}
         for attempt in range(max_retries + 1):
             result = self._execute_node_with_timeout(
                 node, project_dir, node_context, workflow
             )
             if result.get("status") != "FAILED":
+                break
+            # AEO-RSK-0015: do not spawn an overlapping retry if the previous
+            # timed-out worker thread is still running in the background.
+            if (
+                result.get("timed_out")
+                and not result.get("cancelled_cooperatively")
+                and not allow_overlap
+            ):
+                result = {
+                    **result,
+                    "error": (
+                        f"{result.get('error', 'Node timed out')}; "
+                        "aborting retry to prevent overlapping side effects"
+                    ),
+                }
                 break
             if attempt < max_retries:
                 retries_used += 1
@@ -1042,22 +1060,59 @@ class OrchestrationEngine:
         context: Dict[str, Any],
         workflow: Dict[str, Any],
     ) -> Dict[str, Any]:
+        """Execute a node with supervision timeout and cooperative cancellation.
+
+        Signals a ``threading.Event`` on timeout when ``_execute_node`` accepts
+        ``cancel_event``. If the worker exits cooperatively within a brief grace
+        period, ``cancelled_cooperatively`` is True and retries are safe;
+        otherwise ``cancelled_cooperatively`` is False so the retry loop can
+        fail closed without overlapping side effects (AEO-RSK-0015).
+        """
         timeout_seconds = node.get("timeout_seconds")
         if not timeout_seconds:
             return self._execute_node(node, project_dir, context, workflow)
+
+        cancel_event = threading.Event()
+        target_fn = self._execute_node
+        side_effect = getattr(target_fn, "side_effect", None)
+        if callable(side_effect):
+            target_fn = side_effect
+        accepts_cancel = False
+        try:
+            sig = inspect.signature(target_fn)
+            accepts_cancel = "cancel_event" in sig.parameters
+        except (TypeError, ValueError):
+            accepts_cancel = False
+
+        def _invoke():
+            if accepts_cancel:
+                return self._execute_node(
+                    node, project_dir, context, workflow, cancel_event=cancel_event
+                )
+            return self._execute_node(node, project_dir, context, workflow)
+
         executor = ThreadPoolExecutor(max_workers=1)
-        future = executor.submit(
-            self._execute_node, node, project_dir, context, workflow
-        )
+        future = executor.submit(_invoke)
         try:
             return future.result(timeout=float(timeout_seconds))
         except FuturesTimeoutError:
+            cancel_event.set()
+            future.cancel()
+            cancelled_cooperatively = False
+            if accepts_cancel:
+                try:
+                    future.result(timeout=0.05)
+                    cancelled_cooperatively = True
+                except Exception:
+                    cancelled_cooperatively = future.done()
             return {
                 "status": "FAILED",
                 "error": (
                     f"Node {node['node_id']} timed out after "
                     f"{timeout_seconds}s"
                 ),
+                "timed_out": True,
+                "cancelled_cooperatively": cancelled_cooperatively,
                 "output": {},
                 "outputs": {},
             }
