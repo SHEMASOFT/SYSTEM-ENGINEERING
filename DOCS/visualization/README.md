@@ -29,7 +29,7 @@ model.
 
 The capability audit behind the page — evidence `archivo:línea`, statuses and
 known limitations — was taken against **`p3-complete @ 4c18480` (2026-10-30)**.
-The contract numbers in the header (**0.14.1**, 27 commands, 12 agents,
+The contract numbers in the header (**0.15.0**, 27 commands, 12 agents,
 9 skills) are the current ones.
 
 When the code moves, the evidence line numbers must be re-audited. Until then
