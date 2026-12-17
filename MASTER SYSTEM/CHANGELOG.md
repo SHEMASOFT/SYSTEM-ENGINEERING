@@ -9,9 +9,31 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [0.13.0] - 2026-12-17
 
+### Added
+
+- **Deterministic `Plan -> Workflow` DAG compiler** (`SCRIPTS/se_core/orchestration/compiler.py`): compiles `se.plan/1` envelopes and canonical project tasks into schema-valid `WF-NNNN` DAGs with topological waves, dependency edges, and canonical agent roles.
+- **Parallel DAG wave execution & per-node records** (`SCRIPTS/se_core/orchestration/engine.py`, `artifacts_emitter.py`): concurrent `ThreadPoolExecutor` wave execution with transient retries, per-node `TASK` updates, and schema-valid `EVD`/`ART`/`EXR` emission validated against `execution.schema.json`.
+- **Durable `MANUAL` gate pause/resume with HAR**: `MANUAL` gates persist an `OPEN` `HAR-NNNN` and `PAUSED(har_id)` checkpoint; resume fails closed until `ANSWERED` and continues strictly from the paused node without re-running completed nodes.
+- **Unified `Context Envelope` & token economy telemetry** (`SCRIPTS/se_core/orchestration/context_envelope.py`): filters and compacts node context with SHA-256 digests and records before/after token savings in `workflow_telemetry.context_envelope`.
+- **Unified Multi-Runtime Adapter IR** (`SCRIPTS/se_core/adapter_ir.py`): canonical `render_agent`, `render_command`, and `render_mcp` with zero `{env:...}` leaks outside OpenCode and 6-target parity auditing integrated into `se doctor`.
+- **Modular services layer & `SE-CONSOLE` observability** (`SCRIPTS/se_core/services/`, `SE-CONSOLE/console/api.py`): decoupled orchestration/catalog services and read-only `GET /api/orchestration` exposing workflows, waves, checkpoints, and HARs for `PROJECTS/*` and `DOCS/*` managed workspaces.
+- **`se audit ids` CLI & formal D2 closure**: reproducible AEO ID auditing (`AEO-EVD-0012..0024`), formal D2 closure (`AEO-TASK-0025`), and closure of all remaining AEO tasks (`AEO-TASK-0008`, `AEO-TASK-0027`).
+
 ### Changed
 
-- AEO Phases 0-3: stabilization, governance hardening, full-stack orchestration (Plan->Workflow compiler, parallel DAG waves, durable HAR pause/resume, Context Envelope), multi-runtime Adapter IR, SE-CONSOLE observability, and cooperative timeout cancellation
+- **Single source of truth for agent prompts** (`SCRIPTS/se_core/agents/runner.py`): derives system prompts canonically from `AGENTS/<name>/agent.json` (`render_contract_system_prompt`), added `shema-ai-coordinador` to `agent-contract.schema.json`, and added `WRITE_MEMORY` to `task.schema.json`.
+- **Automated release & documentation sync** (`SCRIPTS/release_master.py`, `DOCS/reference/versioning.md`): `release_master.py` now automatically synchronizes and verifies `README.md` (header + body), installer web UI, visualization/hero badges, and all `MANAGED` `PROJECT.json` manifests alongside `VERSION`, `SYSTEM.json`, `MANIFEST.json`, `.opencode`, and `coverage-baseline.json`.
+
+### Fixed
+
+- **MemoryEngine P3.1 & external MCP workspaces**: excluded internal `__applied_operations` from canonical fingerprints, fixed `ledger.record_fingerprint` recovery, and propagated `project_dir` through `gc()` and all 5 MCP memory handlers.
+- **Multi-harness continuity**: stripped duplicate `se`/`se.py` prefixes in `cmd_resume` and emitted valid JSON envelopes in `se handoff create --json`.
+- **Cooperative timeout cancellation (`AEO-RSK-0015`)**: `_execute_node_with_timeout` signals a per-attempt `threading.Event` and `_run_node_with_retries` aborts overlapping retries fail-closed when a timed-out worker thread does not exit cooperatively.
+
+### Security
+
+- **MCP path containment & skill scanner** (`skill_server.py`, `skills/security.py`): strict path-segment validation, `SKILLS/` confinement for catalog removal, recursive `scripts/` scanning, and `high`-severity escalation for `curl|bash`, `wget|sh`, `__import__`, `eval`/`exec`/`subprocess`, and `shutil.rmtree`.
+- **Tar Slip defense & governance hardening** (`commands.py`, `ceremony.py`, `capabilities.py`, `authority.py`): per-member extraction containment + `filter="data"` in `cmd_restore`, fail-closed ceremony checks before native mode, `G6=FAIL` release approval block, closure of `FAIL==FAIL` under `verdict=PASS`, strict `DENY` precedence in capabilities, and fail-closed empty/whitespace authority token rejection.
 
 ## [0.12.0] - 2026-11-16
 

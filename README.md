@@ -94,7 +94,7 @@ receipts instead of claims.
   the repository or the project directory you name; the console's views are
   read-only, and its only writes come from three explicit, token-authenticated
   actions that you trigger yourself.
-- It is **not production-validated yet**. Version 0.12.0 is *foundation /
+- It is **not production-validated yet**. Version 0.13.0 is *foundation /
   development*: usable and tested, but young.
 
 ---

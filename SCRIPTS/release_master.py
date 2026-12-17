@@ -36,6 +36,31 @@ VERSIONING_VERSION_RE = re.compile(
     r"(?P<prefix>Current version: \*\*)(?P<version>\d+\.\d+\.\d+)(?P<suffix>\*\*)"
 )
 CHANGELOG_VERSION_RE = re.compile(r"(?m)^## \[(?P<version>\d+\.\d+\.\d+)\]")
+README_BODY_VERSION_RE = re.compile(
+    r"(?P<prefix>Version )(?P<version>\d+\.\d+\.\d+)(?P<suffix> is \*foundation)"
+)
+INSTALLER_WEB_VERSION_RE = re.compile(
+    r'(?P<prefix>id="hdr-version">v)(?P<version>\d+\.\d+\.\d+)(?P<suffix><)'
+)
+VISUALIZATION_README_RE = re.compile(
+    r"(?P<prefix>\*\*)(?P<version>\d+\.\d+\.\d+)(?P<suffix>\*\*, \d+ commands)"
+)
+VISUALIZATION_HTML_RE = re.compile(
+    r'(?P<prefix>contrato vigente es <code>|<b>Contrato actual</b> |contrato |contract: ")'
+    r"(?P<version>\d+\.\d+\.\d+)"
+)
+HERO_SCENE_VERSION_RE = re.compile(
+    r"(?P<prefix>System Engineering <i>\u00b7 v)(?P<version>\d+\.\d+\.\d+)(?P<suffix></i>)"
+)
+
+OPTIONAL_LIVE_TEXT_SURFACES: tuple[tuple[str, re.Pattern], ...] = (
+    ("SCRIPTS/se_installer_web/static/index.html", INSTALLER_WEB_VERSION_RE),
+    ("DOCS/visualization/README.md", VISUALIZATION_README_RE),
+    ("DOCS/visualization/index.html", VISUALIZATION_HTML_RE),
+    ("DOCS/visuals/hero/scene.html", HERO_SCENE_VERSION_RE),
+    ("DOCS/visuals/hero/scene-social.html", HERO_SCENE_VERSION_RE),
+    ("DOCS/visuals/hero/scene-vertical.html", HERO_SCENE_VERSION_RE),
+)
 
 # CI exit codes. They mirror INTEGRATIONS/ci/scripts/se_ci_common.py, the
 # canonical home of the CI exit-code contract: SCRIPTS/ must not depend on
@@ -191,14 +216,42 @@ def plan_updates(
     updates[root / "MASTER SYSTEM" / "MANIFEST.json"] = _json_text(manifest)
 
     readme = _text(root / "README.md")
-    updates[root / "README.md"] = _replace_version_value(
+    readme_updated = _replace_version_value(
         readme, README_VERSION_RE, new_version, "README.md"
     )
+    if README_BODY_VERSION_RE.search(readme_updated):
+        readme_updated = _replace_version_value(
+            readme_updated, README_BODY_VERSION_RE, new_version, "README.md (body)"
+        )
+    updates[root / "README.md"] = readme_updated
 
     versioning = _text(root / "DOCS" / "reference" / "versioning.md")
     updates[root / "DOCS" / "reference" / "versioning.md"] = _replace_version_value(
         versioning, VERSIONING_VERSION_RE, new_version, "DOCS/reference/versioning.md"
     )
+
+    for rel_path, pattern in OPTIONAL_LIVE_TEXT_SURFACES:
+        target = root / rel_path
+        if not target.exists():
+            continue
+        text = _text(target)
+        if not pattern.search(text):
+            continue
+        updates[target] = pattern.sub(
+            lambda m: (
+                m.group("prefix")
+                + new_version
+                + (m.groupdict().get("suffix") or "")
+            ),
+            text,
+        )
+
+    for proj_manifest_path in _discover_managed_project_manifests(root):
+        proj_data = load_json(proj_manifest_path)
+        if proj_data.get("master_system_version") != new_version:
+            proj_data["master_system_version"] = new_version
+            proj_data["updated_at"] = now_utc()
+            updates[proj_manifest_path] = _json_text(proj_data)
 
     if update_changelog:
         changelog = _text(root / "MASTER SYSTEM" / "CHANGELOG.md")
@@ -207,6 +260,23 @@ def plan_updates(
         )
 
     return updates
+
+
+def _discover_managed_project_manifests(root: Path) -> list[Path]:
+    """Return all MANAGED ``PROJECT.json`` manifests under ``PROJECTS/`` and ``DOCS/initiatives/``."""
+    found: list[Path] = []
+    for base in (root / "PROJECTS", root / "DOCS" / "initiatives"):
+        if not base.is_dir():
+            continue
+        for manifest_path in sorted(base.glob("*/PROJECT.json")):
+            try:
+                data = load_json(manifest_path)
+            except Exception:
+                continue
+            meta = data.get("metadata") or {}
+            if isinstance(data, dict) and meta.get("category") == "MANAGED":
+                found.append(manifest_path)
+    return found
 
 
 def _relative(root: Path, path: Path) -> str:
@@ -340,11 +410,44 @@ def check_reference_consistency(root: Path | str | None = None) -> list[str]:
             )
 
     check_text("README.md", README_VERSION_RE, "README.md")
+    readme_path = root / "README.md"
+    if readme_path.exists():
+        try:
+            readme_text = readme_path.read_text(encoding="utf-8")
+        except OSError:
+            readme_text = ""
+        m_body = README_BODY_VERSION_RE.search(readme_text)
+        if m_body and m_body.group("version") != version:
+            issues.append(
+                f"README.md (body): {m_body.group('version')} != VERSION ({version})"
+            )
+
     check_text(
         "DOCS/reference/versioning.md",
         VERSIONING_VERSION_RE,
         "DOCS/reference/versioning.md",
     )
+
+    for rel_path, pattern in OPTIONAL_LIVE_TEXT_SURFACES:
+        path = root / rel_path
+        if not path.exists():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            issues.append(f"{rel_path}: unreadable ({exc})")
+            continue
+        for match in pattern.finditer(text):
+            if match.group("version") != version:
+                issues.append(
+                    f"{rel_path}: {match.group('version')} != VERSION ({version})"
+                )
+                break
+
+    for proj_manifest_path in _discover_managed_project_manifests(root):
+        rel = _relative(root, proj_manifest_path)
+        check_json(rel, "master_system_version")
+
     return issues
 
 
