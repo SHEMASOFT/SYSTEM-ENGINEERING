@@ -7,6 +7,12 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-17
+
+### Changed
+
+- AEO Phases 0-3: stabilization, governance hardening, full-stack orchestration (Plan->Workflow compiler, parallel DAG waves, durable HAR pause/resume, Context Envelope), multi-runtime Adapter IR, SE-CONSOLE observability, and cooperative timeout cancellation
+
 ## [0.12.0] - 2026-11-16
 
 ### Changed

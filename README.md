@@ -32,7 +32,7 @@ without being coupled to them.
 |---|---|---|
 | `DRAFT → DISCOVERY → … → ARCHIVED`, every transition gated (G0–G8) and recorded | 12 agent roles and 27 commands, loaded on demand instead of one giant prompt | Artifacts, checkpoints (`CP-NNNN`) and a read-only `se trace` over the record graph |
 
-> Version 0.12.0 — Status: **foundation / development**. Smallest system capable of
+> Version 0.13.0 — Status: **foundation / development**. Smallest system capable of
 > becoming the larger one; not yet validated in production.
 
 ---
