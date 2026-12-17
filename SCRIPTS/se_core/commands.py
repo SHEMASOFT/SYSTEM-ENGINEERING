@@ -3976,6 +3976,79 @@ def cmd_graph(args) -> int:
     return 0
 
 
+def cmd_collab(args) -> int:
+    """Multi-user remote collaboration CLI (`se collab status|claim|release|whoami`)."""
+    import json as _json
+    from .collaboration import (
+        DEFAULT_LEASE_TTL_SECONDS,
+        acquire_lease,
+        list_leases,
+        release_lease,
+        resolve_actor_identity,
+    )
+
+    action = getattr(args, "collab_action", None) or "status"
+    as_json = bool(getattr(args, "json", False))
+
+    if action == "whoami":
+        identity = resolve_actor_identity(
+            actor_id=getattr(args, "actor", None),
+            harness=getattr(args, "harness", None),
+        )
+        if as_json:
+            print(_json.dumps(identity, indent=2, ensure_ascii=False))
+        else:
+            print(f"actor={identity['actor_id']} harness={identity['harness']} origin={identity['session_origin']}")
+        return 0
+
+    target = Path(getattr(args, "project", ".") or ".").resolve()
+    if not target.is_dir():
+        print(f"ERROR: directory not found: {target}")
+        return 1
+
+    if action == "status":
+        leases = list_leases(target)
+        payload = {"schema": "se.leases/1", "active_leases": leases, "count": len(leases)}
+        if as_json:
+            print(_json.dumps(payload, indent=2, ensure_ascii=False))
+        else:
+            print(f"SE COLLAB ({len(leases)} active lease(s))")
+            for l in leases:
+                print(f"  {l['resource_id']} -> {l['actor_id']} ({l['harness']}, expires {l['expires_at']})")
+        return 0
+
+    if action == "claim":
+        res = acquire_lease(
+            target,
+            args.resource,
+            actor_id=getattr(args, "actor", None),
+            harness=getattr(args, "harness", None),
+            ttl_seconds=int(getattr(args, "ttl", DEFAULT_LEASE_TTL_SECONDS) or DEFAULT_LEASE_TTL_SECONDS),
+            note=str(getattr(args, "note", "") or ""),
+        )
+        if as_json:
+            print(_json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            print(f"COLLAB CLAIM: {res['status']} ({args.resource})")
+        return 0 if res["status"] in {"ACQUIRED", "RENEWED"} else 1
+
+    if action == "release":
+        res = release_lease(
+            target,
+            args.resource,
+            actor_id=getattr(args, "actor", None),
+            force=bool(getattr(args, "force", False)),
+        )
+        if as_json:
+            print(_json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            print(f"COLLAB RELEASE: {res['status']} ({args.resource})")
+        return 0 if res["status"] == "RELEASED" else 1
+
+    print(f"ERROR: unknown collab action: {action}")
+    return 2
+
+
 def _run_adapter_global(harness: str, args) -> int:
     """T32: install the agent layer at user level for a single harness."""
     from . import global_adapters
