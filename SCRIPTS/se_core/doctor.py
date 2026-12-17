@@ -443,10 +443,17 @@ def check_adapter(root: Path):
             if "adapter-manifest.json" not in planned or "AGENTS.md" not in planned:
                 return "FAIL", "generation plan missing adapter-manifest.json or AGENTS.md"
 
+        from .adapter_ir import audit_runtime_parity
+
+        parity = audit_runtime_parity(root)
+        if parity["status"] != "PASS":
+            return "FAIL", "; ".join(parity.get("errors", [])[:5])
+
         deployed = Path(root) / ".opencode"
         if not (deployed / "adapter-manifest.json").exists():
             return "PASS", (
                 f"{result['counts']['agents']} agents, {result['counts']['commands']} commands, "
+                f"multi-runtime IR parity verified ({len(parity['targets'])} targets); "
                 "config valid (dry-run); no deployed .opencode tree to audit"
             )
         errors = audit_adapter(root, deployed)
@@ -454,6 +461,7 @@ def check_adapter(root: Path):
             return "FAIL", "; ".join(errors[:5])
         return "PASS", (
             f"{result['counts']['agents']} agents, {result['counts']['commands']} commands, "
+            f"multi-runtime IR parity verified ({len(parity['targets'])} targets), "
             "deployed .opencode tree conforms to its manifest (identity, skill discovery "
             "path, frontmatter, content hashes, capability plan)"
         )

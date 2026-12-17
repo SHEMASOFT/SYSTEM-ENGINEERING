@@ -210,3 +210,17 @@ El siguiente estado se conserva como historia. Quedo **superado** por la actuali
 | Evidencia Fase 2 | `AEO-EVD-0020` |
 | Paquete de continuidad vigente | [`SESSIONS/AEO-SES-0004-CONTINUITY.md`](SESSIONS/AEO-SES-0004-CONTINUITY.md) |
 | Proxima tarea autorizable | **Fase 3** (`AEO-TASK-0034`) |
+
+---
+
+## 16. Capitulo posterior — Fase 3 completada (2026-12-16)
+
+| Campo | Valor |
+|---|---|
+| Base integrada | `main@fd140b4` (PR #128 + PR #129 + PR #130 + PR #131 integrados; `AEO-TASK-0025` permanece `Blocked`) |
+| Rama Fase 3 | `feat/aeo-phase3-multiruntime-observability` |
+| Tarea cerrada | `AEO-TASK-0034` (`Completed`) |
+| Evidencia Fase 3 | `AEO-EVD-0021` |
+| Riesgo abierto registrado | `AEO-RSK-0015` (timeout de supervision en hilos de `_execute_node_with_timeout`) |
+| Paquete de continuidad vigente | [`SESSIONS/AEO-SES-0005-CONTINUITY.md`](SESSIONS/AEO-SES-0005-CONTINUITY.md) |
+| Proxima accion autorizable | Revision y merge del PR de Fase 3; decision del propietario sobre `AEO-TASK-0025` (destino de `6c9a87b` y cierre formal de D2) |

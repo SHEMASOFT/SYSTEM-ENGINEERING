@@ -750,3 +750,26 @@ La instruccion vigente prohibia escrituras de memoria durante esta actividad. La
 **Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21, `se validate` PASS, `se validate --project DOCS/initiatives/AEO` PASS, `release_master.py --check --ci` PASS, `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
 
 **Relaciones:** `REQ-0017`, `TASK-0033`, `ADR-1006`.
+
+---
+
+## AEO-EVD-0021 — Fase 3: IR multi-runtime, servicios modulares y observabilidad SE-CONSOLE
+
+| Campo | Valor |
+|---|---|
+| Fecha | 2026-12-16 |
+| Rama | `feat/aeo-phase3-multiruntime-observability` |
+| Base | `main@fd140b4` (`VERSION 0.12.0`) |
+| Clasificacion | VERIFIED |
+| Resultado | **PASS** |
+
+**Cambios verificados en Fase 3 (`AEO-TASK-0034`):**
+
+1. **Incremento 3.1 (`REQ-0018`, `GAP-0034`)**: IR comun multi-runtime en `SCRIPTS/se_core/adapter_ir.py` (`AgentIR`, `CommandIR`, `McpServerIR`, `render_agent`, `render_command`, `render_mcp`, sanitizacion `{env:...}` -> `${VAR}` fuera de OpenCode, `audit_runtime_parity` sobre los 6 targets) integrado en `se doctor` (`SCRIPTS/se_core/doctor.py`). Pruebas en `TESTS/test_phase3_adapter_ir.py`.
+2. **Incremento 3.2 (`REQ-0018`, `GAP-0035`, `GAP-0036`)**: capa de servicios desacoplada en `SCRIPTS/se_core/services/` (`orchestration_service.py` y `command_catalog.py`) reutilizable por CLI, MCP y `SE-CONSOLE`. Pruebas en `TESTS/test_phase3_services_and_observability.py`.
+3. **Incremento 3.3 (`REQ-0018`)**: endpoint read-only `GET /api/orchestration` en `SE-CONSOLE/console/api.py` exponiendo workflows, oleadas, checkpoints y HARs para proyectos gestionados (`PROJECTS/*`) y workspaces externos (`DOCS/*`, incluido `DOCS/initiatives/AEO`) con contencion estricta a `SE_ROOT`. Pruebas en `SE-CONSOLE/tests/test_orchestration_api.py`.
+4. **Riesgo registrado (`AEO-RSK-0015`)**: documentado en `REGISTERS/RISKS.md` el comportamiento de timeout de supervision en hilos de `_execute_node_with_timeout`.
+
+**Validaciones:** `se audit ids` PASS (`0` ambiguos, `0` sin resolver), `se doctor` PASS=21 (con paridad multi-runtime de 6 targets), `se validate` PASS, `se validate --project DOCS/initiatives/AEO` PASS, `release_master.py --check --ci` PASS, `TESTS/run_tests.py` OK y `SE-CONSOLE/tests` OK.
+
+**Relaciones:** `REQ-0018`, `TASK-0034`, `GAP-0034`, `GAP-0035`, `GAP-0036`, `RSK-0015`, `ADR-1006`.

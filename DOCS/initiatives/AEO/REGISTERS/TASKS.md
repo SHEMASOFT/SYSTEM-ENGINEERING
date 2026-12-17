@@ -707,9 +707,9 @@
 | Dependencias | `TASK-0033` |
 | Requisitos | `REQ-0018` |
 | Responsable | Architect / DevOps / Visual |
-| Autorizacion | Requiere autorizacion separada |
-| Estado | Proposed |
-| Evidencia | Pendiente |
+| Autorizacion | Autorizada por propietario (2026-12-16) |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0021` |
 
 **Objetivo:** IR de adaptadores, descomposicion de `commands.py`, SE-CONSOLE con workflows/HAR y bucle adaptativo AEO.
 
