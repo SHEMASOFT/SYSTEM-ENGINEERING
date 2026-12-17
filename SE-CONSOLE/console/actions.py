@@ -227,7 +227,14 @@ def plan(payload: Any) -> Plan:
                 expected_revision, argv)
 
 
-def write_audit(plan: Plan, meta: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+def write_audit(
+    plan: Plan,
+    meta: dict[str, Any],
+    result: dict[str, Any],
+    *,
+    actor: str | None = None,
+    role: str | None = None,
+) -> dict[str, Any]:
     """Append the delegation record for this action (create the file if new).
 
     The console records that it delegated; `se` remains the only writer of SE
@@ -236,7 +243,8 @@ def write_audit(plan: Plan, meta: dict[str, Any], result: dict[str, Any]) -> dic
     """
     record = {
         "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "actor": ACTOR,
+        "actor": actor or ACTOR,
+        "role": role or "operator",
         "action": plan.action,
         "project": plan.project,
         "run": plan.run,

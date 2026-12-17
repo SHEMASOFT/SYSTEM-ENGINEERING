@@ -311,3 +311,169 @@ def evaluate_console_rbac(role: Optional[str], action: str) -> Dict[str, Any]:
         "action": action,
         "reason": "authorized",
     }
+
+
+# ---------- Signed Multi-User Tokens (HMAC-SHA256) ----------
+
+def _b64url_encode(raw: bytes) -> str:
+    import base64
+
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64url_decode(encoded: str) -> bytes:
+    import base64
+
+    pad = "=" * ((4 - len(encoded) % 4) % 4)
+    return base64.urlsafe_b64decode((encoded + pad).encode("ascii"))
+
+
+def issue_user_token(
+    *,
+    actor_id: str,
+    role: str,
+    secret: str,
+    harness: str = "remote-web",
+    ttl_seconds: int = 86400,
+    now_ts: Optional[float] = None,
+) -> str:
+    """Issue an HMAC-SHA256 signed user token binding ``actor_id`` and ``role``."""
+    import hashlib
+    import hmac
+
+    if not secret or len(secret) < 16:
+        raise ValueError("Signing secret must be at least 16 characters")
+    ident = resolve_actor_identity(actor_id=actor_id, harness=harness, session_origin="remote")
+    norm_role = str(role or "").strip().lower()
+    if norm_role not in ROLE_ALLOWED_ACTIONS:
+        raise ValueError(f"Unknown RBAC role: {role!r}")
+
+    now = int(now_ts if now_ts is not None else time.time())
+    ttl = max(60, min(int(ttl_seconds), 86400 * 30))
+    payload = {
+        "v": 1,
+        "actor_id": ident["actor_id"],
+        "role": norm_role,
+        "harness": ident["harness"],
+        "iat": now,
+        "exp": now + ttl,
+    }
+    body = _b64url_encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+    sig = hmac.new(secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest()
+    return f"{body}.{_b64url_encode(sig)}"
+
+
+def verify_user_token(
+    token: str,
+    *,
+    secret: str,
+    now_ts: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Verify an HMAC-SHA256 user token fail-closed (signature, expiry, and role)."""
+    import hashlib
+    import hmac
+
+    if not token or not secret or "." not in token:
+        return {"valid": False, "reason": "malformed token or missing secret"}
+    parts = token.strip().split(".")
+    if len(parts) != 2:
+        return {"valid": False, "reason": "malformed token segments"}
+    body, sig_b64 = parts
+    expected_sig = _b64url_encode(
+        hmac.new(secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest()
+    )
+    if not hmac.compare_digest(sig_b64, expected_sig):
+        return {"valid": False, "reason": "invalid token signature"}
+
+    try:
+        payload = json.loads(_b64url_decode(body).decode("utf-8"))
+    except Exception:
+        return {"valid": False, "reason": "unreadable token payload"}
+    if not isinstance(payload, dict):
+        return {"valid": False, "reason": "invalid token payload type"}
+
+    now = float(now_ts if now_ts is not None else time.time())
+    if float(payload.get("exp", 0)) <= now:
+        return {"valid": False, "reason": "token expired"}
+
+    role = str(payload.get("role") or "").strip().lower()
+    actor = str(payload.get("actor_id") or "").strip()
+    if role not in ROLE_ALLOWED_ACTIONS or not _ACTOR_RE.match(actor):
+        return {"valid": False, "reason": "invalid actor or role claim"}
+
+    return {
+        "valid": True,
+        "actor_id": actor,
+        "role": role,
+        "harness": str(payload.get("harness") or "remote-web"),
+        "exp": int(payload["exp"]),
+    }
+
+
+# ---------- Remote Multi-Developer Lease Store Merge & Sync ----------
+
+def merge_lease_stores(
+    local_store: Dict[str, Any],
+    remote_store: Dict[str, Any],
+    *,
+    now_ts: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Deterministically merge local and remote lease stores, flagging cross-actor conflicts."""
+    now = now_ts if now_ts is not None else time.time()
+
+    def _active(store: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+        raw = store.get("leases") if isinstance(store, dict) else {}
+        if not isinstance(raw, dict):
+            return {}
+        return {
+            rid: entry
+            for rid, entry in raw.items()
+            if isinstance(entry, dict) and float(entry.get("expires_at_epoch", 0)) > now
+        }
+
+    loc = _active(local_store)
+    rem = _active(remote_store)
+    merged: Dict[str, Dict[str, Any]] = {}
+    conflicts: List[Dict[str, Any]] = []
+
+    for rid in sorted(set(loc.keys()) | set(rem.keys())):
+        a = loc.get(rid)
+        b = rem.get(rid)
+        if a and not b:
+            merged[rid] = a
+        elif b and not a:
+            merged[rid] = b
+        elif a and b:
+            if a.get("actor_id") == b.get("actor_id"):
+                merged[rid] = a if float(a.get("expires_at_epoch", 0)) >= float(b.get("expires_at_epoch", 0)) else b
+            else:
+                # Deterministic winner: earlier acquired_at keeps lock, conflict surfaced fail-closed
+                winner = a if str(a.get("acquired_at", "")) <= str(b.get("acquired_at", "")) else b
+                merged[rid] = winner
+                conflicts.append({
+                    "resource_id": rid,
+                    "local_actor": a.get("actor_id"),
+                    "remote_actor": b.get("actor_id"),
+                    "winner_actor": winner.get("actor_id"),
+                })
+
+    return {
+        "status": "CONFLICT" if conflicts else "MERGED",
+        "conflicts": conflicts,
+        "store": {"schema": "se.leases/1", "leases": merged},
+    }
+
+
+def sync_leases_from_snapshot(
+    project_dir: Path | str,
+    remote_store: Dict[str, Any],
+    *,
+    now_ts: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Merge a remote lease snapshot into ``<project>/.se/leases.json`` fail-closed on conflicts."""
+    local_store = _load_leases_store(project_dir, now_ts=now_ts)
+    result = merge_lease_stores(local_store, remote_store, now_ts=now_ts)
+    if result["status"] == "MERGED":
+        _save_leases_store(project_dir, result["store"])
+    return result
+

@@ -827,18 +827,31 @@ def api_action(
     except actions.Refused as exc:
         return _error(400, str(exc))
 
-    # (c.1) multi-user RBAC guard when X-SE-Role header is provided (fail-closed)
+    # (c.1) multi-user signed token & RBAC guard (fail-closed)
+    verified_actor: str | None = None
+    verified_role: str | None = None
+    user_token = headers.get("X-SE-User-Token") if hasattr(headers, "get") else None
     req_role = headers.get("X-SE-Role") if hasattr(headers, "get") else None
-    if req_role is not None:
+    if user_token is not None or req_role is not None:
         import sys as _sys
         from pathlib import Path as _Path
 
         scripts_dir = str(_Path(SE_ROOT).resolve() / "SCRIPTS")
         if scripts_dir not in _sys.path:
             _sys.path.insert(0, scripts_dir)
-        from se_core.collaboration import evaluate_console_rbac
+        from se_core.collaboration import evaluate_console_rbac, verify_user_token
 
-        rbac = evaluate_console_rbac(req_role, action_plan.action)
+        if user_token is not None:
+            secret = os.environ.get("SE_CONSOLE_SIGNING_SECRET", "")
+            tok = verify_user_token(user_token, secret=secret)
+            if not tok.get("valid"):
+                return _error(401, f"invalid user token: {tok.get('reason')}")
+            verified_actor = tok["actor_id"]
+            verified_role = tok["role"]
+        else:
+            verified_role = req_role
+
+        rbac = evaluate_console_rbac(verified_role, action_plan.action)
         if not rbac["allowed"]:
             return _error(403, f"rbac refused: {rbac['reason']}", role=rbac["role"], action=action_plan.action)
 
@@ -851,7 +864,7 @@ def api_action(
 
     # (e) audit line -- after the delegation, for every attempt, pass or fail.
     try:
-        actions.write_audit(action_plan, meta, result)
+        actions.write_audit(action_plan, meta, result, actor=verified_actor, role=verified_role)
     except OSError as exc:
         actions.audit_failure(exc)
         result.setdefault("warnings", []).append(
