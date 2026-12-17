@@ -26,5 +26,5 @@ The coordinator recommends adopting a new Skill or MCP **only** when at least on
 
 1. **Security scan:** passes `skills/security.py` with `risk_level != "high"` (no `curl|bash`, no opaque execution, no plaintext secrets).
 2. **Least privilege:** starts read-only by default; external mutations require explicit `authorized_actions` or a `HAR`.
-3. **Multi-runtime portability:** representable in `SCRIPTS/se_core/adapter_ir.py` across all 6 targets with zero `{env:...}` leaks.
+3. **Multi-runtime portability:** representable in `SCRIPTS/se_core/adapter_ir.py` across all supported targets (including Antigravity) with zero `{env:...}` leaks.
 4. **Traceability:** introducing a permanent capability for `MANAGED` projects requires a short `ADR` and explicit owner approval.
