@@ -716,6 +716,41 @@ def api_graph(m: dict) -> tuple[int, dict[str, Any]]:
     return 200, graph
 
 
+def api_collaboration(m: dict) -> tuple[int, dict[str, Any]]:
+    """Read-only collaboration snapshot: GET /api/collaboration?project=..."""
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    rel = (m.get("project") or m.get("rel_path") or "DOCS/initiatives/AEO").strip("/")
+    if not rel or ".." in rel or rel.startswith("/"):
+        return _error(400, "invalid project path", rel_path=rel)
+
+    se_root = _Path(SE_ROOT).resolve()
+    target = (se_root / rel).resolve()
+    try:
+        target.relative_to(se_root)
+    except ValueError:
+        return _error(400, "path escapes workspace root", rel_path=rel)
+    if not target.is_dir():
+        return _error(404, "project directory not found", rel_path=rel)
+
+    scripts_dir = str(se_root / "SCRIPTS")
+    if scripts_dir not in _sys.path:
+        _sys.path.insert(0, scripts_dir)
+
+    from se_core.collaboration import list_leases, list_personal_memory
+
+    leases = list_leases(target)
+    active_actors = sorted({str(l.get("actor_id", "")) for l in leases if l.get("actor_id")})
+    return 200, {
+        "schema": "se.collaboration/1",
+        "rel_path": rel,
+        "active_leases": leases,
+        "active_actors": active_actors,
+        "personal_memory_count": len(list_personal_memory(target)),
+    }
+
+
 ROUTES: dict[str, Callable[[dict], tuple[int, dict]]] = {
     "/api/health": api_health,
     "/api/search": api_search,
@@ -726,6 +761,7 @@ ROUTES: dict[str, Callable[[dict], tuple[int, dict]]] = {
     "/api/project": api_project_detail,
     "/api/orchestration": api_orchestration,
     "/api/graph": api_graph,
+    "/api/collaboration": api_collaboration,
     "/api/attention": api_attention,
     "/api/record": api_record_detail,
     "/api/provenance": api_provenance,
@@ -790,6 +826,21 @@ def api_action(
         action_plan = actions.plan(payload)
     except actions.Refused as exc:
         return _error(400, str(exc))
+
+    # (c.1) multi-user RBAC guard when X-SE-Role header is provided (fail-closed)
+    req_role = headers.get("X-SE-Role") if hasattr(headers, "get") else None
+    if req_role is not None:
+        import sys as _sys
+        from pathlib import Path as _Path
+
+        scripts_dir = str(_Path(SE_ROOT).resolve() / "SCRIPTS")
+        if scripts_dir not in _sys.path:
+            _sys.path.insert(0, scripts_dir)
+        from se_core.collaboration import evaluate_console_rbac
+
+        rbac = evaluate_console_rbac(req_role, action_plan.action)
+        if not rbac["allowed"]:
+            return _error(403, f"rbac refused: {rbac['reason']}", role=rbac["role"], action=action_plan.action)
 
     # (d) extract the se result
     try:

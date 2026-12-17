@@ -42,6 +42,7 @@ DECLARED_SUPPORT = frozenset(
         "adopt",  # adopts an existing project into the managed layout
         "audit",  # read-only reproducible AEO identifier audit (support command)
         "ceremony",  # reports the ceremony floor for a project profile
+        "collab",  # multi-user remote collaboration (actor identity & optimistic leases)
         "coverage",  # rebases the document coverage baseline (governed)
         "graph",  # read-only native Python CodeGraph & unified SE engineering graph
         "har",  # handoff/archive/restore helpers for a project

@@ -1013,6 +1013,40 @@ def build_parser() -> argparse.ArgumentParser:
     p_graph.add_argument("--json", action="store_true", help="Emit machine-readable JSON graph")
     p_graph.set_defaults(func=commands.cmd_graph)
 
+    # collab (multi-user remote collaboration support command)
+    p_collab = sub.add_parser("collab", help="Multi-user remote collaboration: actor identity and optimistic resource leases")
+    p_collab_sub = p_collab.add_subparsers(dest="collab_action", required=False)
+
+    p_cw = p_collab_sub.add_parser("whoami", help="Show resolved portable actor identity")
+    p_cw.add_argument("--actor", default=None)
+    p_cw.add_argument("--harness", default=None)
+    p_cw.add_argument("--json", action="store_true")
+    p_cw.set_defaults(func=commands.cmd_collab)
+
+    p_cs = p_collab_sub.add_parser("status", help="List active leases in a project")
+    p_cs.add_argument("--project", default=".")
+    p_cs.add_argument("--json", action="store_true")
+    p_cs.set_defaults(func=commands.cmd_collab)
+
+    p_cc = p_collab_sub.add_parser("claim", help="Acquire or renew an optimistic lease on a TASK/WF/file")
+    p_cc.add_argument("--project", default=".")
+    p_cc.add_argument("--resource", required=True)
+    p_cc.add_argument("--actor", default=None)
+    p_cc.add_argument("--harness", default=None)
+    p_cc.add_argument("--ttl", type=int, default=1800)
+    p_cc.add_argument("--note", default="")
+    p_cc.add_argument("--json", action="store_true")
+    p_cc.set_defaults(func=commands.cmd_collab)
+
+    p_cr = p_collab_sub.add_parser("release", help="Release an active lease")
+    p_cr.add_argument("--project", default=".")
+    p_cr.add_argument("--resource", required=True)
+    p_cr.add_argument("--actor", default=None)
+    p_cr.add_argument("--force", action="store_true")
+    p_cr.add_argument("--json", action="store_true")
+    p_cr.set_defaults(func=commands.cmd_collab)
+    p_collab.set_defaults(func=commands.cmd_collab)
+
     # shema-ai
     p_shema = sub.add_parser(
         "shema-ai",
