@@ -224,3 +224,16 @@ El siguiente estado se conserva como historia. Quedo **superado** por la actuali
 | Riesgo abierto registrado | `AEO-RSK-0015` (timeout de supervision en hilos de `_execute_node_with_timeout`) |
 | Paquete de continuidad vigente | [`SESSIONS/AEO-SES-0005-CONTINUITY.md`](SESSIONS/AEO-SES-0005-CONTINUITY.md) |
 | Proxima accion autorizable | Revision y merge del PR de Fase 3; decision del propietario sobre `AEO-TASK-0025` (destino de `6c9a87b` y cierre formal de D2) |
+
+---
+
+## 17. Cierre formal de D2 y resolucion de AEO-TASK-0025 (2026-12-17)
+
+| Campo | Valor |
+|---|---|
+| Base integrada | `main@6973940` (PRs #128, #129, #130, #131 y #132 integrados; Fases 0–3 completas) |
+| Decision del propietario | SHEMASOFT (2026-12-17, Opcion A): conservar `6c9a87b` anotado como incidente historico ya corregido (sin reescribir `main`) y declarar **cierre formal de D2** |
+| Tarea cerrada | `AEO-TASK-0025` (`Completed`) |
+| Riesgo cerrado | `AEO-RSK-D2-0001` (`Closed`) |
+| Evidencia | `AEO-EVD-0022` |
+| Paquete de continuidad vigente | [`SESSIONS/AEO-SES-0005-CONTINUITY.md`](SESSIONS/AEO-SES-0005-CONTINUITY.md) |

@@ -524,17 +524,15 @@
 | Dependencias | `TASK-0023`, `TASK-0024` |
 | Requisitos | `REQ-0005`, `REQ-0012` |
 | Responsable | SHEMASOFT (propietario) |
-| Autorizacion | Requiere decision del propietario |
-| Estado | Blocked |
-| Evidencia | `AEO-EVD-0013` (publicación del PR #128); decisión del propietario pendiente |
+| Autorizacion | Decision explicita del propietario SHEMASOFT (2026-12-17, Opcion A) |
+| Estado | Completed |
+| Evidencia | `AEO-EVD-0013`, `AEO-EVD-0022` (decision del propietario y cierre formal de D2) |
 
 **Objetivo:** decidir el destino del commit `6c9a87b` (mantener, revertir o anotar) y el cierre formal de D2 (PR #128 ya integrado en `main@9db4aa5` el 2026-12-16).
 
 **Criterios de finalizacion:** decision del propietario documentada sobre el destino de `6c9a87b` y el cierre formal de D2; no se reescribe historia sin autorizacion.
 
-**Causa del bloqueo:** el commit `6c9a87b` se creo sin autorizacion y permanece sin aprobacion retroactiva tras el merge de PR #128 (`9db4aa5`); cierre formal de D2 pendiente de decision del propietario.
-
-**Ruta de resolucion:** decision del propietario sobre `6c9a87b` y cierre formal de D2. No se declara cierre formal, release ni despliegue mientras no exista esa decision.
+**Resolucion (2026-12-17, SHEMASOFT):** se mantiene `6c9a87b` en la historia de `main` anotado como incidente historico ya corregido (sin reescribir historia) y se declara el **cierre formal de D2** (`AEO-EVD-0022`, `AEO-RSK-D2-0001` cerrado).
 
 ## AEO-TASK-0026 — Cerrar técnica y documentalmente D2-P0.1
 
