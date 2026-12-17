@@ -7,6 +7,21 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-17
+
+### Added
+
+- **Portable Actor Identity & Optimistic Cooperative Leases** (`SCRIPTS/se_core/collaboration.py`): `resolve_actor_identity()`, atomic `.se/leases.json` (`acquire_lease`, `release_lease`, `list_leases`, `check_lease_conflict`) with automatic TTL expiry, fail-closed `CONFLICT` detection across concurrent developers/agents, and deterministic multi-developer remote lease merging (`merge_lease_stores`, `sync_leases_from_snapshot`).
+- **Personal vs. Team Memory Separation** (`SCRIPTS/se_core/collaboration.py`): developer-local scratch memory in `.se/local-memory.jsonl` (`write_personal_memory`, `list_personal_memory`) plus Git-governed team promotion candidates (`promote_personal_to_team`, `se.memory-promotion/1`, `review_required=True`).
+- **`se collab` CLI Support Command** (`SCRIPTS/se_core/cli.py`, `commands.py`, `COMMANDS/README.md`): `se collab whoami|status|claim|release [--project] [--resource] [--actor] [--harness] [--ttl] [--force] [--json]`.
+- **SE-CONSOLE Collaboration Visibility** (`SE-CONSOLE/console/api.py`): read-only `GET /api/collaboration?project=...` exposing active leases, active actors, and personal memory count.
+
+### Security
+
+- **Cryptographically Signed Multi-User Tokens & Fail-Closed RBAC** (`SCRIPTS/se_core/collaboration.py`, `SE-CONSOLE/console/api.py`, `actions.py`): stdlib HMAC-SHA256 user tokens (`issue_user_token`, `verify_user_token`) binding `actor_id`, `role` (`viewer`/`approver`/`operator`), `harness`, and `exp`, enforced fail-closed in `POST /api/action` (`401`/`403`) with verified `actor` and `role` recorded in `actions.jsonl`.
+- **Automatic Fail-Closed Lease Guard in `WorkflowEngine`** (`SCRIPTS/se_core/orchestration/engine.py`): records `actor_identity` in `workflow_telemetry` and blocks execution with `LEASE_CONFLICT` if another actor holds an active lease on `workflow_id` or any node `task_id`.
+
+
 ## [0.14.1] - 2026-12-17
 
 ### Added
