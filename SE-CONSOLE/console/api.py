@@ -684,6 +684,38 @@ def api_orchestration(m: dict) -> tuple[int, dict[str, Any]]:
     return 200, snapshot
 
 
+def api_graph(m: dict) -> tuple[int, dict[str, Any]]:
+    """Read-only native CodeGraph endpoint: GET /api/graph?project=...&impact=..."""
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    rel = (m.get("project") or m.get("rel_path") or "SCRIPTS/se_core").strip("/")
+    if not rel or ".." in rel or rel.startswith("/"):
+        return _error(400, "invalid project path", rel_path=rel)
+
+    se_root = _Path(SE_ROOT).resolve()
+    target = (se_root / rel).resolve()
+    try:
+        target.relative_to(se_root)
+    except ValueError:
+        return _error(400, "path escapes workspace root", rel_path=rel)
+    if not target.is_dir():
+        return _error(404, "directory not found", rel_path=rel)
+
+    scripts_dir = str(se_root / "SCRIPTS")
+    if scripts_dir not in _sys.path:
+        _sys.path.insert(0, scripts_dir)
+
+    from se_core.codegraph import build_project_graph, query_impact
+
+    graph = build_project_graph(target)
+    graph["rel_path"] = rel
+    impact_target = (m.get("impact") or "").strip()
+    if impact_target:
+        graph["impact"] = query_impact(graph, impact_target)
+    return 200, graph
+
+
 ROUTES: dict[str, Callable[[dict], tuple[int, dict]]] = {
     "/api/health": api_health,
     "/api/search": api_search,
@@ -693,6 +725,7 @@ ROUTES: dict[str, Callable[[dict], tuple[int, dict]]] = {
     "/api/projects": api_projects,
     "/api/project": api_project_detail,
     "/api/orchestration": api_orchestration,
+    "/api/graph": api_graph,
     "/api/attention": api_attention,
     "/api/record": api_record_detail,
     "/api/provenance": api_provenance,

@@ -112,6 +112,14 @@ receipts instead of claims.
 Design principles: **simple · modular · traceable · verifiable · extensible ·
 domain-agnostic · human-controlled · tool-independent**.
 
+### Verified Capabilities
+
+- **7 Official Runtime Targets (`se adapter <target>`):** `opencode`, `claude-code`, `codex`, `deepseek`, `pi`, `hermes`, and **`antigravity`** (`.agents/rules/`, `.agents/skills/`, `mcp_config.json`), verified by `se doctor` parity checks with zero `{env:...}` leaks outside OpenCode.
+- **Unified Lifecycle Installer (CLI + Web):** one-command `se setup` (with auto-detection for all 7 harnesses including `.agents/`), plus `se sync`, `se update`, `se uninstall`, and Web Installer endpoints (`/api/setup`, `/api/sync`, `/api/update`, `/api/doctor`, `/api/runtimes`).
+- **Adaptive Orchestration & Token Economy:** deterministic `Plan → Workflow` DAG compiler, parallel wave execution with workspace isolation, durable `HAR` pause/resume, role-scoped `SDD/ODD` slices with automatic `RDD` emission, budgeted auto-recall/capture memory, and 2-level JIT Skill/MCP routing with fail-closed security gates.
+- **Native CodeGraph & Observability:** zero-dependency Python AST dependency/impact graph (`SCRIPTS/se_core/codegraph.py`, optional `codegraph-mcp` bridge) exposed in `SE-CONSOLE` alongside `GET /api/graph` and `GET /api/orchestration`.
+
+
 <div align="center">
 
 [![Delegation: one coordinator, many fresh contexts](DOCS/assets/delegation.gif)](DOCS/assets/delegation.mp4)

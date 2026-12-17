@@ -29,6 +29,13 @@ sys.path.insert(0, str(REPO_ROOT))
 from se_installer.orchestrator import InstallerOrchestrator
 from se_installer.components import get_all_components, get_recommended_components
 from se_installer.models import InstallationPlan, ComponentType, InstallStatus, OSType
+from se_installer_web.lifecycle import (
+    SUPPORTED_RUNTIMES,
+    build_doctor_command,
+    build_setup_command,
+    build_sync_command,
+    build_update_command,
+)
 
 
 app = FastAPI(title="SE Installer Web", version="1.0.0")
@@ -59,6 +66,27 @@ class InstallRequest(BaseModel):
 
 class AdapterGenerateRequest(BaseModel):
     runtimes: list[str] = ["opencode"]
+
+
+class SetupRequest(BaseModel):
+    project: str = "."
+    harness: str = "auto"
+    dry_run: bool = False
+    check: bool = False
+    explain: bool = False
+
+
+class SyncRequest(BaseModel):
+    project: str = "."
+    dry_run: bool = False
+    check: bool = False
+
+
+class UpdateRequest(BaseModel):
+    project: str = "."
+    dry_run: bool = False
+    check: bool = False
+    force: bool = False
 
 
 class UninstallRequest(BaseModel):
@@ -312,6 +340,83 @@ async def remove_adapter():
         shutil.rmtree(opencode_dir)
         return {"status": "removed", "path": str(opencode_dir)}
     return {"status": "not_found", "path": str(opencode_dir)}
+
+
+@app.get("/api/runtimes")
+async def list_runtimes():
+    """List all official SE runtime targets (including Antigravity)."""
+    return {"runtimes": list(SUPPORTED_RUNTIMES)}
+
+
+def _run_cli_sync(cmd: list[str]) -> dict[str, Any]:
+    proc = subprocess.run(
+        cmd,
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return {
+        "returncode": proc.returncode,
+        "ok": proc.returncode == 0,
+        "command": cmd,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+    }
+
+
+@app.post("/api/setup")
+async def run_web_setup(request: SetupRequest):
+    """Run unified one-command `se setup` (install + adapter + doctor)."""
+    cmd = build_setup_command(
+        get_se_python(),
+        get_se_cli(),
+        project=request.project,
+        harness=request.harness,
+        dry_run=request.dry_run,
+        check=request.check,
+        explain=request.explain,
+    )
+    return _run_cli_sync(cmd)
+
+
+@app.post("/api/sync")
+async def run_web_sync(request: SyncRequest):
+    """Run `se sync` to synchronize workspace and runtime adapters."""
+    cmd = build_sync_command(
+        get_se_python(),
+        get_se_cli(),
+        project=request.project,
+        dry_run=request.dry_run,
+        check=request.check,
+    )
+    return _run_cli_sync(cmd)
+
+
+@app.post("/api/update")
+async def run_web_update(request: UpdateRequest):
+    """Run `se update` to check or apply System Engineering updates."""
+    cmd = build_update_command(
+        get_se_python(),
+        get_se_cli(),
+        project=request.project,
+        dry_run=request.dry_run,
+        check=request.check,
+        force=request.force,
+    )
+    return _run_cli_sync(cmd)
+
+
+@app.get("/api/doctor")
+async def run_web_doctor():
+    """Run read-only `se doctor --json` diagnostics."""
+    cmd = build_doctor_command(get_se_python(), get_se_cli(), as_json=True)
+    result = _run_cli_sync(cmd)
+    try:
+        result["report"] = json.loads(result["stdout"])
+    except json.JSONDecodeError:
+        result["report"] = None
+    return result
 
 
 # ---------- WebSocket ----------
