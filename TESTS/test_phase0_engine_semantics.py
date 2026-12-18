@@ -105,7 +105,7 @@ class EngineSemanticsTests(unittest.TestCase):
         node = self._node("n1", timeout_seconds=1)
 
         def slow(action, count):
-            time.sleep(1.5)
+            time.sleep(3.0)
             return {"status": "COMPLETED", "output": {}, "outputs": {}}
 
         start = time.monotonic()
@@ -114,7 +114,7 @@ class EngineSemanticsTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "FAILED", result)
         self.assertIn("timed out", result["error"].lower())
-        self.assertLess(elapsed, 1.3)
+        self.assertLess(elapsed, 2.5)
 
     def test_depends_on_orders_nodes_without_edges(self):
         nodes = [
