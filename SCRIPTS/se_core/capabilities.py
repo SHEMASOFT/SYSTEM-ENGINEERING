@@ -319,9 +319,11 @@ def resolve_plan(root=None, project=None, agent=None, skill=None, task=None) -> 
     Resolution order (more specific prevails):
     SYSTEM (available) -> Project profile -> Agent -> Skill -> Task.
 
-    Statuses: ALLOW, DENY, OPTIONAL, REQUIRED. A capability that is REQUIRED by
-    any layer but ends DENIED (task deny, READ_ONLY, skill write-forbidden) or
-    that is REQUIRED but not available is reported as a conflict.
+    Statuses: ALLOW, DENY, OPTIONAL, REQUIRED. DENY is sticky: once a layer denies
+    a capability, a more specific layer may require or allow it only as a reported
+    conflict, never as a silent re-grant. A capability that is REQUIRED by any
+    layer but ends DENIED (task deny, READ_ONLY, skill write-forbidden) or that is
+    REQUIRED but not available is reported as a conflict.
     """
     base = Path(root) if root else repo_root()
     meta = capability_meta(base)
@@ -341,10 +343,20 @@ def resolve_plan(root=None, project=None, agent=None, skill=None, task=None) -> 
         }
 
     def _set(cid, status, source):
-        if cid in entries:
-            entries[cid]["status"] = status
-            if source not in entries[cid]["sources"]:
-                entries[cid]["sources"].append(source)
+        if cid not in entries:
+            return
+        entry = entries[cid]
+        if entry["status"] == "DENY" and status != "DENY":
+            # DENY is sticky. A more specific layer may never silently re-grant a
+            # capability a broader layer denied (e.g. task policy vs a skill with
+            # write: forbidden). The grant is recorded as an attempted source and
+            # the conflict detector reports it.
+            if source not in entry["sources"]:
+                entry["sources"].append(source)
+            return
+        entry["status"] = status
+        if source not in entry["sources"]:
+            entry["sources"].append(source)
 
     for cid in sorted(available):
         _set(cid, "ALLOW", "system")
@@ -436,15 +448,12 @@ def resolve_plan(root=None, project=None, agent=None, skill=None, task=None) -> 
             entry["conflicts"].append(msg)
 
     # Skill vs task write conflict (explicit re-grant of a forbidden write).
-    # Strict DENY precedence: a skill's write-forbidden constraint cannot be
-    # silently overridden to ALLOW/REQUIRED by a task policy.
     if skill_forbids_write and task is not None:
         policy = task.get("capability_policy") or {}
         for cid in known:
             if ops[cid] != OPERATION_WRITE:
                 continue
             if cid in (policy.get("requires") or []) or cid in (policy.get("allows") or []):
-                _set(cid, "DENY", "skill")
                 msg = (
                     f"task grants write capability '{cid}' but skill '{skill.get('skill_id', '?')}'"
                     " forbids writes"

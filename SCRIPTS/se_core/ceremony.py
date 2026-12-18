@@ -10,7 +10,9 @@ A document only counts when it is a document: an SDD satisfies ``spec_required``
 only if it validates against its schema, its status is accepted and every
 ``requirements_coverage`` reference resolves to an existing REQUIREMENT. An RDD
 satisfies ``receipt_required`` only if it validates against its schema, its verdict
-is accepted, ``candidate.hash`` names a real candidate (not a placeholder), its
+is accepted, its status is not rejected (a ``DRAFT`` review is unfinished and
+``SUPERSEDED``/``ARCHIVED`` are terminal), no cited evidence reports ``FAIL``,
+``candidate.hash`` names a real candidate (not a placeholder), its
 ``evidence[].id`` entries resolve to existing EVD records, and an internal
 ``linked_change`` reference resolves. The file's existence is never enough.
 
@@ -42,6 +44,9 @@ _DEFAULT_POLICY = {
     "by_criticality": {},
     "spec_status_acceptable": ["APPROVED", "IMPLEMENTED"],
     "receipt_verdicts_acceptable": ["PASS", "PARTIAL"],
+    # A DRAFT review is unfinished; SUPERSEDED/ARCHIVED are terminal. None of them
+    # can satisfy `receipt_required`, whatever the verdict field says.
+    "receipt_status_rejected": ["DRAFT", "SUPERSEDED", "ARCHIVED"],
 }
 
 
@@ -178,6 +183,7 @@ def _rdd_reason(
     evidence_ids: set,
     known_ids: set,
     project: Path,
+    rejected_statuses: set | None = None,
 ) -> str | None:
     reason = _schema_reason(rdd, "rdd", schemas)
     if reason:
@@ -188,9 +194,17 @@ def _rdd_reason(
             f"verdict {verdict} is not acceptable "
             f"(expected {'/'.join(sorted(acceptable))})"
         )
-    # R3: Reject terminal statuses (SUPERSEDED, ARCHIVED) even if verdict is acceptable
+    # R3: A DRAFT review is unfinished and SUPERSEDED/ARCHIVED are terminal: none
+    # of them is a receipt, whatever the verdict field claims.
     status = str(rdd.get("status"))
-    if status in {"SUPERSEDED", "ARCHIVED"}:
+    if rejected_statuses is None:
+        rejected_statuses = set(_DEFAULT_POLICY["receipt_status_rejected"])
+    if status in rejected_statuses:
+        if status == "DRAFT":
+            return (
+                "status DRAFT: the review is unfinished; an RDD must leave DRAFT "
+                "before it can satisfy receipt_required"
+            )
         return f"status {status} is terminal and cannot satisfy receipt_required"
     candidate_hash = (rdd.get("candidate") or {}).get("hash")
     if _is_placeholder_hash(candidate_hash):
@@ -198,7 +212,8 @@ def _rdd_reason(
             f"candidate.hash {str(candidate_hash or '')!r} is a placeholder: "
             "the receipt does not name the change it reviewed"
         )
-    # R2: Cross-check EVD.result with RDD.evidence[].result
+    # R2: Cross-check EVD.result with RDD.evidence[].result, and reject any receipt
+    # that rests on failed evidence: PASS/PARTIAL over FAIL is not a receipt.
     for entry in (rdd.get("evidence") or []):
         if not isinstance(entry, dict):
             continue
@@ -219,11 +234,21 @@ def _rdd_reason(
                     f"evidence {evd_id} result mismatch: EVD has {evd_result!r}, "
                     f"receipt claims {rdd_result!r}"
                 )
-            if verdict == "PASS" and evd_result in {"FAIL", "BLOCKED"}:
+            if evd_result == "FAIL":
+                return (
+                    f"evidence {evd_id} reports FAIL: a receipt cannot rest on "
+                    "failed evidence"
+                )
+            if verdict == "PASS" and evd_result == "BLOCKED":
                 return (
                     f"evidence {evd_id} has result {evd_result!r}, "
                     "which contradicts a PASS verdict"
                 )
+        if str(entry.get("result") or "") == "FAIL":
+            return (
+                f"evidence {evd_id} reports FAIL: a receipt cannot rest on failed "
+                "evidence"
+            )
     unresolved = sorted(
         {
             str((entry or {}).get("id") or "(missing id)")
@@ -297,6 +322,10 @@ def check_project_ceremony(project, policy: dict | None = None) -> dict:
 
     if requirements.get("receipt_required"):
         verdicts = set(policy.get("receipt_verdicts_acceptable") or [])
+        rejected_statuses = set(
+            policy.get("receipt_status_rejected")
+            or _DEFAULT_POLICY["receipt_status_rejected"]
+        )
         rdds = _read_records(project, COLLECTIONS["rdd"]["dir"])
         if not rdds:
             failures.append(
@@ -312,7 +341,10 @@ def check_project_ceremony(project, policy: dict | None = None) -> dict:
             reasons = []
             eligible = False
             for rdd in rdds:
-                reason = _rdd_reason(rdd, schemas, verdicts, evidence_ids, known_ids, project)
+                reason = _rdd_reason(
+                    rdd, schemas, verdicts, evidence_ids, known_ids, project,
+                    rejected_statuses,
+                )
                 if reason is None:
                     eligible = True
                     break

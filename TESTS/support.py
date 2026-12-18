@@ -215,11 +215,17 @@ def sdd(**over):
 
 
 def rdd(**over):
-    """A schema-valid receipt whose candidate and evidence are real (not placeholders)."""
+    """A schema-valid receipt whose candidate and evidence are real (not placeholders).
+
+    The default status is REVIEW: an RDD born DRAFT is an unfinished review and is
+    rejected by the ceremony floor, so a fixture that means "valid receipt" must
+    carry a completed review status.
+    """
     data = template("rdd")
     data.update({
         "rdd_id": "RDD-0001",
         "project_id": "PRJ-TEST-001",
+        "status": "REVIEW",
         "verdict": "PASS",
         "candidate": {"kind": "commit", "ref": "abc1234", "hash": REAL_HASH},
         "evidence": [{"id": "EVD-0001", "claim": "Tests pass", "result": "PASS"}],
