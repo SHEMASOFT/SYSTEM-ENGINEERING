@@ -7,6 +7,19 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-18
+
+### Added
+
+- **Multi-Language CodeGraph** (`SCRIPTS/se_core/codegraph.py`): extends the zero-dependency native graph from Python to TypeScript/JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` with relative import resolution), Go (`.go` single and block `import` parsing) and SQL (`.sql` `REFERENCES`/`FROM`/`JOIN` edges between tables and migrations), tagging every node with `language` and reporting `stats.languages`.
+- **Full-Stack Specialty Packs** (`SCRIPTS/se_core/specialty_packs.py`): declarative `frontend`, `backend`, `database`, `devops` and `appsec` packs with deterministic stack auto-detection (`detect_project_specialties`) and token-budgeted checklist slices (`get_specialty_slice`).
+- **Continuous Evaluation Engine** (`SCRIPTS/se_core/evaluation.py`): `evaluate_runs` and `evaluate_project_runs` compute first-attempt success rate, retries, HAR escalations, mean token savings, per-agent/tier breakdown and auditable recommendations (`auto_applied=False`).
+- **`se eval` CLI & `GET /api/evaluation`** (`SCRIPTS/se_core/cli.py`, `commands.py`, `SE-CONSOLE/console/api.py`): read-only `se eval --project <dir> [--specialties] [--json]` and the SE-CONSOLE `GET /api/evaluation?project=...` endpoint for full-stack specialty detection and continuous evaluation metrics.
+
+### Changed
+
+- v0.16.0: Phase C — Multi-Language CodeGraph (TS/JS/Go/SQL), Full-Stack Specialty Packs, Continuous Evaluation Engine, se eval CLI & /api/evaluation
+
 ## [0.15.0] - 2026-12-17
 
 ### Added
