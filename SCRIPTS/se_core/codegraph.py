@@ -78,42 +78,169 @@ def _extract_file_info(py_file: Path, root: Path) -> dict[str, Any] | None:
     return {
         "id": mod_id,
         "path": rel.as_posix(),
+        "language": "python",
         "classes": classes,
         "functions": functions,
         "imports": sorted(set(imports)),
     }
 
 
+_SUPPORTED_EXTS: dict[str, str] = {
+    ".py": "python",
+    ".ts": "typescript",
+    ".tsx": "typescript",
+    ".js": "javascript",
+    ".jsx": "javascript",
+    ".mjs": "javascript",
+    ".go": "go",
+    ".sql": "sql",
+}
+
+
+def _extract_ts_js_info(src_file: Path, root: Path, lang: str) -> dict[str, Any]:
+    import re as _re
+
+    text = src_file.read_text(encoding="utf-8", errors="ignore")
+    rel = src_file.relative_to(root)
+    mod_id = _module_id_for(rel)
+    parent = rel.parent
+
+    classes = _re.findall(r"\b(?:class|interface)\s+([A-Za-z_][A-Za-z0-9_]*)", text)
+    functions = _re.findall(r"\bfunction\s+([A-Za-z_][A-Za-z0-9_]*)", text)
+    raw_imports = _re.findall(r"""(?:from\s+|require\(\s*|import\s+)['"]([^'"]+)['"]""", text)
+
+    imports: list[str] = []
+    for imp in raw_imports:
+        if imp.startswith("."):
+            resolved = (parent / imp).as_posix()
+            # Normalize relative segments cleanly
+            parts: list[str] = []
+            for seg in resolved.split("/"):
+                if seg in ("", "."):
+                    continue
+                if seg == ".." and parts:
+                    parts.pop()
+                elif seg != "..":
+                    parts.append(seg)
+            if parts:
+                imports.append(".".join(parts))
+        else:
+            imports.append(imp.replace("/", "."))
+
+    return {
+        "id": mod_id,
+        "path": rel.as_posix(),
+        "language": lang,
+        "classes": sorted(set(classes)),
+        "functions": sorted(set(functions)),
+        "imports": sorted(set(imports)),
+    }
+
+
+def _extract_go_info(src_file: Path, root: Path) -> dict[str, Any]:
+    import re as _re
+
+    text = src_file.read_text(encoding="utf-8", errors="ignore")
+    rel = src_file.relative_to(root)
+    mod_id = _module_id_for(rel)
+
+    classes = _re.findall(r"\btype\s+([A-Za-z_][A-Za-z0-9_]*)\s+(?:struct|interface)\b", text)
+    functions = _re.findall(r"\bfunc\s+(?:\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*\(", text)
+    imports: list[str] = []
+    for single in _re.findall(r'^\s*import\s+(?:[A-Za-z_][A-Za-z0-9_]*\s+)?"([^"]+)"', text, flags=_re.MULTILINE):
+        imports.append(single.replace("/", "."))
+    for block in _re.findall(r"import\s*\((.*?)\)", text, flags=_re.DOTALL):
+        for imp in _re.findall(r'"([^"]+)"', block):
+            imports.append(imp.replace("/", "."))
+
+    return {
+        "id": mod_id,
+        "path": rel.as_posix(),
+        "language": "go",
+        "classes": sorted(set(classes)),
+        "functions": sorted(set(functions)),
+        "imports": sorted(set(imports)),
+    }
+
+
+def _extract_sql_info(src_file: Path, root: Path) -> dict[str, Any]:
+    import re as _re
+
+    text = src_file.read_text(encoding="utf-8", errors="ignore")
+    rel = src_file.relative_to(root)
+    mod_id = _module_id_for(rel)
+
+    tables = _re.findall(r"\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][A-Za-z0-9_\.]*)", text, flags=_re.IGNORECASE)
+    refs = _re.findall(r"\b(?:REFERENCES|FROM|JOIN|ALTER\s+TABLE)\s+([A-Za-z_][A-Za-z0-9_\.]*)", text, flags=_re.IGNORECASE)
+    own_tables = {t.lower().split(".")[-1] for t in tables}
+    imports = sorted({f"sql:{r.lower().split('.')[-1]}" for r in refs if r.lower().split(".")[-1] not in own_tables})
+
+    return {
+        "id": mod_id,
+        "path": rel.as_posix(),
+        "language": "sql",
+        "classes": sorted(set(tables)),
+        "functions": [],
+        "imports": imports,
+    }
+
+
 def build_project_graph(project_dir: Path | str, *, max_files: int = 250) -> dict[str, Any]:
-    """Build a deterministic AST dependency graph for Python files in ``project_dir``."""
+    """Build a deterministic multi-language dependency graph (Python, TS/JS, Go, SQL)."""
     root = Path(project_dir).resolve()
     nodes: dict[str, dict[str, Any]] = {}
     scanned = 0
+    lang_counts: dict[str, int] = {}
 
     if root.exists() and root.is_dir():
-        py_files: list[Path] = []
-        for path in sorted(root.rglob("*.py")):
+        source_files: list[Path] = []
+        for path in sorted(root.rglob("*")):
+            if not path.is_file():
+                continue
+            ext = path.suffix.lower()
+            if ext not in _SUPPORTED_EXTS:
+                continue
             if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
                 continue
-            py_files.append(path)
-            if len(py_files) >= max_files:
+            source_files.append(path)
+            if len(source_files) >= max_files:
                 break
 
-        for py_file in py_files:
-            info = _extract_file_info(py_file, root)
+        for src_file in source_files:
+            lang = _SUPPORTED_EXTS[src_file.suffix.lower()]
+            if lang == "python":
+                info = _extract_file_info(src_file, root)
+            elif lang in ("typescript", "javascript"):
+                info = _extract_ts_js_info(src_file, root, lang)
+            elif lang == "go":
+                info = _extract_go_info(src_file, root)
+            else:
+                info = _extract_sql_info(src_file, root)
             if info is None:
                 continue
             nodes[info["id"]] = info
+            lang_counts[lang] = lang_counts.get(lang, 0) + 1
             scanned += 1
 
-    # Resolve internal edges where an import matches a known module ID or suffix
+    # Map SQL tables to their defining SQL module for cross-file SQL references
+    sql_table_owner: dict[str, str] = {}
+    for mod_id, info in nodes.items():
+        if info.get("language") == "sql":
+            for tbl in info.get("classes", []):
+                sql_table_owner[f"sql:{tbl.lower().split('.')[-1]}"] = mod_id
+
+    # Resolve internal edges where an import matches a known module ID, suffix, or SQL table
     module_ids = set(nodes.keys())
     edges: list[dict[str, str]] = []
     seen_edges: set[tuple[str, str]] = set()
     for mod_id, info in sorted(nodes.items()):
         for imp in info["imports"]:
             target = None
-            if imp in module_ids:
+            kind = "imports"
+            if imp.startswith("sql:") and imp in sql_table_owner:
+                target = sql_table_owner[imp]
+                kind = "references"
+            elif imp in module_ids:
                 target = imp
             else:
                 for candidate in module_ids:
@@ -122,7 +249,7 @@ def build_project_graph(project_dir: Path | str, *, max_files: int = 250) -> dic
                         break
             if target and target != mod_id and (mod_id, target) not in seen_edges:
                 seen_edges.add((mod_id, target))
-                edges.append({"source": mod_id, "target": target, "kind": "imports"})
+                edges.append({"source": mod_id, "target": target, "kind": kind})
 
     return {
         "schema": "se.codegraph/1",
@@ -133,6 +260,7 @@ def build_project_graph(project_dir: Path | str, *, max_files: int = 250) -> dic
             "files_scanned": scanned,
             "nodes": len(nodes),
             "edges": len(edges),
+            "languages": lang_counts,
         },
         "nodes": [nodes[k] for k in sorted(nodes.keys())],
         "edges": edges,
