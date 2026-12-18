@@ -4049,6 +4049,38 @@ def cmd_collab(args) -> int:
     return 2
 
 
+def cmd_eval(args) -> int:
+    """Read-only Continuous Evaluation & Full-Stack Specialty Packs CLI (`se eval`)."""
+    import json as _json
+    from .evaluation import evaluate_project_runs
+    from .specialty_packs import detect_project_specialties
+
+    target = Path(getattr(args, "project", ".") or ".").resolve()
+    if not target.is_dir():
+        print(f"ERROR: directory not found: {target}")
+        return 1
+
+    payload = evaluate_project_runs(target)
+    if bool(getattr(args, "specialties", False)):
+        payload["specialties"] = detect_project_specialties(target)
+
+    if bool(getattr(args, "json", False)):
+        print(_json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+
+    print(
+        f"SE EVAL ({payload['project']}): runs={payload['total_runs']} "
+        f"first_pass={payload['first_pass_success_rate']}% "
+        f"retries={payload['retry_rate']}% har={payload['har_escalation_rate']}% "
+        f"token_savings={payload['avg_token_savings_pct']}%"
+    )
+    if "specialties" in payload:
+        print(f"  specialties: {', '.join(payload['specialties']['detected_packs']) or 'none'}")
+    for rec in payload.get("recommendations", []):
+        print(f"  [{rec['kind']}] {rec['detail']}")
+    return 0
+
+
 def _run_adapter_global(harness: str, args) -> int:
     """T32: install the agent layer at user level for a single harness."""
     from . import global_adapters

@@ -1047,6 +1047,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_cr.set_defaults(func=commands.cmd_collab)
     p_collab.set_defaults(func=commands.cmd_collab)
 
+    # eval (continuous evaluation & full-stack specialty packs)
+    p_eval = sub.add_parser("eval", help="Continuous evaluation metrics and full-stack specialty pack detection (read-only)")
+    p_eval.add_argument("--project", default=".", help="Project directory to evaluate")
+    p_eval.add_argument("--specialties", action="store_true", help="Include detected full-stack specialty packs")
+    p_eval.add_argument("--json", action="store_true", help="Emit machine-readable JSON evaluation report")
+    p_eval.set_defaults(func=commands.cmd_eval)
+
     # shema-ai
     p_shema = sub.add_parser(
         "shema-ai",
