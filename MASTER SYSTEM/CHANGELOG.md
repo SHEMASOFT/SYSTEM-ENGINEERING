@@ -7,6 +7,19 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-18
+
+### Added
+
+- **`se gate --all` Flag** (`SCRIPTS/se_core/cli.py`, `commands.py`): evaluates all declared gates (`G0..G8`) in one command (`--all` mutually exclusive with `--gate <ID>`, with `--json` support).
+
+### Fixed
+
+- **`se plan --json` Dependency Edges Serialization** (`SCRIPTS/se_core/commands.py`): serialized `dependencies.edges` as JSON arrays instead of Python tuples so `SCHEMAS/plan.schema.json` validates cleanly, and aligned CLI exit code with `envelope["status"]`.
+- **False Positives in `specialty_packs.py` & `codegraph.py`**: excluded runtime/harness directories (`.opencode`, `.agents`, `.claude`, `.codex`, `.dsh`, `.pi`, `.hermes`, `.se`, `.workflows`) from `SKIP_DIRS` and ignored Markdown/text docs for `database`/`appsec` detection.
+- **Windows CI Timing Flake** (`TESTS/test_phase0_engine_semantics.py`): widened `test_timeout_fails_node` sleep/bound (`3.0s` / `<2.5s`) to prevent false failures under Windows CI scheduler jitter while still strictly verifying timeout cutoff.
+
+
 ## [0.16.1] - 2026-12-18
 
 ### Security
