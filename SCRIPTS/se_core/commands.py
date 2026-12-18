@@ -1153,7 +1153,7 @@ def _plan_envelope(args, project: Path, manifest: dict, requirements, tasks) -> 
         "objective": objective_title or project_id,
         "project_id": project_id,
         "steps": steps,
-        "dependencies": {"acyclic": acyclic, "edges": edges},
+        "dependencies": {"acyclic": acyclic, "edges": [[str(a), str(b)] for a, b in edges]},
         "entry_criteria": entry_criteria,
         "exit_criteria": exit_criteria,
         "risks": risks,
@@ -1179,7 +1179,7 @@ def _plan_envelope(args, project: Path, manifest: dict, requirements, tasks) -> 
 
     if wants_json(args):
         print(render_json(envelope))
-        return 0 if status in {"PASS", "MANUAL"} else 1
+        return 0 if envelope["status"] in {"PASS", "MANUAL"} else 1
     # Human-readable summary for --intent without --json
     print("PLAN OUTLINE")
     print("============")
@@ -3840,6 +3840,50 @@ def cmd_gate(args) -> int:
     project = Path(args.project)
     if not (project / "PROJECT.json").exists():
         return _emit_failure(args, "gate", f"no PROJECT.json in {project}", scope="identity", source_root=str(project))
+
+    if getattr(args, "all", False):
+        from .gates import load_gate_model
+
+        gate_defs = load_gate_model().get("gates", [])
+        reports = [evaluate_gate(project, g["id"]) for g in gate_defs]
+        statuses = [r["status"] for r in reports]
+        overall = "FAIL" if "FAIL" in statuses else ("MANUAL" if "MANUAL" in statuses else ("WARN" if "WARN" in statuses else "PASS"))
+        if wants_json(args):
+            gates_payload = [
+                {
+                    "id": r["gate"]["id"],
+                    "name": r["gate"]["name"],
+                    "from_state": r["gate"]["from_state"],
+                    "to_state": r["gate"]["to_state"],
+                    "status": r["status"],
+                    "conditions": [
+                        {
+                            "id": c.get("id"),
+                            "description": c.get("description"),
+                            "check": c.get("check"),
+                            "automated": c.get("automated"),
+                            "status": c.get("status"),
+                            "detail": c.get("detail"),
+                        }
+                        for c in r["conditions"]
+                    ],
+                }
+                for r in reports
+            ]
+            envelope = build_envelope(
+                "gate",
+                overall,
+                scope="identity",
+                details={"gates": gates_payload},
+                provenance={"gate_model": "CORE/gates/gates.json", "project": str(project)},
+                source_root=str(project),
+            )
+            print(render_json(envelope))
+        else:
+            for r in reports:
+                _print_gate_report(r)
+        return 0 if overall == "PASS" else 1
+
     try:
         report = evaluate_gate(project, args.gate)
     except ValueError as exc:

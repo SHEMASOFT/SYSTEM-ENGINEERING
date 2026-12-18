@@ -24,6 +24,15 @@ SKIP_DIRS = frozenset({
     ".mypy_cache",
     "dist",
     "build",
+    ".opencode",
+    ".agents",
+    ".claude",
+    ".codex",
+    ".dsh",
+    ".pi",
+    ".hermes",
+    ".se",
+    ".workflows",
 })
 
 

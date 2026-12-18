@@ -126,9 +126,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_release.set_defaults(func=commands.cmd_release)
 
     # gate
-    p_gate = sub.add_parser("gate", help="Evaluate a single gate against a project")
+    p_gate = sub.add_parser("gate", help="Evaluate one or all gates against a project")
     p_gate.add_argument("--project", required=True)
-    p_gate.add_argument("--gate", required=True)
+    p_gate_sel = p_gate.add_mutually_exclusive_group(required=True)
+    p_gate_sel.add_argument("--gate", default=None, help="Single gate ID (e.g. G0..G8)")
+    p_gate_sel.add_argument("--all", action="store_true", help="Evaluate all declared gates (G0..G8)")
     p_gate.add_argument("--json", action="store_true", help="Emit a machine-readable se.report/1 envelope")
     p_gate.set_defaults(func=commands.cmd_gate)
 

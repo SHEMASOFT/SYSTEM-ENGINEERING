@@ -19,6 +19,15 @@ SKIP_DIRS = frozenset({
     "node_modules",
     "dist",
     "build",
+    ".opencode",
+    ".agents",
+    ".claude",
+    ".codex",
+    ".dsh",
+    ".pi",
+    ".hermes",
+    ".se",
+    ".workflows",
 })
 
 SPECIALTY_PACKS: Dict[str, Dict[str, Any]] = {
@@ -102,16 +111,17 @@ def detect_project_specialties(project_dir: Path | str, *, max_files: int = 400)
             name = path.name.lower()
             ext = path.suffix.lower()
             rel_posix = rel.as_posix().lower()
+            is_doc = ext in {".md", ".txt", ".rst"}
 
             if ext in {".tsx", ".jsx", ".css", ".scss", ".html"} or name in {"package.json", "vite.config.ts", "next.config.js"}:
                 _mark("frontend", rel.as_posix())
             if ext in {".py", ".go", ".rs", ".java", ".ts", ".js"} and not rel_posix.startswith("tests/"):
                 _mark("backend", rel.as_posix())
-            if ext == ".sql" or "migration" in rel_posix or name in {"schema.prisma", "alembic.ini"}:
+            if ext == ".sql" or (not is_doc and "migration" in rel_posix) or name in {"schema.prisma", "alembic.ini"}:
                 _mark("database", rel.as_posix())
             if name in {"dockerfile", "docker-compose.yml", "docker-compose.yaml"} or ".github/workflows/" in rel_posix or ext in {".tf"}:
                 _mark("devops", rel.as_posix())
-            if any(k in rel_posix for k in ("auth", "security", "rbac", "policy", "token", "secret")):
+            if not is_doc and any(k in rel_posix for k in ("auth", "security", "rbac", "policy", "token", "secret")):
                 _mark("appsec", rel.as_posix())
 
     pack_ids = sorted(detected.keys())
