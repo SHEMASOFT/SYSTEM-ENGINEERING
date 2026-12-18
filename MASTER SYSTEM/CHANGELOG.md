@@ -7,6 +7,14 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-18
+
+### Security
+
+- **Ceremony Receipt Hardening** (`CORE/policies/ceremony.json`, `SCRIPTS/se_core/ceremony.py`): declared `receipt_status_rejected` (`["DRAFT", "SUPERSEDED", "ARCHIVED"]`), rejected `RDD` receipts in `DRAFT` or terminal states, and rejected receipts relying on `FAIL` evidence for both `PASS` and `PARTIAL` verdicts (preserving `BLOCKED` evidence rejection under `PASS`).
+- **Sticky Capability `DENY` Precedence** (`SCRIPTS/se_core/capabilities.py`): ensured a `DENY` policy at any layer stays sticky and cannot be silently re-granted by a more specific layer, backed by expanded attack tests in `TESTS/test_phase1_governance_hardening.py`.
+
+
 ## [0.16.0] - 2026-12-18
 
 ### Added
