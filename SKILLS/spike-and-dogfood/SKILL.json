@@ -1,0 +1,56 @@
+{
+  "schema_version": "1",
+  "skill_id": "SK-0011",
+  "name": "spike-and-dogfood",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Protocolo estándar para spikes técnicos autónomos y dogfooding en proyectos gestionados por SYSTEM-ENGINEERING: rama aislada feat/spike-*, TASK-*/WF-* con se plan y se orchestrate --dry-run, implementación mínima con pruebas unitarias e integración, degradación limpia BLOCKED_BY_*, evidencia EVD/ART/MEM y reporte en docs/ sin push ni merge no autorizados.",
+  "skill_kind": "workflow",
+  "scope": {
+    "target": "project",
+    "description": "Spikes técnicos y dogfooding autónomo en proyectos gestionados por SYSTEM-ENGINEERING"
+  },
+  "restrictions": [
+    "NO trabajar sobre main ni modificar el repositorio padre SYSTEM-ENGINEERING durante el spike",
+    "NO hacer push, merge ni PR sin autorización explícita",
+    "NO simular PASS; si falta Docker o hardware físico declarar BLOCKED_BY_* con evidencia",
+    "NO presentar mocks como integración real ni inventar resultados",
+    "NO alterar contenedores/servicios existentes ni versionar secretos"
+  ],
+  "usage_rules": [
+    {
+      "rule": "Preferir los commands se plan, se orchestrate, se graph, se eval, se reconcile y se validate para ejecutar y verificar; la Skill provee el protocolo y la evidencia esperada."
+    }
+  ],
+  "capabilities": {
+    "required": [
+      "filesystem.read",
+      "filesystem.search"
+    ],
+    "optional": [
+      "structured.reasoning",
+      "documentation.lookup"
+    ]
+  },
+  "constraints": {
+    "write": "allowed"
+  },
+  "triggers": {
+    "keywords": [
+      "spike",
+      "poc",
+      "dogfood",
+      "integration",
+      "integración",
+      "integracion"
+    ],
+    "task_types": [
+      "spike",
+      "dogfood"
+    ]
+  },
+  "metadata": {
+    "version_introduced": "0.17.0",
+    "adapter": "opencode"
+  }
+}

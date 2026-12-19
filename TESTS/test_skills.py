@@ -21,12 +21,14 @@ from se_core.paths import load_json  # noqa: E402
 from se_core.schemas import validate  # noqa: E402
 
 CANONICAL_SKILLS = [
+    "architecture-decision-gate",
     "checkpoint-release",
     "dbg-systematic",
     "documentation-maintenance",
     "impl-tdd",
     "rev-adversarial",
     "session-closure",
+    "spike-and-dogfood",
     "verification-review",
     "visual-frontend-engineering",
     "work-mode-selection",

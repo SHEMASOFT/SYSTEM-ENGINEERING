@@ -78,6 +78,33 @@
         }
       }
     },
-    "metadata": { "type": "object" }
+    "metadata": { "type": "object" },
+    "triggers": {
+      "description": "Optional declarative JIT routing triggers consumed by se_core/skill_mcp_router.py (Level-2 progressive disclosure).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "task_types": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "gates": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^G[0-8]$" }
+        },
+        "keywords": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "file_globs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
   }
 }

@@ -3541,6 +3541,43 @@ def cmd_ceremony(args) -> int:
     return 0
 
 
+def cmd_reconcile(args) -> int:
+    """Read-only deterministic document/governance drift audit (`se.reconcile/1`)."""
+    from .reconcile import SCHEMA, reconcile_project
+
+    project = Path(args.project)
+    if not project.is_dir():
+        return _emit_failure(args, "reconcile", f"project not found: {project}", scope="project")
+    try:
+        result = reconcile_project(project)
+    except FileNotFoundError as exc:
+        return _emit_failure(args, "reconcile", str(exc), scope="project")
+
+    if wants_json(args):
+        print(json.dumps(result, indent=2, ensure_ascii=True))
+    else:
+        print(f"{SCHEMA} | project={result['project_id']} | status={result['status']}")
+        summary = result["summary"]
+        print(
+            f"Findings: total={summary['total']} high={summary['high']} "
+            f"medium={summary['medium']} low={summary['low']}"
+        )
+        for finding in result["findings"]:
+            print(
+                f"[{finding['severity']}] {finding['rule_id']} {finding['file']}: "
+                f"{finding['summary']}"
+            )
+            print(f"  action: {finding['suggested_action']}")
+        print(f"RECONCILE: {result['status']}")
+
+    status = result["status"]
+    if status == "FAIL":
+        return 1
+    if status == "WARN" and getattr(args, "strict", False):
+        return 1
+    return 0
+
+
 def cmd_audit_ids(args) -> int:
     """Reproducible AEO identifier audit (support command, outside the governed contract)."""
     root = Path(args.project)

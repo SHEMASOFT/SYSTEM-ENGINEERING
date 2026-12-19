@@ -1,0 +1,58 @@
+{
+  "schema_version": "1",
+  "skill_id": "SK-0010",
+  "name": "architecture-decision-gate",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Flujo formal para evaluar decisiones técnicas o arquitectónicas (UNK-* -> ADR-NNNN) con investigación read-only y etiquetas epistémicas obligatorias (VERIFIED, REPORTED, DESIGN-ONLY, UNKNOWN), síntesis comparativa sin forzar consenso, gate de autorización del Owner y reconciliación posterior con se reconcile y se validate.",
+  "skill_kind": "workflow",
+  "scope": {
+    "target": "project",
+    "description": "Decisiones técnicas/arquitectónicas y cierre de UNK-* en proyectos gestionados por SYSTEM-ENGINEERING"
+  },
+  "restrictions": [
+    "NO cerrar UNK-* ni escribir ADR-NNNN.json sin aprobación explícita del Owner",
+    "NO inventar benchmarks, precios, licencias ni resultados; cada claim lleva etiqueta epistémica",
+    "NO asumir documentación histórica como aprobada ni convertir DESIGN-ONLY/REPORTED en VERIFIED",
+    "NO forzar consenso entre evaluaciones independientes; exponer divergencias",
+    "NO hacer push ni merge a main sin autorización explícita"
+  ],
+  "usage_rules": [
+    {
+      "rule": "Preferir los commands se reconcile, se validate y se graph para verificar el estado; la Skill provee el procedimiento y las etiquetas epistémicas."
+    }
+  ],
+  "capabilities": {
+    "required": [
+      "filesystem.read",
+      "filesystem.search"
+    ],
+    "optional": [
+      "structured.reasoning",
+      "documentation.lookup"
+    ]
+  },
+  "constraints": {
+    "write": "allowed"
+  },
+  "triggers": {
+    "keywords": [
+      "adr",
+      "unk",
+      "architecture",
+      "arquitectura",
+      "stack",
+      "decision",
+      "decisión",
+      "decisión técnica"
+    ],
+    "task_types": [
+      "architecture",
+      "decision"
+    ]
+  },
+  "metadata": {
+    "version_introduced": "0.17.0",
+    "adapter": "opencode"
+  }
+}
