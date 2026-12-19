@@ -280,6 +280,7 @@ def generate_antigravity_workspace(
     Writes:
     - ``.agents/rules/<agent>.md`` (``trigger: model_decision``)
     - ``.agents/skills/se-<cmd>/SKILL.md`` (progressive disclosure)
+    - ``.agents/skills/<skill>/SKILL.md`` (canonical SE skill surface)
     - ``mcp_config.json`` (with ``${VAR}`` env placeholders, zero ``{env:...}`` leaks)
     """
     bundle = load_bundle_ir(root)
@@ -291,6 +292,16 @@ def generate_antigravity_workspace(
 
     for cmd in bundle.commands:
         planned[out / ".agents" / "skills" / f"se-{cmd.name}" / "SKILL.md"] = render_command(cmd, "antigravity")
+
+    # Antigravity discovers workspace skills from `<workspace-root>/.agents/skills/`
+    # (and each parent up to the repo root). Emit the canonical skill surface there
+    # alongside the per-command progressive-disclosure wrappers above.
+    catalog_skill_count = 0
+    for skill_md in sorted((root / "SKILLS").glob("*/SKILL.md")):
+        planned[out / ".agents" / "skills" / skill_md.parent.name / "SKILL.md"] = skill_md.read_text(
+            encoding="utf-8"
+        )
+        catalog_skill_count += 1
 
     mcp_config = {
         "mcpServers": {
@@ -319,6 +330,7 @@ def generate_antigravity_workspace(
         "counts": {
             "agents": len(bundle.agents),
             "commands": len(bundle.commands),
+            "skills": catalog_skill_count,
             "mcp_servers": len(bundle.mcp_servers),
         },
         "files": sorted(str(p.relative_to(out).as_posix()) for p in planned),

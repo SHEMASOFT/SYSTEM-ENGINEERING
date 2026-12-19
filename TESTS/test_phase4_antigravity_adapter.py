@@ -56,10 +56,20 @@ class AntigravityRuntimeAdapterTests(unittest.TestCase):
 
             rules = list((out / ".agents" / "rules").glob("*.md"))
             skills = list((out / ".agents" / "skills").glob("se-*/SKILL.md"))
+            catalog = {
+                p.parent.name
+                for p in (out / ".agents" / "skills").glob("*/SKILL.md")
+                if not p.parent.name.startswith("se-")
+            }
             mcp_file = out / "mcp_config.json"
 
             self.assertGreaterEqual(len(rules), 12)
             self.assertGreaterEqual(len(skills), 27)
+            # The canonical SE skill surface is materialized alongside the wrappers.
+            self.assertEqual(res["counts"]["skills"], len(list((ROOT / "SKILLS").glob("*/SKILL.md"))))
+            self.assertIn("checkpoint-release", catalog)
+            self.assertIn("architecture-decision-gate", catalog)
+            self.assertIn("spike-and-dogfood", catalog)
             self.assertTrue(mcp_file.exists())
 
             mcp_data = json.loads(mcp_file.read_text(encoding="utf-8"))
@@ -111,6 +121,9 @@ class AntigravityRuntimeAdapterTests(unittest.TestCase):
             self.assertEqual(plan["status"], "PASS")
             self.assertTrue((dest / "rules").is_dir())
             self.assertTrue((dest / "skills").is_dir())
+            # The canonical skill surface is installed at user level too.
+            self.assertTrue((dest / "skills" / "checkpoint-release" / "SKILL.md").is_file())
+            self.assertTrue((dest / "skills" / "spike-and-dogfood" / "SKILL.md").is_file())
 
 
 if __name__ == "__main__":

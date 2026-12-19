@@ -130,6 +130,9 @@ class CodexGlobalTests(unittest.TestCase):
             self.assertEqual(result["status"], "PASS")
             self.assertTrue((home / "AGENTS.md").is_file())
             self.assertTrue((home / "agents" / "shema-ai-coordinador.toml").is_file())
+            # Codex discovers user-scope skills from $CODEX_HOME/skills.
+            self.assertTrue((home / "skills" / "checkpoint-release" / "SKILL.md").is_file())
+            self.assertTrue((home / "skills" / "architecture-decision-gate" / "SKILL.md").is_file())
             # config.toml is a merge fragment owned by the user.
             self.assertFalse((home / "config.toml").exists())
 

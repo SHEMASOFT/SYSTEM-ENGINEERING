@@ -11,7 +11,7 @@ absolute host paths.
 |---|---|---|---|
 | **OpenCode** | `se adapter opencode` | `.opencode/agents/`, `commands/`, `skills/`, `mcp/`, `AGENTS.md`, `adapter-manifest.json` | IMPLEMENTED (audited by `se doctor`) |
 | **Claude Code** | `se adapter claude-code` | `.claude/agents/`, `.claude/commands/`, `.claude/skills/`, `.mcp.json`, `CLAUDE.md` | IMPLEMENTED |
-| **Codex** | `se adapter codex` | `.codex/config.toml`, `.codex/agents/<role>.toml`, `.codex/prompts/`, `AGENTS.md` | IMPLEMENTED (config is a fragment: see below) |
+| **Codex** | `se adapter codex` | `.codex/config.toml`, `.codex/agents/<role>.toml`, `.codex/prompts/`, `.codex/skills/<id>/SKILL.md`, `AGENTS.md` | IMPLEMENTED (config is a fragment: see below) |
 | **DeepSeek Harness** | `se adapter deepseek` | `AGENTS.local.md`, `.dsh/se.patch.yml`, `.dsh/skills/<id>/SKILL.md` | IMPLEMENTED (patch overlay: see below) |
 | **Pi** | `se adapter pi` | `settings.json`, `.pi/mcp.json`, `.pi/skills/<id>/SKILL.md` | IMPLEMENTED (roles come from `AGENTS.md`) |
 | **Hermes** | `se adapter hermes` | `settings.json`, `AGENTS.md`, `.hermes/mcp.json`, `.hermes/skills/<id>/SKILL.md` | IMPLEMENTED |
@@ -35,7 +35,7 @@ exclusive; `--dry-run` shows the plan without writing.
 | OpenCode | `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode` | `agents/`, `commands/`, `skills/`, `AGENTS.md` | `opencode.jsonc` |
 | Claude Code | `~/` (files land under `~/.claude/`) | `.claude/agents`, `.claude/commands`, `.claude/skills`, `CLAUDE.md` → `~/.claude/CLAUDE.md` | `.mcp.json` (project-scoped) |
 | DeepSeek Harness | `$DSH_HOME` or `~/.dsh` | `skills/`, `AGENTS.md`, `se.patch.yml` | project `AGENTS.local.md` name |
-| Codex | `$CODEX_HOME` or `~/.codex` | `AGENTS.md`, `agents/<role>.toml` | `config.toml` (merge fragment); codex renders no skills |
+| Codex | `$CODEX_HOME` or `~/.codex` | `AGENTS.md`, `agents/<role>.toml`, `skills/` | `config.toml` (merge fragment) |
 | Pi | `$PI_CODING_AGENT_DIR` or `~/.pi/agent` | `AGENTS.md`, `skills/` | `settings.json` (schema is not the adapter's), `mcp.json` (user-owned) |
 | Hermes | `$HERMES_HOME` or `~/.hermes` | `skills/` | `AGENTS.md`/`settings.json` (Hermes only discovers project context files) |
 
@@ -55,10 +55,11 @@ restart. The block is marker-delimited and re-running is idempotent. A profile
 whose patch is not a YAML list is left untouched; apply `~/.dsh/se.patch.yml`
 manually with `dsh --patch` in that case.
 
-Codex reads user instructions from `$CODEX_HOME/AGENTS.md` and custom agents
-from standalone TOML files under `$CODEX_HOME/agents/`; both are installed.
-Its user-scope skills live in `~/.agents/skills`, outside `CODEX_HOME`, and the
-Codex generator renders no skills, so nothing is copied there.
+Codex reads user instructions from `$CODEX_HOME/AGENTS.md`, custom agents from
+standalone TOML files under `$CODEX_HOME/agents/`, and user-scope skills from
+`$CODEX_HOME/skills` (it also reads `~/.agents/skills`); all three are installed.
+The Codex generator renders the canonical skill surface into `.codex/skills/`,
+which the global install copies to `$CODEX_HOME/skills/`.
 `$CODEX_HOME/config.toml` stays user-owned: merge the fragment from
 `se adapter codex` by hand for MCP servers.
 
@@ -82,7 +83,7 @@ registration is a separate step: `se install --global`.
 |---|---|---|---|
 | agent (`AGENTS/*/agent.json`) | `.opencode/agents/<role>.md` (`mode`) | `.claude/agents/<role>.md` (`name`, `description`) | `[agents.<role>]` + `.codex/agents/<role>.toml` (`developer_instructions`) |
 | command (`COMMANDS/commands.json`) | `.opencode/commands/<name>.md` | `.claude/commands/<name>.md` | `.codex/prompts/<name>.md` |
-| skill (`SKILLS/*/SKILL.md`) | `.opencode/skills/<id>/SKILL.md` | `.claude/skills/<id>/SKILL.md` (byte-identical) | — |
+| skill (`SKILLS/*/SKILL.md`) | `.opencode/skills/<id>/SKILL.md` | `.claude/skills/<id>/SKILL.md` (byte-identical) | `.codex/skills/<id>/SKILL.md` (byte-identical) |
 | MCP (`TEMPLATES/mcp/*`) | `opencode.jsonc` → `mcp.servers` | `.mcp.json` → `mcpServers` | `[mcp_servers.<id>]` in `.codex/config.toml` |
 | instructions | `AGENTS.md` | `CLAUDE.md` | `AGENTS.md` |
 
@@ -108,7 +109,9 @@ Runtime differences that the adapter must respect:
 - **Codex** reads configuration from `~/.codex/config.toml`, so the generated
   `.codex/config.toml` is a **fragment** to merge (or pass with `--config`); agent
   roles are declared under `[agents.<role>]` and point at a per-role TOML with
-  `developer_instructions`. Codex has no skill loader, so skills are not adapted.
+  `developer_instructions`. Codex discovers skills from `.codex/skills/` (repo
+  scope) and `$CODEX_HOME/skills/` (user scope), so the adapter renders the
+  canonical skill surface into `.codex/skills/` byte-identically.
 - **DeepSeek Harness** reads agent presets only from Cordis patch lists, never
   from a scanned directory. The adapter therefore emits a **patch overlay**
   applied with `dsh --patch .dsh/se.patch.yml`. A preset replaces the complete
