@@ -12,11 +12,11 @@ Verified discovery paths:
   ``AGENTS.md``; agent presets are not scanned, so the generated
   ``.dsh/se.patch.yml`` is merged into each existing profile's
   ``cordis.patch.yml``.
-- Codex: ``$CODEX_HOME`` (``~/.codex``) with ``AGENTS.md`` and ``agents/``
-  (custom agents are standalone TOML files there). Codex user skills live in
-  ``~/.agents/skills``, outside ``CODEX_HOME``; the Codex generator does not
-  render skills, so none are copied. ``config.toml`` is a merge fragment and
-  is never overwritten.
+- Codex: ``$CODEX_HOME`` (``~/.codex``) with ``AGENTS.md``, ``agents/``
+  (custom agents are standalone TOML files there) and ``skills/``. Codex also
+  discovers user-scope skills from ``$CODEX_HOME/skills`` (and ``~/.agents/skills``),
+  so the generated skill surface is copied into ``$CODEX_HOME/skills``.
+  ``config.toml`` is a merge fragment and is never overwritten.
 - Pi: ``$PI_CODING_AGENT_DIR`` (``~/.pi/agent``) with ``AGENTS.md`` and
   ``skills/``. Pi's ``settings.json`` schema is not the one the adapter renders
   and ``mcp.json`` is user-owned, so neither is written.
@@ -61,6 +61,7 @@ _LAYOUT = {
     "codex": (
         ("AGENTS.md", "AGENTS.md", "instructions"),
         (".codex/agents", "agents", "copy"),
+        (".codex/skills", "skills", "copy"),
     ),
     "pi": (
         ("AGENTS.md", "AGENTS.md", "instructions"),

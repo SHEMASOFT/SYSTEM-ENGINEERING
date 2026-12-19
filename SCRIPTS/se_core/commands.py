@@ -3578,6 +3578,72 @@ def cmd_reconcile(args) -> int:
     return 0
 
 
+def cmd_close(args) -> int:
+    """Deterministic task/session closure: version bump + flows + docs audit + memory (`se.close/1`)."""
+    from .close import close_project
+    from .memory.engine import MemoryEngine
+    from .paths import repo_root
+
+    project_dir = Path(args.project)
+    if not (project_dir / "PROJECT.json").exists():
+        return _emit_failure(args, "close", f"project not found: {project_dir}", scope="project")
+    project_id, project_dir, error = _resolve_memory_project(args)
+    if error:
+        return 1
+
+    engine = MemoryEngine(root=repo_root(), global_store=_resolve_global_memory_store())
+    try:
+        result = close_project(
+            project_dir,
+            engine=engine,
+            project_id=project_id,
+            task=args.task,
+            run=args.run,
+            state=args.state,
+            summary=args.summary,
+            next_step=getattr(args, "next_step", None),
+            bump_version=not getattr(args, "no_bump", False),
+            by=args.by or "agent",
+            tags=args.tags.split(",") if args.tags else None,
+            dry_run=getattr(args, "dry_run", False),
+            idempotency_key=getattr(args, "idempotency_key", None),
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        return _emit_failure(args, "close", str(exc), scope="project")
+
+    if wants_json(args):
+        print(json.dumps(result, indent=2, ensure_ascii=True))
+    else:
+        marker = " (dry-run)" if result["dry_run"] else ""
+        print(f"se.close/1{marker} | project={result['project_id']} | status={result['status']}")
+        version = result["version"]
+        if version["bumped"]:
+            print(f"Version: {version['before']} -> {version['after']} (project patch)")
+        else:
+            print("Version: not bumped")
+        flows = result["flows"]
+        if flows["task"]:
+            print(f"Flow: task {flows['task']['id']} -> {flows['task']['status']}")
+        if flows["run"]:
+            print(f"Flow: run {flows['run']['id']} -> {flows['run']['state']}")
+        if not flows["task"] and not flows["run"]:
+            print("Flow: no task/run supplied (session close only)")
+        docs = result["documentation"]
+        rec = docs["reconcile"]
+        summary = rec.get("summary") or {}
+        print(
+            f"Docs: reconcile={rec['status']} "
+            f"(total={summary.get('total', 0)} high={summary.get('high', 0)}) manifest_valid={docs['manifest_valid']}"
+        )
+        memory = result["memory"]
+        print(f"Memory: {memory['memory_id']} ({memory['status']}) confirmed={memory['confirmed']}")
+        for err in result["errors"]:
+            print(f"  ERROR: {err}")
+        print(f"CLOSE: {result['status']}")
+
+    return 0 if result["status"] == "PASS" else 1
+
+
 def cmd_audit_ids(args) -> int:
     """Reproducible AEO identifier audit (support command, outside the governed contract)."""
     root = Path(args.project)
