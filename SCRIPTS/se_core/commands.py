@@ -1104,10 +1104,37 @@ def _plan_envelope(args, project: Path, manifest: dict, requirements, tasks) -> 
         {"id": (r.get("risk_id") or r.get("id")), "statement": r.get("statement")}
         for r in sorted((discovery.get("risks") or []), key=lambda r: str(r.get("risk_id") or r.get("id") or ""))
     ]
-    uncertainties = [
-        {"id": (u.get("unknown_id") or u.get("id")), "question": u.get("question")}
-        for u in sorted((discovery.get("unknowns") or []), key=lambda u: str(u.get("unknown_id") or u.get("id") or ""))
-    ]
+    resolved_unknown_ids: set[str] = set()
+    resolution_map = (
+        (discovery.get("metadata") or {})
+        .get("refresh", {})
+        .get("unknowns_resolution", {})
+    )
+    if isinstance(resolution_map, dict):
+        for uid, res_text in resolution_map.items():
+            if str(res_text or "").strip().upper().startswith("RESOLVED"):
+                resolved_unknown_ids.add(str(uid))
+    decisions, _ = collection(project, "decision")
+    for _, dec in decisions:
+        if str(dec.get("status") or "").upper() != "ACCEPTED":
+            continue
+        meta = dec.get("metadata") or {}
+        if isinstance(meta, dict):
+            closed_one = meta.get("closes_unknown")
+            if closed_one:
+                resolved_unknown_ids.add(str(closed_one))
+            closed_many = meta.get("closes_unknowns")
+            if isinstance(closed_many, list):
+                for item in closed_many:
+                    if item:
+                        resolved_unknown_ids.add(str(item))
+
+    uncertainties = []
+    for u in sorted((discovery.get("unknowns") or []), key=lambda u: str(u.get("unknown_id") or u.get("id") or "")):
+        uid = str(u.get("unknown_id") or u.get("id") or "")
+        if uid in resolved_unknown_ids or str(u.get("status") or "").strip().upper() == "RESOLVED":
+            continue
+        uncertainties.append({"id": uid, "question": u.get("question")})
 
     areas = [c["status"] for c in entry_criteria + exit_criteria]
     if "FAIL" in areas:
@@ -2036,6 +2063,8 @@ def cmd_observe(args) -> int:
     pending = [d for d in task_data if d.get("status") in {"PENDING", "READY"}]
     
     exec_evidence = [d for _, d in evidence if d.get("metadata", {}).get("execution")]
+    other_evidence = [d for _, d in evidence if not d.get("metadata", {}).get("execution")]
+    all_evidence = exec_evidence + other_evidence
     
     if wants_json(args):
         envelope = {
@@ -2055,7 +2084,7 @@ def cmd_observe(args) -> int:
                     "task": _first_or_none(e.get("related_tasks")),
                     "result": e.get("result"),
                 }
-                for e in exec_evidence
+                for e in all_evidence
             ],
             "artifacts": [
                 {
@@ -2078,7 +2107,7 @@ def cmd_observe(args) -> int:
     print(f"  DONE:        {len(done)}")
     print(f"  BLOCKED:     {len(blocked)}")
     print(f"  PENDING:     {len(pending)}")
-    print(f"  EVIDENCE:    {len(exec_evidence)}")
+    print(f"  EVIDENCE:    {len(all_evidence)}")
     print(f"  ARTIFACTS:   {len(artifacts)}")
     print(f"  RECEIPTS:    {len(receipts)}")
     return 0
@@ -3999,7 +4028,7 @@ def cmd_graph(args) -> int:
             payload["impacted_tests"] = find_impacted_tests(code_graph, [impact_mod], depth=max(depth, 3))
 
     if bool(getattr(args, "json", False)):
-        print(_json.dumps(payload, indent=2, ensure_ascii=False))
+        print(_json.dumps(payload, indent=2, ensure_ascii=True))
         return 0
 
     stats = payload["stats"]
@@ -4040,7 +4069,7 @@ def cmd_collab(args) -> int:
             harness=getattr(args, "harness", None),
         )
         if as_json:
-            print(_json.dumps(identity, indent=2, ensure_ascii=False))
+            print(_json.dumps(identity, indent=2, ensure_ascii=True))
         else:
             print(f"actor={identity['actor_id']} harness={identity['harness']} origin={identity['session_origin']}")
         return 0
@@ -4054,7 +4083,7 @@ def cmd_collab(args) -> int:
         leases = list_leases(target)
         payload = {"schema": "se.leases/1", "active_leases": leases, "count": len(leases)}
         if as_json:
-            print(_json.dumps(payload, indent=2, ensure_ascii=False))
+            print(_json.dumps(payload, indent=2, ensure_ascii=True))
         else:
             print(f"SE COLLAB ({len(leases)} active lease(s))")
             for l in leases:
@@ -4071,7 +4100,7 @@ def cmd_collab(args) -> int:
             note=str(getattr(args, "note", "") or ""),
         )
         if as_json:
-            print(_json.dumps(res, indent=2, ensure_ascii=False))
+            print(_json.dumps(res, indent=2, ensure_ascii=True))
         else:
             print(f"COLLAB CLAIM: {res['status']} ({args.resource})")
         return 0 if res["status"] in {"ACQUIRED", "RENEWED"} else 1
@@ -4084,7 +4113,7 @@ def cmd_collab(args) -> int:
             force=bool(getattr(args, "force", False)),
         )
         if as_json:
-            print(_json.dumps(res, indent=2, ensure_ascii=False))
+            print(_json.dumps(res, indent=2, ensure_ascii=True))
         else:
             print(f"COLLAB RELEASE: {res['status']} ({args.resource})")
         return 0 if res["status"] == "RELEASED" else 1
@@ -4109,7 +4138,7 @@ def cmd_eval(args) -> int:
         payload["specialties"] = detect_project_specialties(target)
 
     if bool(getattr(args, "json", False)):
-        print(_json.dumps(payload, indent=2, ensure_ascii=False))
+        print(_json.dumps(payload, indent=2, ensure_ascii=True))
         return 0
 
     print(

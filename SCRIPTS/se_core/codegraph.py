@@ -276,8 +276,35 @@ def build_project_graph(project_dir: Path | str, *, max_files: int = 250) -> dic
     }
 
 
+_KNOWN_CODE_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".go", ".sql")
+
+
+def _resolve_target_module(graph: dict[str, Any], target_module: str) -> str:
+    """Resolve a module ID or relative file path (POSIX/Windows) to a canonical graph node ID."""
+    raw = str(target_module or "").strip()
+    if not raw:
+        return ""
+    nodes = graph.get("nodes", [])
+    ids = {str(n.get("id") or "") for n in nodes}
+    if raw in ids:
+        return raw
+
+    norm_path = raw.replace("\\", "/").lstrip("./")
+    for n in nodes:
+        npath = str(n.get("path") or "").replace("\\", "/").lstrip("./")
+        if npath and npath == norm_path:
+            return str(n.get("id") or raw)
+
+    candidate = path_to_module_id(norm_path)
+    if candidate in ids:
+        return candidate
+
+    return candidate or raw
+
+
 def query_impact(graph: dict[str, Any], target_module: str, *, depth: int = 2) -> dict[str, Any]:
     """Compute bounded dependency and dependent impact radius for ``target_module``."""
+    resolved = _resolve_target_module(graph, target_module)
     forward: dict[str, list[str]] = {}
     reverse: dict[str, list[str]] = {}
     for edge in graph.get("edges", []):
@@ -301,10 +328,10 @@ def query_impact(graph: dict[str, Any], target_module: str, *, depth: int = 2) -
         return order
 
     return {
-        "target": target_module,
+        "target": resolved,
         "depth": depth,
-        "dependencies": _bfs(forward, target_module),
-        "dependents": _bfs(reverse, target_module),
+        "dependencies": _bfs(forward, resolved),
+        "dependents": _bfs(reverse, resolved),
     }
 
 
@@ -334,27 +361,35 @@ def graph_summary_for_context(
 
 
 def path_to_module_id(path_or_mod: str) -> str:
-    """Normalize a relative Python file path or dotted module name into a module ID."""
+    """Normalize a relative source file path (Python/TS/JS/Go/SQL) or dotted module name into a module ID."""
     raw = str(path_or_mod or "").strip().replace("\\", "/").lstrip("./")
     if not raw:
         return ""
-    if raw.endswith(".py"):
-        raw = raw[:-3]
-        mod = raw.replace("/", ".")
-        if mod.endswith(".__init__"):
-            mod = mod[: -len(".__init__")]
-        return mod
+    for suffix in _KNOWN_CODE_SUFFIXES:
+        if raw.endswith(suffix):
+            raw = raw[: -len(suffix)]
+            mod = raw.replace("/", ".")
+            if suffix == ".py" and mod.endswith(".__init__"):
+                mod = mod[: -len(".__init__")]
+            return mod
     return raw.replace("/", ".")
 
 
 def _is_test_node(node: dict[str, Any]) -> bool:
     path = str(node.get("path") or "").replace("\\", "/")
     parts = path.split("/")
-    filename = parts[-1] if parts else ""
+    filename = (parts[-1] if parts else "").lower()
     return (
         filename.startswith("test_")
         or filename.endswith("_test.py")
-        or any(p.lower() == "tests" for p in parts[:-1])
+        or filename.endswith("_test.go")
+        or filename.endswith(".test.ts")
+        or filename.endswith(".spec.ts")
+        or filename.endswith(".test.tsx")
+        or filename.endswith(".spec.tsx")
+        or filename.endswith(".test.js")
+        or filename.endswith(".spec.js")
+        or any(p.lower() in {"tests", "test", "__tests__"} for p in parts[:-1])
     )
 
 
@@ -365,7 +400,7 @@ def find_impacted_tests(
     depth: int = 3,
 ) -> list[str]:
     """Return sorted relative test file paths impacted by ``changed_modules``."""
-    normalized = [path_to_module_id(m) for m in changed_modules if str(m).strip()]
+    normalized = [_resolve_target_module(graph, m) for m in changed_modules if str(m).strip()]
     nodes_by_id = {n["id"]: n for n in graph.get("nodes", []) if "id" in n}
     impacted_ids: set[str] = set()
     for mod in normalized:
