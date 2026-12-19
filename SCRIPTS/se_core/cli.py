@@ -545,6 +545,29 @@ def build_parser() -> argparse.ArgumentParser:
                              help="Exit 1 on WARN as well as FAIL")
     p_reconcile.set_defaults(func=commands.cmd_reconcile)
 
+    # close (deterministic task/session closure, support command)
+    p_close = sub.add_parser(
+        "close",
+        help="Deterministic task/session closure: version bump + flows + docs audit + memory (se.close/1)",
+    )
+    p_close.add_argument("--project", required=True, help="Managed project workspace")
+    p_close.add_argument("--task", help="TASK id to mark DONE")
+    p_close.add_argument("--run", help="RUN id to close")
+    p_close.add_argument("--state", default="COMPLETED",
+                         choices=["COMPLETED", "FAILED", "BLOCKED", "CANCELLED"],
+                         help="Final RUN state (used with --run)")
+    p_close.add_argument("--summary", help="Closure summary (recorded in the memory and RUN notes)")
+    p_close.add_argument("--next", dest="next_step", help="Next step recorded in the memory")
+    p_close.add_argument("--no-bump", action="store_true",
+                         help="Do not bump the project version patch")
+    p_close.add_argument("--by", default="agent", help="Actor recorded in the memory")
+    p_close.add_argument("--tags", help="Comma-separated memory tags")
+    p_close.add_argument("--idempotency-key", help="Replay-safe key for the memory write")
+    p_close.add_argument("--dry-run", action="store_true", help="Plan without writing anything")
+    p_close.add_argument("--json", action="store_true",
+                         help="Emit the se.close/1 envelope as ASCII-safe JSON")
+    p_close.set_defaults(func=commands.cmd_close)
+
 # validate
     p_validate = sub.add_parser("validate", help="Validate schemas/agents/domains and a project")
     p_validate.add_argument("--project", default=None)

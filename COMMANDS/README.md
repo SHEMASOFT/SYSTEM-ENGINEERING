@@ -45,12 +45,13 @@ Conventions:
   serialization surface and perform no reconstruction.
 - Outside the contract, the CLI also exposes support subcommands: `install`, `sync`,
   `uninstall` and `adapter` manage the tool itself and its generated artifacts, while
-  `adopt`, `audit`, `ceremony`, `collab`, `coverage`, `eval`, `graph`, `har`, `intelligence`, `memory`, `reconcile`, `resume`, `run`, `setup`,
+  `adopt`, `audit`, `ceremony`, `close`, `collab`, `coverage`, `eval`, `graph`, `har`, `intelligence`, `memory`, `reconcile`, `resume`, `run`, `setup`,
   `skill`, `subagent` and `status` are documented support. `TESTS/test_cli_contract_boundary.py` pins that
   boundary: adding a subcommand means choosing between the contract (a governed change:
   ADR + `VERSION` bump, per ADR-0020) and this support list.
 - `audit ids` is read-only support for reproducible AEO identifier audits: it scans a Markdown root (`--project`), optionally against a git ref (`--ref`/`--compare-ref`), and can emit a Markdown report (`--report`) or a `se.report/1` envelope (`--json`). It never mutates existing project artifacts: without `--report` it writes nothing, and `--report` only writes to the explicit path you pass. It is not a governed contract command.
 - `reconcile` is read-only support: it deterministically audits five documental/governance drift classes (`R1`..`R5`) without mutating files, emits a `se.reconcile/1` envelope with `--json` (ASCII-safe), and exits `0` on PASS (`WARN` only with `--strict` exits `1`) or `1` on FAIL.
+- `close` is deterministic closure support: in one idempotent call it bumps the project manifest `version` patch (never the Master System `VERSION`), optionally closes a `RUN` (`--run --state`) and/or marks a `TASK` `DONE` (`--task`), runs the read-only `se.reconcile/1` drift audit, and persists one topic-keyed `session` memory confirmed by query. It emits a `se.close/1` envelope with `--json` (ASCII-safe), supports `--dry-run` (writes nothing) and `--no-bump`, and exits `0` on PASS or `1` on FAIL. It never bypasses gates; lifecycle transitions and workflow advancement stay explicit (`se transition`, `se orchestrate`).
 
 ### Support command exit codes: `se subagent`
 
