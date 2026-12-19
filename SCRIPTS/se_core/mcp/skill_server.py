@@ -17,6 +17,8 @@ RDD:
 - skill_rdd_create: Create a new RDD (review receipt) artifact
 - skill_rdd_validate: Validate an RDD artifact
 - skill_rdd_list: List RDD artifacts in a project
+Reconcile:
+- skill_project_reconcile: Deterministic read-only drift audit (se.reconcile/1)
 Catalog:
 - skill_catalog_list: List skills in the SE skill catalog
 - skill_catalog_search: Search the skill catalog
@@ -353,6 +355,17 @@ class SkillServer:
                 },
             },
             {
+                "name": "skill_project_reconcile",
+                "description": "Run the deterministic read-only project reconciliation audit (se.reconcile/1).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "project": {"type": "string", "description": "Project directory name"},
+                    },
+                    "required": ["project"],
+                },
+            },
+            {
                 "name": "skill_catalog_install",
                 "description": "Install a skill from a local source directory. Validates before activating. Atomic: stages in temp, validates, then activates.",
                 "inputSchema": {
@@ -390,6 +403,8 @@ class SkillServer:
                 return self._rdd_validate(arguments)
             elif name == "skill_rdd_list":
                 return self._rdd_list(arguments)
+            elif name == "skill_project_reconcile":
+                return self._project_reconcile(arguments)
             elif name == "skill_catalog_list":
                 return self._catalog_list(arguments)
             elif name == "skill_catalog_search":
@@ -569,6 +584,13 @@ class SkillServer:
             for _, d in items
         ]
         return {"rdds": rdds}
+
+    def _project_reconcile(self, args: Dict) -> Dict:
+        """Deterministic read-only reconciliation audit (se.reconcile/1)."""
+        from se_core.reconcile import reconcile_project
+
+        project_dir = self._get_project_dir(args["project"])
+        return reconcile_project(project_dir)
 
     def _catalog_path(self) -> Path:
         """Path to the skill catalog file."""

@@ -76,13 +76,14 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.generate_to(Path(tmp))
             self.assertEqual(result["status"], "PASS")
-            self.assertEqual(result["counts"]["skills"], 9)
+            self.assertEqual(result["counts"]["skills"], 11)
             skill_files = {
                 p.parent.name: p.name for p in (Path(tmp) / "skills").glob("*/*")
             }
             self.assertEqual(
                 skill_files,
                 {
+                    "architecture-decision-gate": "SKILL.md",
                     "checkpoint-release": "SKILL.md",
                     "verification-review": "SKILL.md",
                     "visual-frontend-engineering": "SKILL.md",
@@ -90,6 +91,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
                     "documentation-maintenance": "SKILL.md",
                     "rev-adversarial": "SKILL.md",
                     "session-closure": "SKILL.md",
+                    "spike-and-dogfood": "SKILL.md",
                     "impl-tdd": "SKILL.md",
                     "work-mode-selection": "SKILL.md",
                 },
@@ -98,10 +100,10 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
     def test_skills_byte_identical_to_canonical(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.generate_to(Path(tmp))
-            for name in ("checkpoint-release", "verification-review",
+            for name in ("architecture-decision-gate", "checkpoint-release", "verification-review",
                          "visual-frontend-engineering", "dbg-systematic",
                          "documentation-maintenance", "rev-adversarial", "session-closure",
-                         "impl-tdd", "work-mode-selection"):
+                         "spike-and-dogfood", "impl-tdd", "work-mode-selection"):
                 generated = (Path(tmp) / "skills" / name / "SKILL.md").read_bytes()
                 canonical = Path(support.REPO_ROOT) / "SKILLS" / name / "SKILL.md"
                 self.assertEqual(
@@ -120,7 +122,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
             self.assertEqual(errors, [], f"{errors}")
             self.assertEqual(config["adapter_id"], "opencode")
             self.assertEqual(config["target"], "opencode")
-            self.assertEqual(len(config["output"]["artifacts"]), 63)
+            self.assertEqual(len(config["output"]["artifacts"]), 65)
 
     def test_capabilities_declared(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -174,7 +176,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.generate_to(Path(tmp))
             paths = {entry["path"] for entry in result["files"]}
-            self.assertEqual(len(paths), 63)
+            self.assertEqual(len(paths), 65)
             self.assertIn("adapter-manifest.json", paths)
             self.assertIn("AGENTS.md", paths)
 
@@ -201,7 +203,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
             self.assertEqual(result["status"], "PASS")
             self.assertTrue(result["dry_run"])
             self.assertEqual(list(Path(tmp).rglob("*")), [])
-            self.assertEqual(len(result["files"]), 63)
+            self.assertEqual(len(result["files"]), 65)
 
     def test_never_writes_into_projects(self):
         schemas = support.schemas()
@@ -220,9 +222,9 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.generate_to(Path(tmp))
             config = json.loads((Path(tmp) / "adapter-manifest.json").read_text(encoding="utf-8"))
-            self.assertEqual(len(config["output"]["generated_files"]), 62)
+            self.assertEqual(len(config["output"]["generated_files"]), 64)
             hashes = config["metadata"]["content_hashes"]
-            self.assertEqual(len(hashes), 62)
+            self.assertEqual(len(hashes), 64)
             for rel, digest in hashes.items():
                 content = (Path(tmp) / rel).read_bytes()
                 import hashlib

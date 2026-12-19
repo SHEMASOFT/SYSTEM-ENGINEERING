@@ -1,7 +1,87 @@
 {
   "catalog_version": "1",
-  "generated_at": "2026-10-18",
+  "generated_at": "2026-12-19",
   "skills": [
+    {
+      "id": "SK-0010",
+      "name": "architecture-decision-gate",
+      "purpose": "Flujo formal para evaluar decisiones técnicas/arquitectónicas (UNK-* -> ADR-NNNN) con investigación read-only y etiquetas epistémicas obligatorias (VERIFIED, REPORTED, DESIGN-ONLY, UNKNOWN), síntesis comparativa sin forzar consenso, gate explícito de autorización del Owner y reconciliación posterior con se reconcile y se validate.",
+      "category": "verification",
+      "source": "se-native",
+      "source_url": null,
+      "maintainer": "SHEMA",
+      "version": "0.1.0",
+      "license": "MIT",
+      "provenance": "se-native",
+      "supported_runtimes": [
+        "opencode",
+        "claude-code",
+        "codex",
+        "deepseek",
+        "pi",
+        "hermes",
+        "antigravity"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "filesystem.read",
+        "filesystem.search"
+      ],
+      "risk_level": "low",
+      "validation_status": "validated",
+      "installation_state": "installed",
+      "path": "SKILLS/architecture-decision-gate",
+      "skill_md_path": "SKILLS/architecture-decision-gate/SKILL.md",
+      "skill_json_path": "SKILLS/architecture-decision-gate/SKILL.json",
+      "restrictions": [
+        "NO cerrar UNK-* ni escribir ADR-NNNN.json sin aprobación explícita del Owner",
+        "NO inventar benchmarks, precios, licencias ni resultados; cada claim lleva etiqueta epistémica",
+        "NO asumir documentación histórica como aprobada ni convertir DESIGN-ONLY/REPORTED en VERIFIED",
+        "NO forzar consenso entre evaluaciones independientes; exponer divergencias",
+        "NO hacer push ni merge a main sin autorización explícita"
+      ],
+      "skill_kind": "workflow"
+    },
+    {
+      "id": "SK-0011",
+      "name": "spike-and-dogfood",
+      "purpose": "Protocolo estándar para spikes técnicos autónomos y dogfooding en proyectos gestionados por SYSTEM-ENGINEERING: rama aislada feat/spike-*, TASK-*/WF-* con se plan y se orchestrate --dry-run, implementación mínima con pruebas unitarias e integración, degradación limpia BLOCKED_BY_*, evidencia EVD/ART/MEM y reporte en docs/ sin push ni merge no autorizados.",
+      "category": "testing",
+      "source": "se-native",
+      "source_url": null,
+      "maintainer": "SHEMA",
+      "version": "0.1.0",
+      "license": "MIT",
+      "provenance": "se-native",
+      "supported_runtimes": [
+        "opencode",
+        "claude-code",
+        "codex",
+        "deepseek",
+        "pi",
+        "hermes",
+        "antigravity"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "filesystem.read",
+        "filesystem.search"
+      ],
+      "risk_level": "low",
+      "validation_status": "validated",
+      "installation_state": "installed",
+      "path": "SKILLS/spike-and-dogfood",
+      "skill_md_path": "SKILLS/spike-and-dogfood/SKILL.md",
+      "skill_json_path": "SKILLS/spike-and-dogfood/SKILL.json",
+      "restrictions": [
+        "NO trabajar sobre main ni modificar el repositorio padre SYSTEM-ENGINEERING durante el spike",
+        "NO hacer push, merge ni PR sin autorización explícita",
+        "NO simular PASS; si falta Docker o hardware físico declarar BLOCKED_BY_* con evidencia",
+        "NO presentar mocks como integración real ni inventar resultados",
+        "NO alterar contenedores/servicios existentes ni versionar secretos"
+      ],
+      "skill_kind": "workflow"
+    },
     {
       "id": "SK-0001",
       "name": "checkpoint-release",

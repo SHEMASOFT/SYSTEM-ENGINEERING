@@ -533,6 +533,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_ceremony.add_argument("--json", action="store_true", help="Emit a machine-readable se.report/1 envelope")
     p_ceremony.set_defaults(func=commands.cmd_ceremony)
 
+    # reconcile (read-only deterministic drift audit, support command)
+    p_reconcile = sub.add_parser(
+        "reconcile",
+        help="Read-only deterministic document/governance drift audit (se.reconcile/1)",
+    )
+    p_reconcile.add_argument("--project", required=True, help="Managed project workspace")
+    p_reconcile.add_argument("--json", action="store_true",
+                             help="Emit the se.reconcile/1 envelope as ASCII-safe JSON")
+    p_reconcile.add_argument("--strict", action="store_true",
+                             help="Exit 1 on WARN as well as FAIL")
+    p_reconcile.set_defaults(func=commands.cmd_reconcile)
+
 # validate
     p_validate = sub.add_parser("validate", help="Validate schemas/agents/domains and a project")
     p_validate.add_argument("--project", default=None)

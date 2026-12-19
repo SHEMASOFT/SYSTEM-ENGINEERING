@@ -50,6 +50,7 @@ DECLARED_SUPPORT = frozenset(
         "install",  # installs the tool itself
         "intelligence",  # inspects the intelligence/observability surface
         "memory",  # reads and writes persistent memory
+        "reconcile",  # read-only deterministic document/governance drift audit
         "resume",  # resumes work from a stored session
         "run",  # runs a declared pipeline step
         "setup",  # install + adapter + MCP + doctor, one command for newcomers
