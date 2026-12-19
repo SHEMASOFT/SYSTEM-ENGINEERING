@@ -445,7 +445,7 @@ class Phase0ExecuteObserveAndRestoreTests(unittest.TestCase):
             self.assertEqual(code, 0, out)
             env = json.loads(out)
             self.assertEqual(env["status"], "PASS")
-            self.assertEqual(len(env["evidence"]), 1)
+            self.assertEqual(len(env["evidence"]), 2)
             self.assertIsNone(env["evidence"][0]["task"])
 
     def _build_tar(self, archive_path: Path, entries):
