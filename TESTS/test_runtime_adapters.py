@@ -71,6 +71,16 @@ class CodexAdapterTests(unittest.TestCase):
             self.assertIn(".codex/config.toml", paths)
             self.assertIn(".codex/prompts/plan.md", paths)
             self.assertIn(".codex/agents/shema-ai-coordinador.toml", paths)
+            self.assertIn(".codex/skills/checkpoint-release/SKILL.md", paths)
+
+    def test_skills_are_byte_identical_to_canonical(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runtimes.generate_codex(ROOT, Path(tmp))
+            for skill_dir in sorted((ROOT / "SKILLS").iterdir()):
+                name = skill_dir.name
+                generated = (Path(tmp) / ".codex" / "skills" / name / "SKILL.md").read_bytes()
+                canonical = (skill_dir / "SKILL.md").read_bytes()
+                self.assertEqual(generated, canonical, name)
 
     def test_config_toml_declares_mcp_servers_and_agents(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -42,6 +42,7 @@ DECLARED_SUPPORT = frozenset(
         "adopt",  # adopts an existing project into the managed layout
         "audit",  # read-only reproducible AEO identifier audit (support command)
         "ceremony",  # reports the ceremony floor for a project profile
+        "close",  # deterministic task/session closure (version bump + flows + docs audit + memory)
         "collab",  # multi-user remote collaboration (actor identity & optimistic leases)
         "coverage",  # rebases the document coverage baseline (governed)
         "eval",  # read-only continuous evaluation & full-stack specialty pack detection

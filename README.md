@@ -206,7 +206,7 @@ adapter and point the runtime at it:
 ```bash
 python SCRIPTS/se.py adapter opencode      # .opencode/   (audited by se doctor)
 python SCRIPTS/se.py adapter claude-code   # .claude/ + .mcp.json + CLAUDE.md
-python SCRIPTS/se.py adapter codex         # .codex/ + AGENTS.md
+python SCRIPTS/se.py adapter codex         # .codex/ (config, agents, prompts, skills) + AGENTS.md
 python SCRIPTS/se.py adapter deepseek      # .dsh/ + AGENTS.local.md (patch overlay)
 python SCRIPTS/se.py adapter pi            # settings.json + .pi/ + skills
 python SCRIPTS/se.py adapter hermes        # settings.json + AGENTS.md + .hermes/ + skills
