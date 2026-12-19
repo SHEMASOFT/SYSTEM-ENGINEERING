@@ -7,6 +7,12 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-19
+
+### Changed
+
+- Dogfooding Fixes v0.16.3: multi-language CodeGraph --impact paths, Windows cp1252 JSON safety, resolved unknowns exclusion in se plan --json, and full evidence count in se observe (PR #154)
+
 ## [0.16.2] - 2026-12-18
 
 ### Added
