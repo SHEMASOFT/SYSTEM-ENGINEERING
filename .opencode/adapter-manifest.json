@@ -1,6 +1,6 @@
 {
   "adapter_id": "opencode",
-  "adapter_version": "0.16.3",
+  "adapter_version": "0.17.0",
   "capabilities": {
     "agents": "SUPPORTED",
     "commands": "SUPPORTED",
@@ -82,7 +82,7 @@
     ],
     "registry": "CORE/capabilities/capabilities.json"
   },
-  "engine_version": "0.16.3",
+  "engine_version": "0.17.0",
   "input": {
     "agents": "AGENTS/*/agent.json",
     "commands": "COMMANDS/commands.json",
@@ -475,6 +475,12 @@
         "type": "skill"
       },
       {
+        "description": "Policy README",
+        "format": "markdown",
+        "path": ".opencode/policies/README.md",
+        "type": "policy"
+      },
+      {
         "description": "Policy agent-permissions",
         "format": "markdown",
         "path": ".opencode/policies/agent-permissions.md",
@@ -496,12 +502,6 @@
         "description": "Policy evidence",
         "format": "markdown",
         "path": ".opencode/policies/evidence.md",
-        "type": "policy"
-      },
-      {
-        "description": "Policy README",
-        "format": "markdown",
-        "path": ".opencode/policies/README.md",
         "type": "policy"
       },
       {
