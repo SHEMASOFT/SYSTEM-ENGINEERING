@@ -7,6 +7,20 @@ Versions are normalized SemVer (see `DOCS/VERSIONING_STRATEGY.md`).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-21
+
+### Added
+
+- **Deterministic Reconciliation (`se reconcile` + MCP `skill_project_reconcile`)** (PR #156): zero-token read-only drift audit (`R1`–`R5`, `se.reconcile/1`) plus canonical skills `architecture-decision-gate` (`SK-0010`) and `spike-and-dogfood` (`SK-0011`).
+- **Adapter Skill Parity & Deterministic `se close`** (PR #157): Codex and Antigravity adapters now deploy the full canonical skill surface (12 skills); added `se close` combining version bump, closure flows, docs audit, and closure memory.
+- **Project SemVer Policy & `project-versioning` Skill** (PR #158): standardized managed-project SemVer (`PROJECT.json.version` + Keep a Changelog `CHANGELOG.md`) integrated into `se close`.
+- **CI Governance Guards & `se repo preflight`** (PR #159): reusable `.github/workflows/se-governance.yml` with `VERSION`/`CHANGELOG` guard (`se_ci_changelog.py`), Antigravity adapter docs + completeness guard, and `se repo preflight` comparing local vs GitHub branches/PRs before tasks.
+- **Targeted Test Selection & Parallel Test Runner** (PR #160): added `se affected` for CodeGraph-backed targeted test selection and parallel `TESTS/run_tests.py --jobs`.
+
+### Fixed
+
+- **Historical Checkpoint Doc Links** (PR #160): fixed broken relative links in historical checkpoint docs and root fallback in `test_doc_links.py`.
+
 ## [0.16.3] - 2026-12-19
 
 ### Changed

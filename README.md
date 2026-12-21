@@ -32,7 +32,7 @@ without being coupled to them.
 |---|---|---|
 | `DRAFT → DISCOVERY → … → ARCHIVED`, every transition gated (G0–G8) and recorded | 12 agent roles and 27 commands, loaded on demand instead of one giant prompt | Artifacts, checkpoints (`CP-NNNN`) and a read-only `se trace` over the record graph |
 
-> Version 0.16.3 — Status: **foundation / development**. Smallest system capable of
+> Version 0.17.0 — Status: **foundation / development**. Smallest system capable of
 > becoming the larger one; not yet validated in production.
 
 ---
@@ -94,7 +94,7 @@ receipts instead of claims.
   the repository or the project directory you name; the console's views are
   read-only, and its only writes come from three explicit, token-authenticated
   actions that you trigger yourself.
-- It is **not production-validated yet**. Version 0.16.3 is *foundation /
+- It is **not production-validated yet**. Version 0.17.0 is *foundation /
   development*: usable and tested, but young.
 
 ---
