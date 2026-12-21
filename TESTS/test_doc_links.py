@@ -34,7 +34,13 @@ def repo_documents(root: Path) -> list[Path]:
 
 
 def find_broken_links(doc: Path, root: Path) -> list[str]:
-    """Return 'archivo:linea -> destino' for every relative link that misses."""
+    """Return 'archivo:linea -> destino' for every relative link that misses.
+
+    Links are resolved relative to the document first, then against the
+    repository root. Repository documents routinely write links from the repo
+    root (``DOCS/adr/...``) even when the document lives in a subdirectory, so
+    a single resolution base would report false positives.
+    """
     findings = []
     relative_doc = doc.relative_to(root).as_posix()
     in_code = False
@@ -51,7 +57,8 @@ def find_broken_links(doc: Path, root: Path) -> list[str]:
             path_part = target.split("#", 1)[0]
             if not path_part:
                 continue
-            if not (doc.parent / path_part).resolve().exists():
+            candidates = [doc.parent / path_part, root / path_part]
+            if not any(candidate.resolve().exists() for candidate in candidates):
                 findings.append(f"{relative_doc}:{number} -> {target}")
     return findings
 

@@ -7,7 +7,7 @@ name: SHEMA-AI Coordinador
 # SHEMA-AI Coordinador
 
 - **id**: AG-0003
-- **version**: 1.6.0
+- **version**: 1.7.0
 - **purpose**: Orchestrate the lifecycle, route work to agents, enforce gates and traceability, and resolve the work mode (organic/spec/receipt) from the project profile.
 - **gates**: G0, G1, G2, G3, G4, G5, G6, G7, G8
 - **lifecycle**: ACTIVE

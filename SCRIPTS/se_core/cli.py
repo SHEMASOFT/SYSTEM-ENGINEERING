@@ -556,6 +556,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_repo.add_argument("--json", action="store_true", help="Emit se.repo/1 as ASCII-safe JSON")
     p_repo.set_defaults(func=commands.cmd_repo)
 
+    # affected (read-only targeted test selection, support command)
+    p_affected = sub.add_parser(
+        "affected",
+        help="Read-only targeted test selection from changed files (se.affected/1)",
+    )
+    p_affected.add_argument("--root", default=None, help="Repository checkout to inspect (default: SE repository root)")
+    p_affected.add_argument("--base", default=None, help="Base ref to diff against (default: origin/main, main or HEAD)")
+    p_affected.add_argument("--json", action="store_true", help="Emit se.affected/1 as ASCII-safe JSON")
+    p_affected.set_defaults(func=commands.cmd_affected)
+
     # close (deterministic task/session closure, support command)
     p_close = sub.add_parser(
         "close",
