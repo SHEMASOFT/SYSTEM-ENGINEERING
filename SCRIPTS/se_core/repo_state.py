@@ -15,6 +15,7 @@ is still returned and the report marks GitHub as ``unavailable``.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import urllib.error
 import urllib.parse
@@ -201,6 +202,50 @@ def _remote_unmerged(root: Path, base: str | None) -> list[str]:
     return sorted(names)
 
 
+def get_latest_tag(root: Path) -> str | None:
+    """Return the most recent annotated tag (e.g. ``v0.17.0``), else ``None``."""
+    completed = _git(root, "describe", "--tags", "--abbrev=0")
+    if completed.returncode != 0:
+        return None
+    return (completed.stdout or "").strip() or None
+
+
+def unreleased_commits_since_tag(root: Path) -> dict | None:
+    """Read-only signal: commits on the current branch since the latest tag.
+
+    Never mutates anything and never suggests an automatic bump. Returns a dict
+    with ``tag``, ``commits`` (count since tag) and ``suggested_bump`` (one of
+    ``major``, ``minor``, ``patch``, ``none``) based on conventional-commit
+    prefixes in the commit subjects. ``None`` when there is no tag to compare
+    against or no commits since it.
+    """
+    tag = get_latest_tag(root)
+    if not tag:
+        return None
+
+    completed = _git(root, "log", "--pretty=format:%s", f"{tag}..HEAD")
+    subjects = [line for line in (completed.stdout or "").splitlines() if line.strip()]
+    if not subjects:
+        return {"tag": tag, "commits": 0, "suggested_bump": "none"}
+
+    has_breaking = any(
+        "BREAKING CHANGE:" in subj or re.search(r"feat\(.*\)!:", subj) for subj in subjects
+    )
+    has_feat = any(subj.startswith("feat") for subj in subjects)
+    has_fix = any(subj.startswith("fix") for subj in subjects)
+
+    if has_breaking:
+        suggested = "major"
+    elif has_feat:
+        suggested = "minor"
+    elif has_fix:
+        suggested = "patch"
+    else:
+        suggested = "none"
+
+    return {"tag": tag, "commits": len(subjects), "suggested_bump": suggested}
+
+
 def collect_repo_state(
     root: Path,
     *,
@@ -262,6 +307,7 @@ def collect_repo_state(
                 }
 
     current_pr = next((pr for pr in open_prs if pr.get("head") == branch), None)
+    unreleased = unreleased_commits_since_tag(root)
 
     guidance = []
     if dirty:
@@ -309,6 +355,12 @@ def collect_repo_state(
             f"GitHub PR state unavailable ({github_info.get('reason', 'unknown')}); "
             "verify open PRs manually before opening a new one"
         )
+    if unreleased and unreleased["commits"] > 0:
+        guidance.append(
+            f"Unreleased since {unreleased['tag']}: {unreleased['commits']} commit(s); "
+            f"suggested bump {unreleased['suggested_bump']} (run release_master.py --bump "
+            f"--check --ci to verify; never automatic)"
+        )
 
     return {
         "schema": SCHEMA,
@@ -326,6 +378,7 @@ def collect_repo_state(
         "local_branches": local_branches,
         "warnings": warnings,
         "guidance": guidance,
+        "unreleased_commits_since_tag": unreleased,
     }
 
 
@@ -356,6 +409,12 @@ def render_text(state: dict) -> str:
     lines.append(
         f"Remote branches not merged into {state.get('base')}: " + (", ".join(remote) if remote else "none")
     )
+    unreleased = state.get("unreleased_commits_since_tag")
+    if unreleased:
+        lines.append(
+            f"Unreleased since {unreleased['tag']}: {unreleased['commits']} commit(s), "
+            f"suggested bump: {unreleased['suggested_bump']}"
+        )
     local = state.get("local_branches") or []
     rendered = []
     for item in local:
