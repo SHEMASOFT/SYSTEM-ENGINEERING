@@ -27,6 +27,15 @@ Status: living document. Update it when the commands or the release flow change.
 - **Reports classify their claims.** Use `VERIFIED` (executed, reproducible output),
   `REPORTED` (stated by someone else) and `INFERRED`/`DESIGN-ONLY` (reasoned or
   proposed). Never present a proposal as completed work.
+- **Register enumerated items completely.** When a change adds a first-class item
+  that code enumerates (runtime target, CI adapter step, command, skill, integration),
+  update every surface that lists it in the same PR: its per-item README, the
+  reference table, the index and a completeness test that reads the source of truth
+  (`global_adapters.SUPPORTED`, `se_ci_report.py` defaults, ...) and fails when a
+  surface misses the item. Do not rely on review to catch an omission: Antigravity
+  shipped as the 7th runtime target without `INTEGRATIONS/antigravity/README.md` or
+  its rows in `DOCS/reference/adapters.md`; `TESTS/test_adapter_docs_completeness.py`
+  now guards that surface. New enumerated items must ship with an equivalent guard.
 
 ## 2. Living vs historical documents
 
