@@ -18,6 +18,7 @@ from se_core.repo_state import (  # noqa: E402
     RepoStateError,
     collect_repo_state,
     parse_remote,
+    unreleased_commits_since_tag,
 )
 
 
@@ -241,6 +242,48 @@ class RepoStateTests(unittest.TestCase):
         )
         self.assertEqual(failed.returncode, 3)
         self.assertIn("FAIL:", failed.stdout)
+
+    def test_unreleased_commits_since_tag_no_tag(self) -> None:
+        repo, _ = self.make_repo()
+        self.assertIsNone(unreleased_commits_since_tag(repo))
+
+    def test_unreleased_commits_since_tag_no_commits(self) -> None:
+        repo, _ = self.make_repo()
+        git(repo, "tag", "v1.0.0")
+        result = unreleased_commits_since_tag(repo)
+        self.assertEqual(result, {"tag": "v1.0.0", "commits": 0, "suggested_bump": "none"})
+
+    def test_unreleased_commits_since_tag_feat_suggests_minor(self) -> None:
+        repo, _ = self.make_repo()
+        git(repo, "tag", "v1.0.0")
+        (repo / "feat-file.txt").write_text("x\n", encoding="utf-8")
+        git(repo, "add", "feat-file.txt")
+        git(repo, "commit", "--quiet", "-m", "feat: add new feature")
+        result = unreleased_commits_since_tag(repo)
+        self.assertEqual(result["tag"], "v1.0.0")
+        self.assertEqual(result["commits"], 1)
+        self.assertEqual(result["suggested_bump"], "minor")
+
+    def test_unreleased_commits_since_tag_fix_suggests_patch(self) -> None:
+        repo, _ = self.make_repo()
+        git(repo, "tag", "v1.0.0")
+        (repo / "fix-file.txt").write_text("x\n", encoding="utf-8")
+        git(repo, "add", "fix-file.txt")
+        git(repo, "commit", "--quiet", "-m", "fix: correct typo")
+        result = unreleased_commits_since_tag(repo)
+        self.assertEqual(result["tag"], "v1.0.0")
+        self.assertEqual(result["commits"], 1)
+        self.assertEqual(result["suggested_bump"], "patch")
+
+    def test_collect_repo_state_includes_unreleased_commits_since_tag(self) -> None:
+        repo, _ = self.make_repo()
+        git(repo, "tag", "v1.0.0")
+        state = collect_repo_state(repo, fetch=False, github=False)
+        self.assertIn("unreleased_commits_since_tag", state)
+        self.assertEqual(
+            state["unreleased_commits_since_tag"],
+            {"tag": "v1.0.0", "commits": 0, "suggested_bump": "none"},
+        )
 
 
 if __name__ == "__main__":
