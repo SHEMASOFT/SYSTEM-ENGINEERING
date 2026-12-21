@@ -48,7 +48,9 @@ automated flow is `se close` (deterministic, idempotent, ASCII-safe `--json` env
   1.1.0, sections `Added`/`Changed`/`Deprecated`/`Removed`/`Fixed`/`Security`;
   `--section` overrides the default derived from the bump kind);
 - `se release --project ... --version <X.Y.Z>` remains the governed release record
-  (`REL-*`, gate G7) and `se archive` bundles the manifest version.
+  (`REL-*`, gate G7) and `se archive` bundles the manifest version;
+- the CI adapter's `se_ci_changelog.py` step fails a pull request that changes
+  `PROJECT.json.version` without the matching `CHANGELOG.md` entry.
 
 See [`project-versioning.md`](project-versioning.md) for the bump policy, change
 classification and evidence rules, and the `project-versioning` skill (`SK-0012`)

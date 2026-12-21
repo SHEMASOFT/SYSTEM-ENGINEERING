@@ -14,9 +14,10 @@ evidence) next to its code. On every pull request the adapter:
 
 1. verifies that the SE release pinned by `PROJECT.json` is the one checked out;
 2. runs the canonical `se validate` for the project;
-3. evaluates every gate the canonical lifecycle declares for the current state;
-4. publishes `se doctor` findings as information;
-5. aggregates one verdict and a GitHub Step Summary.
+3. guards `PROJECT.json.version` against the project `CHANGELOG.md`;
+4. evaluates every gate the canonical lifecycle declares for the current state;
+5. publishes `se doctor` findings as information;
+6. aggregates one verdict and a GitHub Step Summary.
 
 The adapter never duplicates gate conditions, never evaluates them itself and
 never mutates project state.
@@ -28,6 +29,7 @@ never mutates project state.
 | Which gate applies to a lifecycle transition | `CORE/lifecycle/lifecycle.json` (`transitions[].gates`) |
 | Whether a gate condition passes | `SCRIPTS/se_core/gates.py` via `se gate` |
 | Whether a manual condition is attested | A human, through `se transition --attest` |
+| Whether a version bump is documented in `CHANGELOG.md` | `INTEGRATIONS/ci/scripts/se_ci_changelog.py` |
 | Whether a pull request can be merged | GitHub: protected branch + required status check |
 
 A green run on an unprotected branch prevents nothing. To enforce governance,
@@ -49,11 +51,13 @@ INTEGRATIONS/ci/
     se_ci_common.py             argv-safe subprocess, envelope parsing, report schema
     se_ci_version.py            release/tag verification (no signature verification)
     se_ci_validate.py           wraps `se validate --project ... --json`
+    se_ci_changelog.py          version/CHANGELOG guard over base..head
     se_ci_gate.py               resolves + evaluates the declared gates
     se_ci_doctor.py             wraps `se doctor --json` as non-blocking information
     se_ci_report.py             aggregates step reports into one verdict
   workflows/
     se-governance.yml           GitHub Actions reference workflow (copy to product)
+    se-governance-caller.yml    minimal caller for the reusable workflow in SE
     README.md                   install and enforcement checklist
   fixtures/                     generic, non-sensitive projects used by the tests
   tests/                        hermetic regression suite
@@ -138,6 +142,33 @@ engine's warnings (`WARN`) stay **informational and non-blocking**, matching
 SE's own semantics. Missing `jsonschema` is detected before execution and
 reported as operational (`3`), not as a product validation failure.
 
+### `se_ci_changelog.py`
+
+Guards `PROJECT.json.version` against the project `CHANGELOG.md` between a base
+commit and the current working tree (the pull-request checkout):
+
+1. `PROJECT.json.version` at head must be SemVer (`X.Y.Z`).
+2. If the version changed relative to `--base`, it must increase.
+3. If the version changed, `CHANGELOG.md` must exist and contain exactly one
+   `## [<new version>]` heading with at least one change bullet (`- ...`).
+4. If the version did not change, any release heading newly added to
+   `CHANGELOG.md` must match the manifest version (no orphan release entries).
+5. A project introduced in the diff (no `PROJECT.json` at `--base`) is not
+   guarded.
+
+The base manifest and changelog are read through `git show <base>:<path>`; the
+head project is read from `--project` (the working tree). The guard never
+mutates the project and never decides whether a bump should be `patch`, `minor`
+or `major`: `se close` writes the version/changelog pair, and this adapter
+verifies they agree. `--base` is required and must resolve to a commit
+(`BASE_REF`, exit `3`, otherwise). A missing `CHANGELOG.md` or a missing/empty
+entry is `FAIL` (`1`); missing git, a non-git project or an unreadable base
+manifest is `OPERATIONAL_ERROR` (`3`).
+
+The `changelog` step is not part of `se_ci_report.py`'s default `--expect` list
+(kept for backward compatibility); the reference workflow passes
+`--expect version,validate,changelog,gate,doctor`.
+
 ### `se_ci_gate.py`
 
 Gate applicability is read from the canonical transition, never guessed:
@@ -217,9 +248,11 @@ Run the same scripts with the same arguments and publish their Markdown/JSON:
 ```bash
 python SCRIPTS/.../se_ci_version.py  --project . --se-root /opt/se --json --output reports/version.json
 python SCRIPTS/.../se_ci_validate.py --project . --se-root /opt/se --json --output reports/validate.json
+python SCRIPTS/.../se_ci_changelog.py --project . --base origin/main --json --output reports/changelog.json
 python SCRIPTS/.../se_ci_gate.py     --project . --se-root /opt/se --json --output reports/gate.json
 python SCRIPTS/.../se_ci_doctor.py   --se-root /opt/se --json --output reports/doctor.json
-python SCRIPTS/.../se_ci_report.py   --input-dir reports
+python SCRIPTS/.../se_ci_report.py   --input-dir reports \
+  --expect version,validate,changelog,gate,doctor
 ```
 
 The provider adapter is responsible for: checking out the product, checking out
@@ -235,9 +268,10 @@ python -m unittest discover -s INTEGRATIONS/ci/tests -p "test_*.py"
 The suite is hermetic: fixtures are copied to a temporary directory and their
 `master_system_version` is aligned with the engine under test. It covers valid
 and invalid states, ambiguous gate resolution, missing dependencies, unresolved
-releases, failed validation, pending manual conditions, report aggregation and
-the absence of shell execution. Version tests create temporary git repositories
-and skip only when `git` is unavailable.
+releases, failed validation, pending manual conditions, the version/CHANGELOG
+guard, report aggregation and the absence of shell execution. Version and
+changelog-guard tests create temporary git repositories and skip only when `git`
+is unavailable.
 
 ## Known limitations
 
@@ -252,3 +286,7 @@ and skip only when `git` is unavailable.
 - The adapter runs `se validate` against the pinned engine as well as the
   product, so the engine checkout must be a coherent release. That is the
   intended "pin, don't float" behavior.
+- The version/CHANGELOG guard verifies presence and consistency, not whether the
+  bump kind matches the change size; that judgment stays with the author and
+  review. It also needs a resolvable `--base` commit, so it fails operationally
+  outside a git repository instead of silently skipping the check.

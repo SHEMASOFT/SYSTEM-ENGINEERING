@@ -134,7 +134,7 @@ artifacts, never edited by hand.
   `INTEGRATIONS/codex/README.md`, `INTEGRATIONS/deepseek/README.md`,
   `INTEGRATIONS/pi/README.md`, `INTEGRATIONS/hermes/README.md` — per-runtime notes.
 - `INTEGRATIONS/ci/README.md` — a different plane: a CI adapter that runs SE
-  governance (pinned release, `se validate`, declared gates) inside any provider.
-  SE decides; the provider enforces.
+  governance (pinned release, `se validate`, version/CHANGELOG guard, declared
+  gates) inside any provider. SE decides; the provider enforces.
 - `DOCS/reference/deepseek-harness-install.es.md` — guía paso a paso en español.
 - `DOCS/reference/work-modes.md` — when to run which mode.

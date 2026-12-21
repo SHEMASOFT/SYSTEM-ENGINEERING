@@ -1,0 +1,29 @@
+name: SE governance
+
+# Minimal caller for the reusable workflow shipped by SYSTEM-ENGINEERING.
+# Copy this file to `.github/workflows/se-governance.yml` in the product
+# repository and replace <SE-RELEASE-TAG> with the SE release tag that ships
+# the version/CHANGELOG guard and matches PROJECT.json.master_system_version.
+#
+# Enforcement boundary: this workflow produces the `se-governance` check. It
+# blocks a merge only when the product branch is protected and the check is
+# required. See INTEGRATIONS/ci/workflows/README.md.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  se-governance:
+    uses: SHEMASOFT/SYSTEM-ENGINEERING/.github/workflows/se-governance.yml@<SE-RELEASE-TAG>
+    # Optional overrides (defaults: SE repository SHEMASOFT/SYSTEM-ENGINEERING,
+    # project path ".", SE ref resolved from PROJECT.json):
+    # with:
+    #   se_repository: SHEMASOFT/SYSTEM-ENGINEERING
+    #   project_path: .
+    # Private SE repository: pass the read-only token.
+    # secrets:
+    #   SE_REPOSITORY_TOKEN: ${{ secrets.SE_REPOSITORY_TOKEN }}

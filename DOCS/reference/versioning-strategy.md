@@ -104,7 +104,9 @@ through `se close`, never by hand-editing the manifest and never through
 `se close` applies the bump, appends to the project `CHANGELOG.md` (Keep a
 Changelog), closes the `TASK`/`RUN`, runs the read-only `se reconcile` audit and
 persists the confirmed closure memory. While a project is `0.x`, SemVer allows
-incompatible changes in a `minor` bump. Full policy:
+incompatible changes in a `minor` bump. CI enforces the pair with the
+`changelog` adapter step (`se_ci_changelog.py`): a pull request that changes
+`PROJECT.json.version` must add the matching `CHANGELOG.md` entry. Full policy:
 [`project-versioning.md`](project-versioning.md).
 
 ## Deprecation

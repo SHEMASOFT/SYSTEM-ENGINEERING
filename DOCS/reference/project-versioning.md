@@ -61,6 +61,27 @@ project; `--json` emits an ASCII-safe `se.close/1` envelope. It never touches th
 Master System `VERSION`, never bypasses gates and never advances lifecycle or
 workflow state beyond the explicit `TASK`/`RUN` closure.
 
+## CI guard: version vs CHANGELOG
+
+`INTEGRATIONS/ci/scripts/se_ci_changelog.py` (adapter step `changelog`) guards
+the pair on every pull request:
+
+- compares `PROJECT.json.version` between `--base` and the working tree;
+- if the version changed, requires it to increase and requires `CHANGELOG.md` to
+  have one `## [<new version>]` entry with at least one change bullet;
+- if the version did not change, rejects newly added release headings whose
+  version is not the manifest version (`## [Unreleased]` is allowed);
+- skips a project introduced in the diff (absent at `--base`).
+
+It exits `1` on mismatch, `3` when it cannot check (git, base ref, manifest) and
+`0` on PASS, using the `se-ci.report/1` envelope. It never decides the bump kind
+or mutates the project. The reference workflow
+(`INTEGRATIONS/ci/workflows/se-governance.yml`, reusable
+`.github/workflows/se-governance.yml`) runs it after `se validate` and includes
+it in the aggregate verdict with
+`--expect version,validate,changelog,gate,doctor`. Setup steps:
+[`INTEGRATIONS/ci/workflows/README.md`](../../INTEGRATIONS/ci/workflows/README.md).
+
 ## Releases, tags and archives
 
 - `se release --project <dir> --version <X.Y.Z> --scope "..." --approve --by <actor>`
