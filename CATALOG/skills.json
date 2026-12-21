@@ -1,7 +1,47 @@
 {
   "catalog_version": "1",
-  "generated_at": "2026-12-19",
+  "generated_at": "2026-12-20",
   "skills": [
+    {
+      "id": "SK-0012",
+      "name": "project-versioning",
+      "purpose": "Política y flujo determinista de versionado SemVer 2.0.0 para proyectos gestionados por SYSTEM-ENGINEERING: clasifica el cambio (fix/feature/breaking), elige el bump (patch/minor/major/none), actualiza PROJECT.json.version y CHANGELOG.md (Keep a Changelog) con `se close`, y verifica con se validate/se reconcile sin tocar el VERSION del Master System.",
+      "category": "automation",
+      "source": "se-native",
+      "source_url": null,
+      "maintainer": "SHEMA",
+      "version": "0.1.0",
+      "license": "MIT",
+      "provenance": "se-native",
+      "supported_runtimes": [
+        "opencode",
+        "claude-code",
+        "codex",
+        "deepseek",
+        "pi",
+        "hermes",
+        "antigravity"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "filesystem.read",
+        "filesystem.search"
+      ],
+      "risk_level": "low",
+      "validation_status": "validated",
+      "installation_state": "installed",
+      "path": "SKILLS/project-versioning",
+      "skill_md_path": "SKILLS/project-versioning/SKILL.md",
+      "skill_json_path": "SKILLS/project-versioning/SKILL.json",
+      "restrictions": [
+        "NO modificar el VERSION del Master System ni ejecutar release_master.py desde esta Skill",
+        "NO auto-aprobar gates ni transiciones; se transition y se orchestrate siguen siendo explícitos",
+        "NO reescribir entradas históricas del CHANGELOG.md ni inventar versiones o releases",
+        "NO usar CalVer, pre-release ni build metadata sin ADR y cambio de esquema",
+        "NO hacer push ni merge a main sin autorización explícita"
+      ],
+      "skill_kind": "workflow"
+    },
     {
       "id": "SK-0010",
       "name": "architecture-decision-gate",

@@ -34,3 +34,22 @@ Every version bump MUST be executed through `SCRIPTS/release_master.py --bump <p
 3. **Managed workspaces:** every `MANAGED` `PROJECT.json` under `PROJECTS/*` and `DOCS/initiatives/*` (`master_system_version`).
 4. **Generated artifacts & provenance:** `.opencode/adapter-manifest.json` regeneration and `DOCS/coverage-baseline.json` + `DOCS/coverage-baseline.log.jsonl` rebase.
 5. **Enforcement:** `python3 SCRIPTS/release_master.py --check --ci` runs in CI and fails (exit 1) on any drift across these active surfaces; historical records (ADRs, prior changelog entries, AEO historical session logs, and CI fixtures) are never rewritten.
+
+## Project versioning
+
+Managed projects carry their own semantic version in `PROJECT.json.version` (`X.Y.Z`),
+independent of the Master System `VERSION` and `master_system_version`. The closed,
+automated flow is `se close` (deterministic, idempotent, ASCII-safe `--json` envelope):
+
+- `--bump patch|minor|major|none` selects the bump (default: `patch` when a supplied
+  `TASK`/`RUN` actually changes, `none` on a no-op re-close); `--no-bump` remains an
+  alias for `--bump none`;
+- every bump appends a dated entry to the project `CHANGELOG.md` (Keep a Changelog
+  1.1.0, sections `Added`/`Changed`/`Deprecated`/`Removed`/`Fixed`/`Security`;
+  `--section` overrides the default derived from the bump kind);
+- `se release --project ... --version <X.Y.Z>` remains the governed release record
+  (`REL-*`, gate G7) and `se archive` bundles the manifest version.
+
+See [`project-versioning.md`](project-versioning.md) for the bump policy, change
+classification and evidence rules, and the `project-versioning` skill (`SK-0012`)
+for the procedure.

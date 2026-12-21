@@ -87,6 +87,26 @@ does not run the full suite itself; CI does that on the resulting pull request.
 | 0.4.0 | 1 (decision, config, domain, task, requirement, agent) | planned (ADR-0015 applied) | Distribution layer introduced (CHECKPOINT-001) |
 | 0.3.x | 1 | none | pre-distribution |
 
+## Project versioning
+
+Each managed project versions itself (`PROJECT.json.version`, SemVer `X.Y.Z`)
+through `se close`, never by hand-editing the manifest and never through
+`release_master.py` (which owns only the Master System `VERSION`):
+
+| Change | Bump | CHANGELOG section |
+|--------|------|-------------------|
+| Backward-compatible fix | `patch` | `Fixed` |
+| Backward-compatible feature | `minor` | `Added` |
+| Breaking change (`>= 1.0.0`) or explicit `1.0.0` | `major` | `Changed` |
+| Security fix | `patch` (or the matching size) | `Security` |
+| Docs/chore without behavior change | `none` | — |
+
+`se close` applies the bump, appends to the project `CHANGELOG.md` (Keep a
+Changelog), closes the `TASK`/`RUN`, runs the read-only `se reconcile` audit and
+persists the confirmed closure memory. While a project is `0.x`, SemVer allows
+incompatible changes in a `minor` bump. Full policy:
+[`project-versioning.md`](project-versioning.md).
+
 ## Deprecation
 
 - Assets are deprecated (kept but flagged) before removal (ADR-0019).

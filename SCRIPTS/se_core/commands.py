@@ -3602,7 +3602,9 @@ def cmd_close(args) -> int:
             state=args.state,
             summary=args.summary,
             next_step=getattr(args, "next_step", None),
+            bump=getattr(args, "bump", None),
             bump_version=not getattr(args, "no_bump", False),
+            section=getattr(args, "section", None),
             by=args.by or "agent",
             tags=args.tags.split(",") if args.tags else None,
             dry_run=getattr(args, "dry_run", False),
@@ -3618,9 +3620,12 @@ def cmd_close(args) -> int:
         print(f"se.close/1{marker} | project={result['project_id']} | status={result['status']}")
         version = result["version"]
         if version["bumped"]:
-            print(f"Version: {version['before']} -> {version['after']} (project patch)")
+            print(f"Version: {version['before']} -> {version['after']} (project {version['kind']})")
         else:
-            print("Version: not bumped")
+            print(f"Version: not bumped ({version.get('reason')})")
+        changelog = result.get("changelog") or {}
+        if version["bumped"] and changelog.get("changed"):
+            print(f"Changelog: {changelog['path']} ({changelog['section']})")
         flows = result["flows"]
         if flows["task"]:
             print(f"Flow: task {flows['task']['id']} -> {flows['task']['status']}")

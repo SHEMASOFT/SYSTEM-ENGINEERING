@@ -1,9 +1,14 @@
 {
   "model": "nvidia/nemotron-3-ultra-550b-a55b",
   "tools": [
+    "skill:architecture-decision-gate",
     "skill:checkpoint-release",
     "skill:dbg-systematic",
+    "skill:documentation-maintenance",
+    "skill:project-versioning",
     "skill:rev-adversarial",
+    "skill:session-closure",
+    "skill:spike-and-dogfood",
     "skill:verification-review",
     "skill:visual-frontend-engineering",
     "skill:work-mode-selection",
@@ -29,7 +34,7 @@
       ],
       "args": [],
       "env": {
-        "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}"
+        "CONTEXT7_API_KEY": "${CONTEXT7_API_KEY}"
       }
     },
     "filesystem": {

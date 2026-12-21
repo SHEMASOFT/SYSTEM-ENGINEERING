@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "created_at": "2026-12-19T13:31:49Z",
+  "created_at": "2026-12-21T03:03:52Z",
   "description": "Document coverage baseline for SYSTEM-ENGINEERING. Tracks document identity by content hash to detect loss vs growth vs moves.",
   "minimums": {
     "reference": 30
@@ -81,7 +81,7 @@
       },
       {
         "path": "DOCS/reference/deepseek-harness-install.es.md",
-        "hash": "094bce1ee457bb8d"
+        "hash": "ffe1e2913fa18bf0"
       },
       {
         "path": "DOCS/reference/development-workflow.md",
@@ -156,6 +156,10 @@
         "hash": "75c329abc24895d5"
       },
       {
+        "path": "DOCS/reference/project-versioning.md",
+        "hash": "e2713fb68baa5596"
+      },
+      {
         "path": "DOCS/reference/repo-maintenance.md",
         "hash": "e5f35c9c352a0772"
       },
@@ -197,11 +201,11 @@
       },
       {
         "path": "DOCS/reference/versioning-strategy.md",
-        "hash": "c341256e49da333e"
+        "hash": "afe3ac376e285156"
       },
       {
         "path": "DOCS/reference/versioning.md",
-        "hash": "759ca07104b2dddb"
+        "hash": "a0fb603d05389ee0"
       },
       {
         "path": "DOCS/reference/visual-frontend-engineering.md",

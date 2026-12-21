@@ -59,7 +59,10 @@ secuencia verificable, clasificando cada afirmación.
    - **CONFLICTING**: la evidencia apunta en direcciones opuestas; resolver antes de cerrar.
 7. **RISKS**: listar riesgos reales con mitigación; riesgos de diseño no son defectos.
 8. **GIT STATE**: reportar siempre el estado Git (HEAD, dirty, cambios) aunque no se
-   commitée; registrar NO COMMIT/NO PUSH salvo autorización explícita.
+   commitée; registrar NO COMMIT/NO PUSH salvo autorización explícita. Para el
+   inventario de ramas, PRs/revisiones, coherencia de versión y delta no liberado, usar
+   la checklist de `DOCS/reference/repo-maintenance.md` (§3): la complementa, no la
+   sustituye.
 9. **STATUS**: PASS / PARTIAL / BLOCKED / FAIL según los criterios de validación.
 10. **NEXT STEP**: qué sigue (próximo checkpoint, decisiones pendientes).
 

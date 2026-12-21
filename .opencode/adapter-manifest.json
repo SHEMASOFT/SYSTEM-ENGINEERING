@@ -150,6 +150,7 @@
       "skills/dbg-systematic/SKILL.md": "742e8ce2bf48e276efa7361f2491ed0e864763ae74b059f4afdebd771c4cdef5",
       "skills/documentation-maintenance/SKILL.md": "15d794435cec55d74abe581f31a82b2914b16c558a48bfee4c3b054dd6c51966",
       "skills/impl-tdd/SKILL.md": "a4d39e50c9f05a7dab081df0ccff9737b6b86d6d5aad424700b4cf2f3d25d8c8",
+      "skills/project-versioning/SKILL.md": "0f6c061364356b81efee97c9512f9f874b3fca2ddf904061e561822f8944f402",
       "skills/rev-adversarial/SKILL.md": "89472405ec3d46da3dacce177455fc7f5155688b1229ec77fece8a3b80907b8e",
       "skills/session-closure/SKILL.md": "e6ec421d4a2f9fde829d48267f3478ff843166b1c1428162fe861021813effe7",
       "skills/spike-and-dogfood/SKILL.md": "3b2671993171d7f92cdc7db128b7cfb5016731915640a67ce0af5d54827c5bee",
@@ -161,7 +162,7 @@
       "agents": 12,
       "commands": 27,
       "policies": 9,
-      "skills": 11
+      "skills": 12
     },
     "generator": "se_core.opencode"
   },
@@ -432,6 +433,12 @@
         "type": "skill"
       },
       {
+        "description": "Skill project-versioning",
+        "format": "markdown",
+        "path": ".opencode/skills/project-versioning/SKILL.md",
+        "type": "skill"
+      },
+      {
         "description": "Skill rev-adversarial",
         "format": "markdown",
         "path": ".opencode/skills/rev-adversarial/SKILL.md",
@@ -617,6 +624,7 @@
       "skills/dbg-systematic/SKILL.md",
       "skills/documentation-maintenance/SKILL.md",
       "skills/impl-tdd/SKILL.md",
+      "skills/project-versioning/SKILL.md",
       "skills/rev-adversarial/SKILL.md",
       "skills/session-closure/SKILL.md",
       "skills/spike-and-dogfood/SKILL.md",
