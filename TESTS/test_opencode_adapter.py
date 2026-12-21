@@ -76,7 +76,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.generate_to(Path(tmp))
             self.assertEqual(result["status"], "PASS")
-            self.assertEqual(result["counts"]["skills"], 11)
+            self.assertEqual(result["counts"]["skills"], 12)
             skill_files = {
                 p.parent.name: p.name for p in (Path(tmp) / "skills").glob("*/*")
             }
@@ -89,6 +89,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
                     "visual-frontend-engineering": "SKILL.md",
                     "dbg-systematic": "SKILL.md",
                     "documentation-maintenance": "SKILL.md",
+                    "project-versioning": "SKILL.md",
                     "rev-adversarial": "SKILL.md",
                     "session-closure": "SKILL.md",
                     "spike-and-dogfood": "SKILL.md",
@@ -102,8 +103,9 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
             self.generate_to(Path(tmp))
             for name in ("architecture-decision-gate", "checkpoint-release", "verification-review",
                          "visual-frontend-engineering", "dbg-systematic",
-                         "documentation-maintenance", "rev-adversarial", "session-closure",
-                         "spike-and-dogfood", "impl-tdd", "work-mode-selection"):
+                         "documentation-maintenance", "project-versioning", "rev-adversarial",
+                         "session-closure", "spike-and-dogfood", "impl-tdd",
+                         "work-mode-selection"):
                 generated = (Path(tmp) / "skills" / name / "SKILL.md").read_bytes()
                 canonical = Path(support.REPO_ROOT) / "SKILLS" / name / "SKILL.md"
                 self.assertEqual(
@@ -122,7 +124,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
             self.assertEqual(errors, [], f"{errors}")
             self.assertEqual(config["adapter_id"], "opencode")
             self.assertEqual(config["target"], "opencode")
-            self.assertEqual(len(config["output"]["artifacts"]), 65)
+            self.assertEqual(len(config["output"]["artifacts"]), 66)
 
     def test_capabilities_declared(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -176,7 +178,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.generate_to(Path(tmp))
             paths = {entry["path"] for entry in result["files"]}
-            self.assertEqual(len(paths), 65)
+            self.assertEqual(len(paths), 66)
             self.assertIn("adapter-manifest.json", paths)
             self.assertIn("AGENTS.md", paths)
 
@@ -203,7 +205,7 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
             self.assertEqual(result["status"], "PASS")
             self.assertTrue(result["dry_run"])
             self.assertEqual(list(Path(tmp).rglob("*")), [])
-            self.assertEqual(len(result["files"]), 65)
+            self.assertEqual(len(result["files"]), 66)
 
     def test_never_writes_into_projects(self):
         schemas = support.schemas()
@@ -222,9 +224,9 @@ class OpenCodeAdapterGenerationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.generate_to(Path(tmp))
             config = json.loads((Path(tmp) / "adapter-manifest.json").read_text(encoding="utf-8"))
-            self.assertEqual(len(config["output"]["generated_files"]), 64)
+            self.assertEqual(len(config["output"]["generated_files"]), 65)
             hashes = config["metadata"]["content_hashes"]
-            self.assertEqual(len(hashes), 64)
+            self.assertEqual(len(hashes), 65)
             for rel, digest in hashes.items():
                 content = (Path(tmp) / rel).read_bytes()
                 import hashlib

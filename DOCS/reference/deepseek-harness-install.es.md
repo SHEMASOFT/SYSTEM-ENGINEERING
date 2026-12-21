@@ -40,7 +40,7 @@ Escribe **tres cosas** en la raíz del proyecto:
 ```
 AGENTS.local.md               ← quiénes son los 12 roles y 27 comandos
 .dsh\se.patch.yml             ← el overlay con un preset por rol
-.dsh\skills\<skill>\SKILL.md  ← las 11 skills de SE
+.dsh\skills\<skill>\SKILL.md  ← las 12 skills de SE
 ```
 
 Para ver qué haría sin escribir nada:
@@ -153,7 +153,7 @@ Select-String -Path .dsh\se.patch.yml -Pattern "id: preset-" | Measure-Object
 Get-ChildItem .dsh\skills -Directory | Measure-Object
 ```
 
-Esperado: `YAML OK`, **12** presets, **11** skills.
+Esperado: `YAML OK`, **12** presets, **12** skills.
 
 ---
 
@@ -193,7 +193,7 @@ No borres nada fuera de esas dos rutas: SE no escribe en tu `$DSH_HOME`.
 - [ ] `se doctor` sin FAIL
 - [ ] `se adapter deepseek` sin errores
 - [ ] `dsh --patch .dsh/se.patch.yml` carga
-- [ ] 12 presets y 11 skills presentes
+- [ ] 12 presets y 12 skills presentes
 - [ ] Preset `shema-ai-coordinador` seleccionable
 - [ ] MCP montados en `mcp-manager`
 - [ ] Modelo decidido (global o por sesión)

@@ -556,10 +556,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_close.add_argument("--state", default="COMPLETED",
                          choices=["COMPLETED", "FAILED", "BLOCKED", "CANCELLED"],
                          help="Final RUN state (used with --run)")
-    p_close.add_argument("--summary", help="Closure summary (recorded in the memory and RUN notes)")
+    p_close.add_argument("--summary", help="Closure summary (recorded in CHANGELOG, RUN notes and memory)")
     p_close.add_argument("--next", dest="next_step", help="Next step recorded in the memory")
-    p_close.add_argument("--no-bump", action="store_true",
-                         help="Do not bump the project version patch")
+    p_close_bump = p_close.add_mutually_exclusive_group()
+    p_close_bump.add_argument(
+        "--bump",
+        choices=["patch", "minor", "major", "none"],
+        default=None,
+        help="Project SemVer bump (default: patch when a flow changes, none on a no-op re-close)",
+    )
+    p_close_bump.add_argument("--no-bump", action="store_true",
+                              help="Do not bump the project version (alias for --bump none)")
+    p_close.add_argument(
+        "--section",
+        choices=["added", "changed", "deprecated", "removed", "fixed", "security"],
+        help="CHANGELOG.md section (default: derived from the bump kind)",
+    )
     p_close.add_argument("--by", default="agent", help="Actor recorded in the memory")
     p_close.add_argument("--tags", help="Comma-separated memory tags")
     p_close.add_argument("--idempotency-key", help="Replay-safe key for the memory write")

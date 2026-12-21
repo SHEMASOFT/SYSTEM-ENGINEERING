@@ -26,6 +26,7 @@ CANONICAL_SKILLS = [
     "dbg-systematic",
     "documentation-maintenance",
     "impl-tdd",
+    "project-versioning",
     "rev-adversarial",
     "session-closure",
     "spike-and-dogfood",

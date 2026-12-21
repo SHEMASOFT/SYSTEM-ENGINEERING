@@ -1,0 +1,63 @@
+{
+  "schema_version": "1",
+  "skill_id": "SK-0012",
+  "name": "project-versioning",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Cierre del ciclo de versionado SemVer 2.0.0 de proyectos gestionados por SYSTEM-ENGINEERING: clasificar el cambio (fix/feature/breaking), elegir bump (patch/minor/major/none), actualizar PROJECT.json.version y CHANGELOG.md (Keep a Changelog) con `se close`, y verificar con `se validate`/`se reconcile` sin tocar el VERSION del Master System.",
+  "skill_kind": "workflow",
+  "scope": {
+    "target": "project",
+    "description": "Versionado SemVer y changelog de proyectos gestionados al cerrar tareas o preparar releases"
+  },
+  "restrictions": [
+    "NO modificar el VERSION del Master System ni ejecutar release_master.py desde esta Skill",
+    "NO auto-aprobar gates ni transiciones; se transition y se orchestrate siguen siendo explícitos",
+    "NO reescribir entradas históricas del CHANGELOG.md ni inventar versiones o releases",
+    "NO usar CalVer, pre-release ni build metadata sin ADR y cambio de esquema",
+    "NO hacer push ni merge a main sin autorización explícita"
+  ],
+  "usage_rules": [
+    {
+      "rule": "Usar `se close` como único paso determinista para bumpear PROJECT.json.version, escribir CHANGELOG.md, cerrar TASK/RUN, auditar con se reconcile y persistir memoria."
+    },
+    {
+      "rule": "Elegir el bump por el tipo de cambio (fix=patch, feature=minor, breaking=major; docs/chore=none) y verificar con se close --dry-run antes de escribir."
+    }
+  ],
+  "capabilities": {
+    "required": [
+      "filesystem.read",
+      "filesystem.search"
+    ],
+    "optional": [
+      "structured.reasoning",
+      "documentation.lookup"
+    ]
+  },
+  "constraints": {
+    "write": "allowed"
+  },
+  "triggers": {
+    "keywords": [
+      "version",
+      "versionado",
+      "versioning",
+      "semver",
+      "bump",
+      "changelog",
+      "release",
+      "patch",
+      "minor",
+      "major"
+    ],
+    "task_types": [
+      "release",
+      "versioning"
+    ]
+  },
+  "metadata": {
+    "version_introduced": "0.17.0",
+    "adapter": "opencode"
+  }
+}
