@@ -545,6 +545,17 @@ def build_parser() -> argparse.ArgumentParser:
                              help="Exit 1 on WARN as well as FAIL")
     p_reconcile.set_defaults(func=commands.cmd_reconcile)
 
+    # repo (read-only local vs GitHub repository state, support command)
+    p_repo = sub.add_parser(
+        "repo",
+        help="Read-only local vs GitHub repo state: branch, open PRs, unmerged branches (se.repo/1)",
+    )
+    p_repo.add_argument("--root", default=None, help="Repository checkout to inspect (default: SE repository root)")
+    p_repo.add_argument("--no-fetch", action="store_true", help="Skip git fetch --prune before comparing")
+    p_repo.add_argument("--no-github", action="store_true", help="Skip GitHub PR lookup (local state only)")
+    p_repo.add_argument("--json", action="store_true", help="Emit se.repo/1 as ASCII-safe JSON")
+    p_repo.set_defaults(func=commands.cmd_repo)
+
     # close (deterministic task/session closure, support command)
     p_close = sub.add_parser(
         "close",

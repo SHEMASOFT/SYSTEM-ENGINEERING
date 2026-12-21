@@ -3541,6 +3541,27 @@ def cmd_ceremony(args) -> int:
     return 0
 
 
+def cmd_repo(args) -> int:
+    """Read-only local vs GitHub repository state (``se.repo/1``)."""
+    from .repo_state import RepoStateError, collect_repo_state, render_text
+
+    root = Path(args.root).expanduser() if getattr(args, "root", None) else repo_root()
+    try:
+        state = collect_repo_state(
+            root,
+            fetch=not getattr(args, "no_fetch", False),
+            github=not getattr(args, "no_github", False),
+        )
+    except RepoStateError as exc:
+        print(f"FAIL: {exc}")
+        return 3
+    if wants_json(args):
+        print(json.dumps(state, indent=2, ensure_ascii=True))
+    else:
+        print(render_text(state))
+    return 0
+
+
 def cmd_reconcile(args) -> int:
     """Read-only deterministic document/governance drift audit (`se.reconcile/1`)."""
     from .reconcile import SCHEMA, reconcile_project

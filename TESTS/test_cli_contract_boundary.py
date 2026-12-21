@@ -52,6 +52,7 @@ DECLARED_SUPPORT = frozenset(
         "intelligence",  # inspects the intelligence/observability surface
         "memory",  # reads and writes persistent memory
         "reconcile",  # read-only deterministic document/governance drift audit
+        "repo",  # read-only local vs GitHub branch/PR preflight (se.repo/1)
         "resume",  # resumes work from a stored session
         "run",  # runs a declared pipeline step
         "setup",  # install + adapter + MCP + doctor, one command for newcomers
@@ -125,6 +126,19 @@ class CliContractBoundaryTests(unittest.TestCase):
             overlap,
             [],
             f"both declared as support and in the contract: {overlap}",
+        )
+
+    def test_declared_support_commands_are_documented(self):
+        readme = (support.REPO_ROOT / "COMMANDS" / "README.md").read_text(
+            encoding="utf-8"
+        )
+        missing = sorted(
+            name for name in DECLARED_SUPPORT if f"`{name}`" not in readme
+        )
+        self.assertEqual(
+            missing,
+            [],
+            f"declared support command(s) missing from COMMANDS/README.md: {missing}",
         )
 
     def test_the_readme_documents_every_declared_support_command(self):

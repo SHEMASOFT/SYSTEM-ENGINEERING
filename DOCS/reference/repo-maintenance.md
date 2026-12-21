@@ -53,6 +53,22 @@ current contract numbers and leave the snapshot evidence untouched.
 Run what applies and cite the output. Without network access, mark the GitHub items as
 **NOT VERIFIED** instead of inferring them.
 
+### 3.0 Quick preflight (before starting any task)
+
+```powershell
+python SCRIPTS/se.py repo
+```
+
+Read-only report (`se.repo/1` with `--json`) that refreshes remote refs with
+`git fetch --prune`, compares local branches with `origin/main` and GitHub, lists
+open PRs with their URLs, flags the PR that belongs to the current branch and
+prints guidance: if the current branch already has an open PR, add commits to that
+branch instead of opening another PR; check other open PRs for overlap before
+creating a new branch or PR. `--no-fetch` works offline, `--no-github` limits the
+report to local state and `--root <checkout>` inspects another repository. The
+REST snippet in 3.2 remains for details `se repo` does not expose (reviews,
+checks).
+
 ### 3.1 Branches, merged and unmerged
 
 ```powershell
@@ -110,6 +126,7 @@ next release, not an edited changelog.
 | Mechanism | What it already does | Use it for |
 |---|---|---|
 | `se adapter <runtime>` | Generates agents, commands and skills deterministically | The real counts behind any documented number |
+| `se repo` | Read-only local vs GitHub state: branch, open PRs, unmerged branches, guidance | Pre-task check before creating a branch or PR |
 | `se validate` | Schemas, agents, domains and documentation coverage | Post-edit validation |
 | `se doctor` | 21 checks, including host-path provenance | Repository health |
 | `release_master.py --check` | Version reference consistency | Version coherence |
