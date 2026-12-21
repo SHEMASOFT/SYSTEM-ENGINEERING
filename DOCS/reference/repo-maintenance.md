@@ -27,6 +27,15 @@ Status: living document. Update it when the commands or the release flow change.
 - **Reports classify their claims.** Use `VERIFIED` (executed, reproducible output),
   `REPORTED` (stated by someone else) and `INFERRED`/`DESIGN-ONLY` (reasoned or
   proposed). Never present a proposal as completed work.
+- **Register enumerated items completely.** When a change adds a first-class item
+  that code enumerates (runtime target, CI adapter step, command, skill, integration),
+  update every surface that lists it in the same PR: its per-item README, the
+  reference table, the index and a completeness test that reads the source of truth
+  (`global_adapters.SUPPORTED`, `se_ci_report.py` defaults, ...) and fails when a
+  surface misses the item. Do not rely on review to catch an omission: Antigravity
+  shipped as the 7th runtime target without `INTEGRATIONS/antigravity/README.md` or
+  its rows in `DOCS/reference/adapters.md`; `TESTS/test_adapter_docs_completeness.py`
+  now guards that surface. New enumerated items must ship with an equivalent guard.
 
 ## 2. Living vs historical documents
 
@@ -43,6 +52,22 @@ current contract numbers and leave the snapshot evidence untouched.
 
 Run what applies and cite the output. Without network access, mark the GitHub items as
 **NOT VERIFIED** instead of inferring them.
+
+### 3.0 Quick preflight (before starting any task)
+
+```powershell
+python SCRIPTS/se.py repo
+```
+
+Read-only report (`se.repo/1` with `--json`) that refreshes remote refs with
+`git fetch --prune`, compares local branches with `origin/main` and GitHub, lists
+open PRs with their URLs, flags the PR that belongs to the current branch and
+prints guidance: if the current branch already has an open PR, add commits to that
+branch instead of opening another PR; check other open PRs for overlap before
+creating a new branch or PR. `--no-fetch` works offline, `--no-github` limits the
+report to local state and `--root <checkout>` inspects another repository. The
+REST snippet in 3.2 remains for details `se repo` does not expose (reviews,
+checks).
 
 ### 3.1 Branches, merged and unmerged
 
@@ -101,6 +126,7 @@ next release, not an edited changelog.
 | Mechanism | What it already does | Use it for |
 |---|---|---|
 | `se adapter <runtime>` | Generates agents, commands and skills deterministically | The real counts behind any documented number |
+| `se repo` | Read-only local vs GitHub state: branch, open PRs, unmerged branches, guidance | Pre-task check before creating a branch or PR |
 | `se validate` | Schemas, agents, domains and documentation coverage | Post-edit validation |
 | `se doctor` | 21 checks, including host-path provenance | Repository health |
 | `release_master.py --check` | Version reference consistency | Version coherence |

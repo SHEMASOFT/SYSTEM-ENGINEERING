@@ -33,6 +33,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 if str(ENGINE_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(ENGINE_SCRIPTS))
 
+import se_ci_changelog  # noqa: E402
 import se_ci_doctor  # noqa: E402
 import se_ci_gate  # noqa: E402
 import se_ci_version  # noqa: E402
@@ -495,6 +496,251 @@ class DoctorTests(AdapterTest):
         self.assertEqual(report["status"], STATUS_OPERATIONAL_ERROR)
 
 
+@unittest.skipUnless(shutil.which("git"), "git is required for changelog guard tests")
+class ChangelogTests(AdapterTest):
+    def make_repo(self, fixture="project-valid", subdir=""):
+        repo = Path(tempfile.mkdtemp(prefix="changelog-repo-", dir=self.root))
+        project = repo / subdir if subdir else repo
+        project.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(FIXTURES / fixture, project, dirs_exist_ok=True)
+        self.git(repo, "init", "-q")
+        self.git(repo, "config", "user.email", "ci@example.invalid")
+        self.git(repo, "config", "user.name", "CI")
+        self.git(repo, "add", ".")
+        self.git(repo, "commit", "-q", "-m", "base")
+        return repo, project
+
+    def set_version(self, project: Path, version: str) -> None:
+        manifest = project / "PROJECT.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["version"] = version
+        manifest.write_text(
+            json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n"
+        )
+
+    def set_changelog(self, project: Path, text: str) -> None:
+        (project / "CHANGELOG.md").write_text(
+            text, encoding="utf-8", newline="\n"
+        )
+
+    def guard(self, project, base="HEAD", *extra):
+        return self.script(
+            "se_ci_changelog.py",
+            "--project",
+            project,
+            "--base",
+            base,
+            "--json",
+            *extra,
+        )
+
+    def test_no_version_change_passes(self):
+        _, project = self.make_repo()
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+        self.assertEqual(report["status"], STATUS_PASS)
+        self.assertEqual(report["step"], "changelog")
+        self.assertFalse(report["details"]["version_changed"])
+        self.assertEqual(report["details"]["base_version"], "1.0.0")
+        self.assertEqual(report["details"]["head_version"], "1.0.0")
+
+    def test_bump_with_matching_changelog_passes(self):
+        _, project = self.make_repo()
+        self.set_version(project, "1.1.0")
+        self.set_changelog(
+            project,
+            "# Changelog\n\n## [Unreleased]\n\n## [1.1.0] - 2026-12-21\n\n"
+            "### Added\n\n- Export endpoint.\n",
+        )
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+        self.assertEqual(report["status"], STATUS_PASS)
+        self.assertTrue(report["details"]["version_changed"])
+        self.assertEqual(report["details"]["bump"], "minor")
+
+    def test_bump_without_changelog_fails(self):
+        _, project = self.make_repo()
+        self.set_version(project, "1.0.1")
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_VALIDATION)
+        self.assertEqual(report["status"], "FAIL")
+        self.assertEqual(report["findings"][0]["code"], "CHANGELOG_MISSING")
+
+    def test_bump_without_matching_entry_fails(self):
+        _, project = self.make_repo()
+        self.set_version(project, "1.1.0")
+        self.set_changelog(
+            project,
+            "# Changelog\n\n## [1.0.0] - 2026-01-01\n\n### Added\n\n- Old.\n",
+        )
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_VALIDATION)
+        self.assertEqual(report["findings"][0]["code"], "CHANGELOG_ENTRY_MISSING")
+
+    def test_bump_with_empty_entry_fails(self):
+        _, project = self.make_repo()
+        self.set_version(project, "1.0.1")
+        self.set_changelog(
+            project, "# Changelog\n\n## [1.0.1] - 2026-12-21\n\n### Fixed\n"
+        )
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_VALIDATION)
+        self.assertEqual(report["findings"][0]["code"], "CHANGELOG_ENTRY_EMPTY")
+
+    def test_bump_downgrade_fails(self):
+        _, project = self.make_repo()
+        self.set_version(project, "0.9.0")
+        self.set_changelog(
+            project,
+            "# Changelog\n\n## [0.9.0] - 2026-12-21\n\n### Fixed\n\n- Down.\n",
+        )
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_VALIDATION)
+        codes = [item["code"] for item in report["findings"]]
+        self.assertIn("VERSION_NOT_INCREASED", codes)
+
+    def test_orphan_changelog_heading_fails(self):
+        _, project = self.make_repo()
+        self.set_changelog(
+            project,
+            "# Changelog\n\n## [1.1.0] - 2026-12-21\n\n### Added\n\n- Ahead.\n",
+        )
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_VALIDATION)
+        self.assertEqual(report["findings"][0]["code"], "CHANGELOG_VERSION_MISMATCH")
+
+    def test_backfill_current_version_passes(self):
+        _, project = self.make_repo()
+        self.set_changelog(
+            project,
+            "# Changelog\n\n## [1.0.0] - 2026-12-21\n\n### Added\n\n- Initial.\n",
+        )
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+        self.assertEqual(report["status"], STATUS_PASS)
+
+    def test_project_introduced_in_diff_is_not_guarded(self):
+        repo = Path(tempfile.mkdtemp(prefix="changelog-new-", dir=self.root))
+        self.git(repo, "init", "-q")
+        self.git(repo, "config", "user.email", "ci@example.invalid")
+        self.git(repo, "config", "user.name", "CI")
+        (repo / "marker.txt").write_text("base\n", encoding="utf-8")
+        self.git(repo, "add", "marker.txt")
+        self.git(repo, "commit", "-q", "-m", "base")
+        shutil.copytree(FIXTURES / "project-valid", repo / "product")
+        process = self.guard(repo / "product")
+        report = parse_json(process)
+        self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+        self.assertFalse(report["details"]["applicable"])
+        self.assertEqual(report["details"]["reason"], "PROJECT_NOT_IN_BASE")
+
+    def test_subdirectory_project_is_supported(self):
+        _, project = self.make_repo(subdir="product")
+        self.set_version(project, "1.0.1")
+        self.set_changelog(
+            project,
+            "# Changelog\n\n## [1.0.1] - 2026-12-21\n\n### Fixed\n\n- Fix.\n",
+        )
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+        self.assertEqual(report["status"], STATUS_PASS)
+
+    def test_invalid_base_ref_is_operational(self):
+        _, project = self.make_repo()
+        process = self.guard(project, "does-not-exist")
+        report = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_OPERATIONAL)
+        self.assertEqual(report["status"], STATUS_OPERATIONAL_ERROR)
+        self.assertEqual(report["findings"][0]["code"], "BASE_REF")
+
+    def test_project_outside_git_is_operational(self):
+        project = self.fixture("project-valid")
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_OPERATIONAL)
+        self.assertEqual(report["findings"][0]["code"], "GIT_REPOSITORY")
+
+    def test_invalid_head_version_fails(self):
+        _, project = self.make_repo()
+        self.set_version(project, "not-a-version")
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_VALIDATION)
+        self.assertEqual(report["findings"][0]["code"], "VERSION_INVALID")
+
+    def test_accepts_manifest_file_as_project(self):
+        _, project = self.make_repo()
+        process = self.guard(project / "PROJECT.json")
+        self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+
+    def test_release_heading_parser(self):
+        text = (
+            "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- Pending.\n\n"
+            "## [1.2.0] - 2026-12-21\n\n### Added\n\n- Feature.\n\n"
+            "## [v1.1.0]\n\n### Fixed\n\n- Fix.\n"
+        )
+        entries = se_ci_changelog.release_entries(text)
+        self.assertEqual([entry["version"] for entry in entries], ["1.2.0", "1.1.0"])
+        self.assertTrue(se_ci_changelog.has_entry_content(entries[0]["body"]))
+        self.assertTrue(se_ci_changelog.has_entry_content(entries[1]["body"]))
+
+    def test_changelog_written_by_se_close_passes_guard(self):
+        _, project = self.make_repo()
+        self.set_version(project, "1.1.0")
+        from se_core.close import update_changelog
+
+        result = update_changelog(
+            project,
+            "1.1.0",
+            section="Added",
+            entry="Export endpoint (TASK-0001).",
+            date="2026-12-21",
+        )
+        self.assertTrue(result["written"])
+        process = self.guard(project)
+        report = parse_json(process)
+        self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+        self.assertEqual(report["status"], STATUS_PASS)
+
+    def test_workflow_templates_include_the_guard(self):
+        template = (CI_DIR / "workflows" / "se-governance.yml").read_text(encoding="utf-8")
+        reusable = (ROOT / ".github" / "workflows" / "se-governance.yml").read_text(
+            encoding="utf-8"
+        )
+        caller = (CI_DIR / "workflows" / "se-governance-caller.yml").read_text(
+            encoding="utf-8"
+        )
+        for text in (template, reusable):
+            self.assertIn("se_ci_changelog.py", text)
+            self.assertIn("--expect version,validate,changelog,gate,doctor", text)
+            self.assertIn("fetch-depth: 0", text)
+        self.assertIn("workflow_call", reusable)
+        self.assertIn("se_ci_changelog.py", reusable)
+        self.assertIn(
+            "SHEMASOFT/SYSTEM-ENGINEERING/.github/workflows/se-governance.yml@",
+            caller,
+        )
+        try:
+            import yaml
+        except Exception:
+            return
+        for path, text in (
+            (CI_DIR / "workflows" / "se-governance.yml", template),
+            (ROOT / ".github" / "workflows" / "se-governance.yml", reusable),
+            (CI_DIR / "workflows" / "se-governance-caller.yml", caller),
+        ):
+            self.assertIsInstance(yaml.safe_load(text), dict, path)
+
+
 class ReportTests(AdapterTest):
     def write_step(self, step, status, exit_code, **extra):
         payload = {
@@ -542,6 +788,41 @@ class ReportTests(AdapterTest):
         summary = parse_json(process)
         self.assertEqual(process.returncode, EXIT_VALIDATION)
         self.assertEqual(summary["status"], "FAIL")
+
+    def test_changelog_guard_failure_is_reported(self):
+        self.write_step("version", "PASS", 0)
+        self.write_step("validate", "PASS", 0)
+        self.write_step(
+            "changelog",
+            "FAIL",
+            1,
+            findings=[
+                {
+                    "severity": "FAIL",
+                    "code": "CHANGELOG_ENTRY_MISSING",
+                    "message": "missing entry",
+                }
+            ],
+        )
+        self.write_step("gate", "PASS", 0)
+        self.write_step("doctor", "INFO", 0)
+        process = self.report("version", "validate", "changelog", "gate", "doctor")
+        summary = parse_json(process)
+        self.assertEqual(process.returncode, EXIT_VALIDATION)
+        self.assertEqual(summary["status"], "FAIL")
+        self.assertIn("changelog", [step["step"] for step in summary["steps"]])
+
+    def test_changelog_step_passes_when_included(self):
+        self.write_step("version", "PASS", 0)
+        self.write_step("validate", "PASS", 0)
+        self.write_step("changelog", "PASS", 0)
+        self.write_step("gate", "PASS", 0)
+        self.write_step("doctor", "INFO", 0)
+        process = self.report("version", "validate", "changelog", "gate", "doctor")
+        summary = parse_json(process)
+        self.assertEqual(process.returncode, 0, process.stdout)
+        self.assertEqual(summary["status"], "PASS")
+        self.assertIn("changelog", [step["step"] for step in summary["steps"]])
 
     def test_manual_pending_is_not_a_success(self):
         self.write_step("version", "PASS", 0)

@@ -27,6 +27,11 @@ On Windows use `python` (not `python3`).
 
 ## Workflow
 
+0. Before starting, run `python SCRIPTS/se.py repo`. It compares local branches
+   with GitHub (`git fetch --prune` plus open pull requests) and tells you if the
+   branch you are about to touch already has an open PR: in that case add commits
+   to that branch instead of opening another one. Check other open PRs for file
+   overlap before creating a new branch.
 1. Branch from `main` (`feat/...`, `fix/...`, `docs/...`).
 2. Keep each pull request focused on one topic.
 3. Run the three commands above before pushing.

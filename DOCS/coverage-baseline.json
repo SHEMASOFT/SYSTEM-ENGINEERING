@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "created_at": "2026-12-21T03:03:52Z",
+  "created_at": "2026-12-21T05:07:34Z",
   "description": "Document coverage baseline for SYSTEM-ENGINEERING. Tracks document identity by content hash to detect loss vs growth vs moves.",
   "minimums": {
     "reference": 30
@@ -13,7 +13,7 @@
       },
       {
         "path": "DOCS/reference/adapters.md",
-        "hash": "ac24581032cbf822"
+        "hash": "79e6809c49579299"
       },
       {
         "path": "DOCS/reference/architecture.md",
@@ -157,11 +157,11 @@
       },
       {
         "path": "DOCS/reference/project-versioning.md",
-        "hash": "e2713fb68baa5596"
+        "hash": "db9b5b851b3dabfd"
       },
       {
         "path": "DOCS/reference/repo-maintenance.md",
-        "hash": "e5f35c9c352a0772"
+        "hash": "7c2c96a4e4fa0ed5"
       },
       {
         "path": "DOCS/reference/resolver-conflicto-commands-py.md",
@@ -201,11 +201,11 @@
       },
       {
         "path": "DOCS/reference/versioning-strategy.md",
-        "hash": "afe3ac376e285156"
+        "hash": "47eafbfc01ae33f3"
       },
       {
         "path": "DOCS/reference/versioning.md",
-        "hash": "a0fb603d05389ee0"
+        "hash": "20801cedb7069705"
       },
       {
         "path": "DOCS/reference/visual-frontend-engineering.md",

@@ -23,6 +23,10 @@ on:
         description: "Project path inside the product checkout"
         required: false
         default: "."
+      base_ref:
+        description: "Git ref the version/CHANGELOG guard compares against (default: PR base or default branch)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -43,6 +47,9 @@ jobs:
     steps:
       - name: Checkout product
         uses: actions/checkout@v4
+        with:
+          # Full history so the PR base commit is available to the version guard.
+          fetch-depth: 0
 
       - name: Resolve SE release ref
         id: release
@@ -155,6 +162,21 @@ jobs:
             --se-root .se-engine \
             --json --output "$SE_REPORTS/validate.json"
 
+      - name: Version vs CHANGELOG guard
+        id: changelog
+        if: always() && steps.version.outcome == 'success'
+        env:
+          SE_BASE_REF: ${{ github.event.inputs.base_ref || github.event.pull_request.base.sha || format('origin/{0}', github.event.repository.default_branch) }}
+        run: |
+          if [ ! -f .se-engine/INTEGRATIONS/ci/scripts/se_ci_changelog.py ]; then
+            echo "::error::the pinned SE release does not include se_ci_changelog.py; pin PROJECT.json master_system_version to a release that ships the versioning guard"
+            exit 3
+          fi
+          python .se-engine/INTEGRATIONS/ci/scripts/se_ci_changelog.py \
+            --project "$SE_PROJECT_PATH" \
+            --base "$SE_BASE_REF" \
+            --json --output "$SE_REPORTS/changelog.json"
+
       - name: Evaluate declared gates
         id: gate
         if: always() && steps.version.outcome == 'success'
@@ -188,6 +210,7 @@ jobs:
           set +e
           python .se-engine/INTEGRATIONS/ci/scripts/se_ci_report.py \
             --input-dir "$SE_REPORTS" \
+            --expect version,validate,changelog,gate,doctor \
             --output "$SE_REPORTS/summary.md"
           status=$?
           set -e
