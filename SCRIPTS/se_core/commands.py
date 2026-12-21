@@ -3541,6 +3541,23 @@ def cmd_ceremony(args) -> int:
     return 0
 
 
+def cmd_affected(args) -> int:
+    """Read-only targeted test selection from changed files (``se.affected/1``)."""
+    from .affected import AffectedError, render_text, select_affected
+
+    root = Path(args.root).expanduser() if getattr(args, "root", None) else repo_root()
+    try:
+        plan = select_affected(root, base=getattr(args, "base", None))
+    except AffectedError as exc:
+        print(f"FAIL: {exc}")
+        return 3
+    if wants_json(args):
+        print(json.dumps(plan, indent=2, ensure_ascii=True))
+    else:
+        print(render_text(plan))
+    return 0
+
+
 def cmd_repo(args) -> int:
     """Read-only local vs GitHub repository state (``se.repo/1``)."""
     from .repo_state import RepoStateError, collect_repo_state, render_text

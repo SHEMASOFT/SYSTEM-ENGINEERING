@@ -127,6 +127,7 @@ next release, not an edited changelog.
 |---|---|---|
 | `se adapter <runtime>` | Generates agents, commands and skills deterministically | The real counts behind any documented number |
 | `se repo` | Read-only local vs GitHub state: branch, open PRs, unmerged branches, guidance | Pre-task check before creating a branch or PR |
+| `se affected` | Read-only targeted test selection from changed files (`se.affected/1`) | Inner loop: run only the impacted tests; full suite before a PR |
 | `se validate` | Schemas, agents, domains and documentation coverage | Post-edit validation |
 | `se doctor` | 21 checks, including host-path provenance | Repository health |
 | `release_master.py --check` | Version reference consistency | Version coherence |
@@ -161,3 +162,29 @@ evidence. For follow-up across sessions use `topic_key` `docs-debt-<area>` or
 `release-debt`, scope `global`, and confirm persistence with `se memory query` before
 declaring the closure. `se memory get` requires `--project`; without it, confirm with
 `query`/`search`.
+
+## 7. Targeted tests during work
+
+Do not run the full suite on every iteration. `se affected` maps the changed files
+(committed since `--base`, default `origin/main`, plus staged, unstaged and untracked)
+to the tests that reference them and prints the exact `unittest` command(s):
+
+```powershell
+python SCRIPTS/se.py affected            # report + commands
+python SCRIPTS/se.py affected --json     # se.affected/1
+```
+
+Rules:
+
+- During the inner loop, run the selected tests, plus `se validate` and `se doctor`
+  when contracts, adapters or `DOCS/reference` change.
+- When the change touches shared test helpers (`TESTS/support.py`, `TESTS/run_tests.py`)
+  or core CLI/contract plumbing (`SCRIPTS/se.py`, `cli.py`, `commands.py`, `schemas.py`,
+  `paths.py`, `SCHEMAS/`, `COMMANDS/commands.json`), `se affected` recommends the full
+  suite instead of a partial selection.
+- Before opening or updating a pull request, always run the full suite:
+  `python TESTS/run_tests.py`. On multi-core machines add `--jobs N` (for example
+  `--jobs 4`) to shard test modules across parallel subprocesses; the default is
+  sequential (`--jobs 1`), which is what CI runs.
+- The selection is conservative (explicit rules + text references) but partial by
+  design: it is a navigation aid, never a substitute for the pre-PR full run.

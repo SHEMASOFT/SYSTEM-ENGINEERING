@@ -23,6 +23,9 @@ python SCRIPTS/se.py validate    # must be PASS
 python TESTS/run_tests.py        # must be OK
 ```
 
+On multi-core machines `python TESTS/run_tests.py --jobs 4` runs the same suite in
+parallel shards (default `--jobs 1`, the sequential CI behaviour).
+
 On Windows use `python` (not `python3`).
 
 ## Workflow
@@ -34,8 +37,12 @@ On Windows use `python` (not `python3`).
    overlap before creating a new branch.
 1. Branch from `main` (`feat/...`, `fix/...`, `docs/...`).
 2. Keep each pull request focused on one topic.
-3. Run the three commands above before pushing.
-4. Open a pull request against `main`. CI runs `doctor`, `validate` and the full
+3. While iterating, run `python SCRIPTS/se.py affected` and run only the tests it
+   selects for the changed files. It recommends the full suite when the change
+   touches shared test helpers or core plumbing.
+4. Run the three commands above before pushing. Before opening or updating a pull
+   request, always run the full suite (`python TESTS/run_tests.py`).
+5. Open a pull request against `main`. CI runs `doctor`, `validate` and the full
    test suite on Linux and Windows.
 
 ## Rules CI enforces

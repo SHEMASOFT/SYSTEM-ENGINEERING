@@ -40,6 +40,7 @@ DECLARED_SUPPORT = frozenset(
     {
         "adapter",  # generates tool artifacts from the contracts
         "adopt",  # adopts an existing project into the managed layout
+        "affected",  # read-only targeted test selection from changed files (se.affected/1)
         "audit",  # read-only reproducible AEO identifier audit (support command)
         "ceremony",  # reports the ceremony floor for a project profile
         "close",  # deterministic task/session closure (version bump + flows + docs audit + memory)
