@@ -796,6 +796,51 @@
     return id;
   }
 
+  var MANUAL_GATE_GUIDE = {
+    "G1.5": {
+      es: "Confirmas que revisaste el descubrimiento (discovery.json, objetivo, alcance e incógnitas) y autorizas pasar a PLANIFICACIÓN.",
+      en: "You confirm you reviewed discovery (discovery.json, objective, scope and unknowns) and authorize moving to PLANNING."
+    },
+    "G3.5": {
+      es: "Confirmas que revisaste los requisitos y el plan de tareas y autorizas pasar a IMPLEMENTACIÓN (ACTIVE).",
+      en: "You confirm you reviewed requirements and task plan and authorize moving to implementation (ACTIVE)."
+    },
+    "G5.3": {
+      es: "Confirmas que revisaste las pruebas, evidencias (EVD) y resultados de verificación y apruebas pasar a ACEPTACIÓN.",
+      en: "You confirm you reviewed tests, evidence (EVD) and verification results and approve moving to ACCEPTANCE."
+    },
+    "G6.3": {
+      es: "Confirmas la aceptación final del dueño (UAT) y autorizas la liberación del producto (RELEASED).",
+      en: "You confirm owner acceptance (UAT) and authorize releasing the product (RELEASED)."
+    },
+    "G8.3": {
+      es: "Confirmas que el monitoreo y las alertas operativas están definidos para pasar a OPERACIÓN (OPERATING).",
+      en: "You confirm monitoring and alerting are defined before moving to OPERATING."
+    }
+  };
+
+  function manualConditionGuide(cid) {
+    var entry = MANUAL_GATE_GUIDE[cid];
+    if (!entry) return "";
+    return currentLang === "en" ? entry.en : entry.es;
+  }
+
+  function gatePhaseLabel(phase, attestedRecord) {
+    if (phase === "COMPLETED") {
+      if (attestedRecord && attestedRecord.at) {
+        return currentLang === "en" ? "Attested" : "Atestado";
+      }
+      return currentLang === "en" ? "Completed" : "Completado";
+    }
+    if (phase === "CURRENT") {
+      return currentLang === "en" ? "Current step" : "Paso actual";
+    }
+    if (phase === "FUTURE") {
+      return currentLang === "en" ? "Future stage" : "Etapa futura";
+    }
+    return "";
+  }
+
   function executeAction(actionId, item, projectRel) {
     var token = getToken();
     if (!token) {
@@ -828,7 +873,7 @@
       if (by === null) return;
       if (by.trim()) params.by = by.trim();
     } else if (actionId === "transition.attest") {
-      // action_params comes from read_model.build_attention: { to, conditions[], context[] }
+      // action_params comes from read_model.build_attention: { from, to, gate_id, gate_name, conditions[], context[] }
       var ap = item && item.action_params;
       if (!ap || !ap.to || !ap.conditions || !ap.conditions.length) {
         alert("Faltan parámetros de transición: to y conditions son obligatorios.");
@@ -837,22 +882,43 @@
       params.to = ap.to;
       params.conditions = ap.conditions;
 
-      // Show context to the human so they are attesting to
+      // Show clear transition + plain-language meaning of each manual condition
       var ctx = ap.context || [];
       var detailLines = ctx.map(function (c) {
-        return "- " + (c.id || "?") + ": " + (c.description || c.detail || "sin descripción");
+        var guide = manualConditionGuide(c.id);
+        var line = "- " + (c.id || "?") + ": " + (c.description || c.detail || "sin descripción");
+        if (guide) line += "\n  → " + guide;
+        return line;
       }).join("\n");
-      var msg = "Confirmar attest para la transición a " + ap.to + ".\nCondiciones:\n" + detailLines +
-        "\n\nEscribe 'ATTEST' para confirmar (mayúsculas requeridas):";
-      var attest = prompt(msg, "");
+
+      var flowLabel = (ap.from ? (ap.from + " → ") : "") + ap.to;
+      var gateHeader = ap.gate_id ? (" (" + ap.gate_id + (ap.gate_name ? " · " + ap.gate_name : "") + ")") : "";
+      var defaultReason = (currentLang === "en"
+        ? "Owner attestation for " + flowLabel + " (" + ap.conditions.join(", ") + "): reviewed and approved."
+        : "Atestación humana " + ap.conditions.join(", ") + " (" + flowLabel + "): revisado y aprobado.");
+
+      var reasonPrompt = (currentLang === "en"
+        ? "Attestation reason for " + projectRel + "\nTransition: " + flowLabel + gateHeader + "\n\nConditions:\n" + detailLines + "\n\nWrite the attestation reason to record in PROJECT.json:"
+        : "Motivo de atestación para " + projectRel + "\nTransición: " + flowLabel + gateHeader + "\n\nQué estás certificando:\n" + detailLines + "\n\nEscribe el motivo que quedará registrado en PROJECT.json:");
+      var reason = prompt(reasonPrompt, defaultReason);
+      if (reason === null) return;
+      if (!reason.trim()) {
+        alert(currentLang === "en" ? "Attestation cancelled: a reason is required." : "Attest cancelado: se requiere un motivo.");
+        return;
+      }
+      params.attest = reason.trim();
+
+      var confirmMsg = (currentLang === "en"
+        ? "Confirm human attestation for " + flowLabel + gateHeader + ".\nConditions: " + ap.conditions.join(", ") + "\n\nType 'ATTEST' to confirm (uppercase required):"
+        : "Confirmar firma humana para " + flowLabel + gateHeader + ".\nCondiciones: " + ap.conditions.join(", ") + "\n\nEscribe 'ATTEST' para confirmar (mayúsculas requeridas):");
+      var attest = prompt(confirmMsg, "");
       if (attest === null) return;
       if (attest !== "ATTEST") {
         alert("Attest cancelado: se esperaba 'ATTEST' exacto.");
         return;
       }
-      params.attest = "confirmed";
 
-      var by = prompt("by (opcional, identificación del humano):", "");
+      var by = prompt(currentLang === "en" ? "Signed by (optional, human identifier):" : "Firmado por (opcional, ej. tu usuario Owner):", ap.owner || "");
       if (by === null) return;
       if (by.trim()) params.by = by.trim();
     }
@@ -863,7 +929,7 @@
       // The attention title reads "RUN RUN-0001 blocked": a pattern like
       // /RUN ([^-\s]+)/ matches the word "RUN" and drops the id. Prefer the
       // evidence path ("runs/RUN-0001.json") and match the id shape directly.
-      run: ((item.evidence || "").match(/RUN-\d+/) || item.title.match(/RUN-\d+/) || [""])[0],
+      run: ((item.evidence || "").match(/RUN-\d+/) || (item.title || "").match(/RUN-\d+/) || [""])[0],
       params: params,
       idempotency_key: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : ("k-" + Date.now())
     };
@@ -882,6 +948,9 @@
     }).then(function(res){
       var out = JSON.stringify(res.body, null, 2);
       alert("HTTP " + res.status + "\n" + out);
+      if (res.status >= 200 && res.status < 300) {
+        go(state.view || "project", state.project || projectRel);
+      }
     }).catch(function(e){
       alert("Error: " + e.message);
     });
@@ -1192,18 +1261,41 @@
   /* Gate detail. `evaluated` distinguishes a per-project verdict (full matrix
      entry: status, conditions, conflicts) from the framework definition shown
      on the overview, which carries no per-project verdict. */
-  function gateDetailNode(gt, evaluated) {
-    var kids = [kv([
+  function gateDetailNode(gt, evaluated, projectCtx) {
+    var phase = gt.lifecycle_phase || "";
+    var attRec = gt.attested_record || null;
+    var rows = [
       [__t("drawer.gateId"), el("span", { class: "mono", text: gt.id || "—" })],
       [__t("drawer.gateName"), gt.name || "—"],
       [__t("drawer.gateFlow"), el("span", { class: "mono",
         text: (gt.from_state || "?") + " → " + (gt.to_state || "?") })]
-    ])];
+    ];
+    if (evaluated && phase && phase !== "UNKNOWN") {
+      rows.push([
+        currentLang === "en" ? "Lifecycle phase" : "Fase en ciclo de vida",
+        el("span", { class: "gate-phase-badge gate-phase-badge-" + phase, text: gatePhaseLabel(phase, attRec) })
+      ]);
+    }
+    var kids = [kv(rows)];
 
     if (!evaluated) {
       kids.push(el("p", { class: "muted", style: "font-size:12px;margin-top:10px",
         text: __t("drawer.gateNotEvaluated") }));
       return el("div", {}, kids);
+    }
+
+    if (phase === "COMPLETED" && attRec) {
+      kids.push(el("h3", { class: "drawer-sub", text: currentLang === "en" ? "Recorded attestation" : "Atestación registrada" }));
+      kids.push(kv([
+        [currentLang === "en" ? "Signed by" : "Firmado por", attRec.by || "—"],
+        [currentLang === "en" ? "Date (UTC)" : "Fecha (UTC)", attRec.at ? String(attRec.at).slice(0, 19).replace("T", " ") : "—"],
+        [currentLang === "en" ? "Reason" : "Motivo", attRec.attestation || "—"]
+      ]));
+    } else if (phase === "FUTURE") {
+      kids.push(el("p", { class: "muted", style: "font-size:12px;margin-top:10px",
+        text: currentLang === "en"
+          ? "This gate applies once the project reaches " + (gt.from_state || "?") + ". No action is required yet."
+          : "Esta puerta aplica al llegar al estado " + (gt.from_state || "?") + ". Todavía no requiere acción ni atestación." }));
     }
 
     var gstatus = get("status.value", gt);
@@ -1221,6 +1313,50 @@
     kids.push(conds.length ? el("ul", { class: "list" }, conds.map(conditionNode))
                            : el("p", { class: "muted", text: __t("drawer.noConditions") }));
 
+    var manualConds = gt.manual || [];
+    var failingConds = gt.failing || [];
+    if (phase === "CURRENT" && manualConds.length) {
+      var guides = manualConds.map(function (c) {
+        var gText = manualConditionGuide(c.id);
+        return gText ? (c.id + ": " + gText) : "";
+      }).filter(Boolean);
+      if (guides.length) {
+        kids.push(el("h3", { class: "drawer-sub", text: currentLang === "en" ? "What this attestation certifies" : "Qué certifica esta atestación" }));
+        kids.push(bullets(guides));
+      }
+      if (!failingConds.length && projectCtx && projectCtx.projectRel) {
+        kids.push(el("div", { style: "margin-top:12px" }, [
+          el("button", {
+            type: "button",
+            class: "btn btn-small",
+            text: (currentLang === "en" ? "Attest transition " : "Atestar transición ") + (gt.from_state || "?") + " → " + (gt.to_state || "?"),
+            onclick: function () {
+              closeDrawer();
+              executeAction("transition.attest", {
+                title: (gt.id || "") + " " + (gt.name || ""),
+                evidence: "se gate --gate " + (gt.id || ""),
+                expected_revision: projectCtx.manifestSha || null,
+                action_params: {
+                  from: gt.from_state,
+                  to: gt.to_state,
+                  gate_id: gt.id,
+                  gate_name: gt.name,
+                  owner: projectCtx.owner || "",
+                  conditions: manualConds.map(function (c) { return c.id; }).filter(Boolean),
+                  context: manualConds
+                }
+              }, projectCtx.projectRel);
+            }
+          })
+        ]));
+      } else if (failingConds.length) {
+        kids.push(el("p", { class: "muted", style: "font-size:12px;margin-top:8px",
+          text: currentLang === "en"
+            ? "Resolve the FAIL conditions above before attesting this transition."
+            : "Resuelve primero las condiciones en FAIL antes de firmar esta atestación." }));
+      }
+    }
+
     var conflicts = (gt.envelope_conflicts && gt.envelope_conflicts.value) || [];
     if (conflicts.length) {
       kids.push(el("h3", { class: "drawer-sub", text: __t("drawer.gateConflicts") }));
@@ -1231,8 +1367,8 @@
     return el("div", {}, kids);
   }
 
-  function openGateDrawer(gt, evaluated, trigger) {
-    openDrawer(__t("drawer.gateTitle") + " · " + (gt.id || ""), gateDetailNode(gt, evaluated), trigger);
+  function openGateDrawer(gt, evaluated, trigger, projectCtx) {
+    openDrawer(__t("drawer.gateTitle") + " · " + (gt.id || ""), gateDetailNode(gt, evaluated, projectCtx), trigger);
   }
 
   function openRecordDrawer(type, relPath, recs, trigger) {
@@ -1957,13 +2093,29 @@
 
     // --- gate matrix -------------------------------------------------
     var gates = (d.gates && d.gates.matrix && d.gates.matrix.value) || [];
+    var projCtxForGates = {
+      projectRel: d.rel_path || relPath,
+      manifestSha: get("manifest.sha256.value", d) || null,
+      owner: get("manifest.data.value.owner", d) || get("identity.value.owner", d) || ""
+    };
     g.appendChild(el("div", { class: "col-12" }, [
       panel(__t("detail.gateMatrixTitle"), __t("detail.gateMatrixSub"), [
         el("div", { class: "gate-grid" }, gates.map(function (gt) {
           var gstatus = (gt.status || {}).value;
           var eStatus = (gt.envelope_status || {}).value;
           var conflicts = (gt.envelope_conflicts || {}).value || [];
-          var card = el("div", { class: "gate gate-" + gt.health }, [
+          var phase = gt.lifecycle_phase || "";
+          var attRec = gt.attested_record || null;
+          var phaseClass = (phase && phase !== "UNKNOWN") ? (" gate-phase-" + phase) : "";
+          var phaseRow = (phase && phase !== "UNKNOWN")
+            ? el("div", { class: "gate-phase-row" }, [
+                el("span", { class: "gate-phase-badge gate-phase-badge-" + phase, text: gatePhaseLabel(phase, attRec) }),
+                (phase === "COMPLETED" && attRec && attRec.by)
+                  ? el("span", { class: "muted", text: attRec.by + (attRec.at ? " · " + String(attRec.at).slice(0, 10) : "") })
+                  : null
+              ])
+            : null;
+          var card = el("div", { class: "gate gate-" + gt.health + phaseClass }, [
             el("div", { class: "gate-head" }, [
               el("span", { class: "gate-id", text: gt.id }),
               gstatus ? statusChip(gstatus)
@@ -1974,6 +2126,7 @@
             ]),
             el("div", { class: "gate-name", text: gt.name || "" }),
             el("div", { class: "gate-flow", text: (gt.from_state || "?") + " -> " + (gt.to_state || "?") }),
+            phaseRow,
             conflicts.length
               ? el("div", { class: "li-sub", style: "margin-top:6px;color:var(--H-BLOCKED)",
                             text: conflicts.join("; ") })
@@ -1983,7 +2136,7 @@
             }))
           ]);
           return clickable(card, function () {
-            openGateDrawer(gt, true, card);
+            openGateDrawer(gt, true, card, projCtxForGates);
           }, __t("drawer.openGate") + " " + gt.id);
         })),
         el("p", { class: "muted", style: "margin-top:12px;font-size:12px",
@@ -2335,6 +2488,10 @@
 
   // Plain-language explanation of what an attention item means and what to do.
   function attentionExplain(i) {
+    if (i && i.area === "gate" && i.action_params && i.action_params.conditions && i.action_params.conditions.length) {
+      var guide = manualConditionGuide(i.action_params.conditions[0]);
+      if (guide) return guide;
+    }
     var sev = i.severity;
     var es = {
       BLOCKED: "Este elemento está bloqueado. No se puede avanzar hasta resolverlo.",

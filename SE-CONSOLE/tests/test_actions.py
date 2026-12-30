@@ -1073,6 +1073,8 @@ class ActionSurfaceUITests(unittest.TestCase):
         self.assertIn("/api/action", js)
         self.assertIn("X-SE-Console-Token", js)
         self.assertIn("sessionStorage", js)
+        self.assertIn("MANUAL_GATE_GUIDE", js)
+        self.assertIn("gate-phase-badge", js)
         # the token must never be persisted beyond the session
         self.assertNotIn('localStorage.setItem("se-console-token"', js)
         # the copy claiming the console cannot act must be gone
@@ -1091,6 +1093,122 @@ class ActionSurfaceUITests(unittest.TestCase):
         js = self._asset("/assets/console.js")
         self.assertIn("/RUN-\\d+/", js)
         self.assertNotIn("item.title.match(/RUN (", js)
+
+
+class LifecycleAwareGateAttentionTests(unittest.TestCase):
+    """Verify SE-CONSOLE distinguishes past attested, current, and future gates."""
+
+    def _sample_gates(self) -> list[dict]:
+        return [
+            {
+                "id": "G1",
+                "name": "DISCOVERY COMPLETE",
+                "from_state": "DISCOVERY",
+                "to_state": "PLANNING",
+                "failing": [],
+                "manual": [{"id": "G1.5", "description": "Discovery reviewed", "status": "MANUAL"}],
+            },
+            {
+                "id": "G3",
+                "name": "PLAN READY",
+                "from_state": "PLANNING",
+                "to_state": "ACTIVE",
+                "failing": [],
+                "manual": [{"id": "G3.5", "description": "Plan reviewed", "status": "MANUAL"}],
+            },
+            {
+                "id": "G5",
+                "name": "VERIFICATION PASSED",
+                "from_state": "VERIFICATION",
+                "to_state": "ACCEPTANCE",
+                "failing": [],
+                "manual": [{"id": "G5.3", "description": "Verification reviewed", "status": "MANUAL"}],
+            },
+            {
+                "id": "G6",
+                "name": "ACCEPTANCE",
+                "from_state": "ACCEPTANCE",
+                "to_state": "RELEASED",
+                "failing": [{"id": "G6.1", "description": "UAT passing", "status": "FAIL"}],
+                "manual": [{"id": "G6.3", "description": "Owner acceptance", "status": "MANUAL"}],
+            },
+        ]
+
+    def test_verification_state_surfaces_only_current_g5_and_hides_past_g1_g3_and_future_g6(self):
+        gates = self._sample_gates()
+        declared = [
+            {
+                "from": "DISCOVERY",
+                "to": "PLANNING",
+                "gates": ["G1"],
+                "at": "2026-09-23T13:36:15Z",
+                "by": "moise",
+                "attestation": "Discovery reviewed.",
+            },
+            {
+                "from": "PLANNING",
+                "to": "ACTIVE",
+                "gates": ["G2", "G3"],
+                "at": "2026-09-24T02:15:11Z",
+                "by": "moise",
+                "attestation": "Plan reviewed.",
+            },
+        ]
+        att = read_model.build_attention(
+            gates=gates,
+            review={},
+            records={},
+            discovery={"present": True, "schema_valid": True},
+            deep_env={"warnings": []},
+            manifest_v={"ok": True, "errors": []},
+            manifest_sha="sha-demo",
+            lifecycle_state="VERIFICATION",
+            declared_transitions=declared,
+        )
+
+        phases = {g["id"]: g["lifecycle_phase"] for g in gates}
+        self.assertEqual(
+            phases,
+            {"G1": "COMPLETED", "G3": "COMPLETED", "G5": "CURRENT", "G6": "FUTURE"},
+        )
+        self.assertEqual(gates[0]["attested_record"]["by"], "moise")
+        self.assertEqual(gates[1]["attested_record"]["by"], "moise")
+        self.assertIsNone(gates[2]["attested_record"])
+
+        gate_items = [i for i in att["items"] if i["area"] == "gate"]
+        self.assertEqual(len(gate_items), 1)
+        self.assertIn("G5.3", gate_items[0]["title"])
+        self.assertEqual(gate_items[0]["actions"], ["transition.attest"])
+        self.assertEqual(gate_items[0]["action_params"]["from"], "VERIFICATION")
+        self.assertEqual(gate_items[0]["action_params"]["to"], "ACCEPTANCE")
+        self.assertEqual(gate_items[0]["action_params"]["conditions"], ["G5.3"])
+
+    def test_current_gate_with_failing_condition_disables_attest_button_until_resolved(self):
+        gates = [
+            {
+                "id": "G6",
+                "name": "ACCEPTANCE",
+                "from_state": "ACCEPTANCE",
+                "to_state": "RELEASED",
+                "failing": [{"id": "G6.1", "description": "UAT passing", "status": "FAIL"}],
+                "manual": [{"id": "G6.3", "description": "Owner acceptance", "status": "MANUAL"}],
+            },
+        ]
+        att = read_model.build_attention(
+            gates=gates,
+            review={},
+            records={},
+            discovery={"present": True, "schema_valid": True},
+            deep_env={"warnings": []},
+            manifest_v={"ok": True, "errors": []},
+            lifecycle_state="ACCEPTANCE",
+            declared_transitions=[],
+        )
+        gate_items = [i for i in att["items"] if i["area"] == "gate"]
+        manual_items = [i for i in gate_items if "G6.3" in i["title"]]
+        self.assertEqual(len(manual_items), 1)
+        self.assertEqual(manual_items[0]["actions"], [])
+        self.assertIn("Resolve failing conditions", manual_items[0]["detail"])
 
 
 if __name__ == "__main__":
