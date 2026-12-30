@@ -36,14 +36,14 @@
       sourceNote: "Fuente canónica: SYSTEM.json, VERSION, MASTER SYSTEM/MANIFEST.json"
     },
     health: {
-      title: "Salud del sistema",
-      sub: "Veredicto de se doctor, sin recalcular",
-      checkNote: "cada check se lista abajo, sin agregar",
-      explain: "Cuántas comprobaciones del sistema están bien (PASS), avisan (WARN) o fallan (FAIL). Muestra si el sistema de ingeniería necesita atención.",
-      evidenceNote: "De dónde sale cada dato: medido directamente (OBSERVED), calculado (DERIVED) o no disponible (UNKNOWN).",
-      focusTitle: "Checks que requieren atención",
-      fix: "Arreglar",
-      fixIntro: "La consola no ejecuta arreglos por su cuenta. Copie estos comandos en una terminal y vuelva a verificar.",
+      title: "Estado general del sistema",
+      sub: "Comprobaciones automáticas de SYSTEM-ENGINEERING",
+      checkNote: "cada verificación se muestra sin agrupar",
+      explain: "Resumen rápido: cuántas comprobaciones están bien (PASS), avisan (WARN) o fallan (FAIL).",
+      evidenceNote: "Cada dato conserva su origen real (activa «Vista avanzada» para ver etiquetas técnicas).",
+      focusTitle: "Elementos que requieren revisión",
+      fix: "Ver cómo arreglar",
+      fixIntro: "La consola no ejecuta arreglos por su cuenta. Copia estos comandos en una terminal y vuelve a verificar.",
       fixCheck: "Diagnosticar de nuevo",
       fixApply: "Reinstalar y regenerar adapters",
       fixDocs: "Si el fallo es de documentación, rebase el baseline de coverage"
@@ -59,13 +59,13 @@
       helper: "`declarado` viene de COMMANDS/commands.json; `invocable ahora` incluye un sondeo real del motor. Se muestran por separado a propósito."
     },
     capabilities: {
-      title: "Capacidades",
-      sub: "se capabilities",
+      title: "Herramientas y capacidades",
+      sub: "Qué servicios están listos para ayudarte",
       state: "estado",
       available: "disponibles",
       providers: "proveedores",
-      explain: "Qué sabe hacer el sistema de ingeniería: las capacidades disponibles para comprobar y avanzar el trabajo.",
-      callout: "La capacidad es una propiedad del proveedor, no un campo del proyecto: la consola no la superpone al ciclo de vida."
+      explain: "Herramientas conectadas al sistema para validar, analizar y automatizar el trabajo de tus proyectos.",
+      callout: "Las capacidades pertenecen al entorno, no a un proyecto individual."
     },
     inventory: {
       title: "Inventario de contratos",
@@ -76,20 +76,20 @@
       state: "estado"
     },
     lifecycle: {
-      title: "Ciclo de vida y gates",
-      sub: "Definición del framework (CORE/)",
-      statesLabel: "estados: ",
-      explain: "Las etapas por las que pasa un proyecto; un gate es una compuerta que debe abrirse para avanzar."
+      title: "Cómo avanza un proyecto",
+      sub: "Las 9 fases y puertas de control (G0–G8)",
+      statesLabel: "Fases: ",
+      explain: "Todo proyecto sigue estas fases en orden. Cada puerta (G0–G8) es un control de calidad antes de pasar a la siguiente; haz clic en cualquiera para ver qué exige."
     },
     components: {
-      agentsTitle: "Componentes: agentes y skills",
+      agentsTitle: "Agentes registrados",
       agentsCount: "agentes",
       skillsCount: "skills",
       id: "id",
       role: "rol / descripción",
       source: "fuente",
       skillsTitle: "Skills",
-      policiesTitle: "Componentes: políticas y dominios",
+      policiesTitle: "Skills, políticas, dominios y comandos",
       policiesCount: "políticas",
       domainsCount: "dominios",
       policiesHeading: "Políticas",
@@ -98,38 +98,38 @@
     },
     projects: {
       title: "Proyectos",
-      explain: "Los proyectos registrados y su estado de salud. Cada tarjeta indica en qué punto está el proyecto y si está gestionado.",
+      explain: "Tus proyectos registrados, en qué fase se encuentran y qué paso sigue para cada uno.",
       flowTitle: "Recorrido del proyecto",
-      flowHelp: "Las 9 fases son las del marco (lifecycle/states). El punto marca dónde está el proyecto ahora; las ya recorridas están completas.",
+      flowHelp: "El punto marcado muestra tu fase actual; las anteriores ya están completadas.",
       managedCount: "gestionado(s)",
       unmanagedCount: "no gestionado(s)",
       location: "en PROJECTS/",
-      honesty: "Un proyecto sin PROJECT.json se declara UNMANAGED; nunca se inventa su estado.",
-      lifecycle: "ciclo de vida: ",
-      unmanagedExplain: "Proyecto sin gestión: no se vigila ni avanza por gates. Solo se muestra tal cual, sin inventar su estado.",
+      honesty: "Un proyecto sin PROJECT.json aparece como UNMANAGED (no se inventa su estado).",
+      lifecycle: "Fase: ",
+      unmanagedExplain: "Este directorio no tiene archivo PROJECT.json, así que no se vigila por fases.",
       changeLogo: "Cambiar logo del proyecto",
       // Friendly one-line summaries (T3). They only re-word what the engine
       // returned; the contract verdict (PASS/WARN/FAIL/UNKNOWN/MANUAL and the
       // gate/state ids) is shown verbatim on purpose.
-      gateOk: "El gate {gate} está en PASS: el proyecto puede avanzar.",
-      gateOkTo: "El gate {gate} está en PASS: el proyecto puede avanzar hacia {to}.",
-      gateWarn: "El gate {gate} está en {status}: requiere revisión antes de avanzar.",
-      gateWarnTo: "El gate {gate} está en {status}: requiere revisión antes de avanzar hacia {to}.",
-      gateFail: "El gate {gate} está en {status}: el proyecto no puede avanzar hasta resolverlo.",
-      gateFailTo: "El gate {gate} está en {status}: el proyecto no puede avanzar hacia {to} hasta resolverlo.",
-      gateUnknown: "No se pudo determinar el estado del proyecto (UNKNOWN): el motor no devolvió un veredicto.",
-      countsPass: "Los {pass} gates evaluados pasan (PASS): el proyecto no tiene bloqueos conocidos.",
-      countsWarn: "Ningún gate falla, pero {warn} tienen condiciones pendientes de decisión humana (MANUAL).",
-      countsFail: "Hay {fail} gates que no pasan (FAIL) y {warn} con pendientes (MANUAL): el proyecto tiene bloqueos registrados.",
-      countsUnknown: "No se pudo evaluar {unknown} gates (UNKNOWN): su estado no se infiere.",
-      memoryTitle: "Mi nota para este proyecto",
-      memorySub: "Guarda aquí qué estás haciendo, qué sigue y qué falta: lo que leas meses después al volver.",
-      currentFocusLabel: "Estás en:",
+      gateOk: "El control {gate} está aprobado (PASS): el proyecto puede avanzar.",
+      gateOkTo: "El control {gate} está aprobado (PASS): el proyecto puede avanzar hacia {to}.",
+      gateWarn: "El control {gate} está en {status}: requiere revisión antes de avanzar.",
+      gateWarnTo: "El control {gate} está en {status}: requiere revisión antes de avanzar hacia {to}.",
+      gateFail: "El control {gate} está en {status}: hay pendientes por resolver antes de avanzar.",
+      gateFailTo: "El control {gate} está en {status}: resuelve los pendientes antes de avanzar hacia {to}.",
+      gateUnknown: "No se pudo determinar el estado del proyecto (UNKNOWN).",
+      countsPass: "Los {pass} controles evaluados pasan (PASS): no hay bloqueos conocidos.",
+      countsWarn: "Ningún control falla, pero {warn} esperan confirmación humana (MANUAL).",
+      countsFail: "Hay {fail} controles que no pasan (FAIL) y {warn} con pendientes (MANUAL).",
+      countsUnknown: "No se pudo evaluar {unknown} controles (UNKNOWN).",
+      memoryTitle: "¿Dónde estás y qué sigue?",
+      memorySub: "Resumen automático generado desde el estado actual del proyecto.",
+      currentFocusLabel: "Estado actual:",
       currentFocusPlaceholder: "Ej. Arreglando la UI del login y conectando el instalador...",
-      nextStepsLabel: "Qué sigue (en orden):",
+      nextStepsLabel: "Próximos pasos (en orden):",
       addNextStep: "Añadir paso",
       newStepPlaceholder: "Ej. Conectar API de autenticación con el backend",
-      notesLabel: "Notas (libre):",
+      notesLabel: "Notas:",
       addNote: "Añadir nota",
       newNotePlaceholder: "Ej. El endpoint de login está en /api/auth/login",
       doneStep: "Hecho",
@@ -145,28 +145,28 @@
     },
     detail: {
       unmanagedStrong: "Este directorio no es un proyecto gestionado por SYSTEM-ENGINEERING",
-      unmanagedExplain: "Proyecto sin gestión: no se vigila ni avanza por gates. Solo se muestra tal cual, sin inventar su estado.",
+      unmanagedExplain: "No se vigila ni avanza por fases porque no tiene PROJECT.json.",
       unmanagedConflicts: "Conflictos reportados por el motor",
-      unmanagedReadonly: "SE-CONSOLE no crea un PROJECT.json ni infiere un estado para este directorio: la consola es de solo lectura.",
+      unmanagedReadonly: "La consola no crea PROJECT.json ni inventa el estado de este directorio.",
       owner: "responsable: ",
-      gateMatrixTitle: "Matriz de gates G0–G8",
-      gateMatrixSub: "Cada veredicto viene de se gate; no se recalcula",
-      gateManualNote: "MANUAL se muestra como WARNING: una condición pendiente de juicio humano no es un PASS.",
-      lifecycleTitle: "Ciclo de vida",
-      lifecycleSub: "se context",
-      lcState: "estado",
-      lcNext: "siguiente transición",
-      lcDeclared: "transiciones declaradas",
+      gateMatrixTitle: "Puertas de control (G0–G8)",
+      gateMatrixSub: "Haz clic en cualquier puerta para ver sus requisitos o atestar tu aprobación",
+      gateManualNote: "MANUAL significa que espera tu confirmación humana antes de avanzar.",
+      lifecycleTitle: "Fase y siguiente paso",
+      lifecycleSub: "Hacia dónde va el proyecto",
+      lcState: "fase actual",
+      lcNext: "siguiente fase",
+      lcDeclared: "transiciones registradas",
       lcMigrations: "migraciones",
-      nextExplain: "El siguiente paso que desbloquea el avance del proyecto: el estado al que puede pasar y qué gates debe superar.",
-      nextFail: "Para avanzar a {to} hay que resolver primero lo que falla: {conds}.",
-      nextManual: "Para avanzar a {to} falta una decisión humana (MANUAL): {conds}.",
-      nextClearOne: "El gate {gates} ya pasa (PASS): el proyecto puede avanzar a {to}.",
-      nextClearMany: "Los gates {gates} ya pasan (PASS): el proyecto puede avanzar a {to}.",
-      nextUnknown: "Para avanzar a {to} hay que superar los gates {gates}; no se pudo evaluar su detalle (UNKNOWN).",
-      nextNone: "No hay una transición declarada desde el estado actual; no se puede indicar qué la desbloquea.",
-      healthTitle: "Salud del proyecto",
-      healthSub: "se health · CMD-0016 (envelope del motor)",
+      nextExplain: "Qué puerta debes completar para avanzar a la siguiente fase.",
+      nextFail: "Para avanzar a {to}, primero resuelve: {conds}.",
+      nextManual: "Para avanzar a {to}, falta tu confirmación humana en: {conds}.",
+      nextClearOne: "La puerta {gates} está aprobada (PASS): ya puedes avanzar a {to}.",
+      nextClearMany: "Las puertas {gates} están aprobadas (PASS): ya puedes avanzar a {to}.",
+      nextUnknown: "Para avanzar a {to} se requiere aprobar {gates} (detalle UNKNOWN).",
+      nextNone: "No hay una transición declarada desde la fase actual.",
+      healthTitle: "Salud del motor (CMD-0016)",
+      healthSub: "se health · envelope del motor",
       healthState: "estado",
       healthPresent: "salud (presentación)",
       healthAvailable: "disponible",
@@ -174,43 +174,43 @@
       healthHelper: "El motor es la autoridad; la consola no re-ordena ni re-puntúa este envelope.",
       healthRawLabel: "ver envelope se.health verbatim",
       healthNoEnvelope: "Envelope no disponible (UNKNOWN). No se sintetiza uno.",
-      manifestTitle: "PROJECT.json",
-      manifestSub: "Manifiesto canónico",
+      manifestTitle: "Manifiesto PROJECT.json",
+      manifestSub: "Archivo de identidad del proyecto",
       manifestSchema: "schema válido",
-      discoveryTitle: "Discovery",
-      discoverySub: "registro DISCOVERY (sin campo de estado)",
-      discoveryNoSummary: "sin resumen",
+      discoveryTitle: "Descubrimiento (Discovery)",
+      discoverySub: "Hallazgos, incógnitas y riesgos iniciales",
+      discoveryNoSummary: "sin resumen registrado",
       discoveryFindings: "hallazgos",
-      discoveryUnknowns: "desconocidos",
+      discoveryUnknowns: "incógnitas",
       discoveryAssumptions: "suposiciones",
       discoveryConstraints: "restricciones",
       discoveryRisks: "riesgos",
       discoveryReviewed: "revisado por",
-      discoveryHelper: "El registro DISCOVERY no transporta estado de gate; por eso se muestra UNKNOWN y no se infiere."
+      discoveryHelper: "El registro Discovery resume qué se sabe y qué falta por confirmar al inicio del proyecto."
     },
     records: {
-      title: "Registros por tipo",
-      sub: "Transcripción + validación contra SCHEMAS/",
+      title: "Piezas de trabajo (Registros)",
+      sub: "Haz clic en cualquier fila para inspeccionar sus elementos",
       colType: "tipo",
       colDisk: "en disco",
-      colReview: "se review",
-      colInvalid: "schema inválido",
-      explain: "Las piezas de trabajo del proyecto (objetivos, requisitos, tareas) y su integridad: cuántas hay y si respetan el esquema.",
-      helper: "'en disco' cuenta archivos; 'se review' cuenta registros por tipo según el motor. Difieren cuando existen registros de tipo no estándar (p.ej. REQ con type UNKNOWN/ASSUMPTION). No se promedian.",
+      colReview: "en revisión",
+      colInvalid: "con error",
+      explain: "Objetivos, requisitos, tareas, evidencias y decisiones guardadas en este proyecto.",
+      helper: "'en disco' cuenta archivos; 'en revisión' usa el conteo de se review (puede variar si hay registros de tipo especial).",
       itemSuffix: " elemento(s)",
       linksTitle: "Enlaces entrantes",
-      linksNone: "Sin enlaces entrantes: UNKNOWN o ninguno — no se infiere.",
-      explorerTitle: "Explorar registros",
-      explorerSub: "GET /api/record · solo lectura",
+      linksNone: "Sin enlaces entrantes registrados.",
+      explorerTitle: "Explorar registros (JSON + traza AUTO-02)",
+      explorerSub: "Inspección técnica en solo lectura",
       traceLabel: "ver traza AUTO-02 (se context --scope trace --focus)",
       cardSub: "registro canónico + traza AUTO-02",
-      explorerHelper: "Muestra el registro canónico tal cual y la traza que el motor reconstruye con AUTO-02 (se context --scope trace --focus). Las lecturas siguen siendo GET-only; la única vía de escritura es el POST autenticado y en lista blanca a /api/action, que delega a se (la consola no escribe estado de SE)."
+      explorerHelper: "Muestra el contenido JSON exacto y la traza técnica AUTO-02 reconstruida por el motor."
     },
     trace: {
       title: "Trazabilidad e integridad",
-      sub: "se review",
-      gaps: "Gaps",
-      links: "Notas de enlace"
+      sub: "Cómo se conectan tus objetivos, tareas y evidencias",
+      gaps: "Pendientes de enlace",
+      links: "Notas de conexión"
     },
     context: {
       title: "Contexto AUTO-02 (se context)",
@@ -220,7 +220,7 @@
       deepNote: "Esto es comportamiento de SE, no una laguna de datos."
     },
     audit: {
-      title: "Registro de cambios (mutation log)",
+      title: "Historial de cambios (mutation log)",
       entries: "entradas (solo lectura)",
       colSeq: "#",
       colRecord: "registro",
@@ -230,33 +230,33 @@
       helper: "Normalización: los ids separados por coma se interpretan como lista; el valor crudo se conserva para auditoría."
     },
     attention: {
-      title: "Atención requerida · Acciones",
-      projectTitle: "Atención requerida en este proyecto · Acciones",
-      intro: "Consolida los gates FAIL, las condiciones MANUAL, los gaps de se review y los registros que fallan schema. La severidad ordena la atención; no sustituye un veredicto del motor.",
-      orderNote: "el orden es prioridad de atención, no un veredicto de governance",
-      groupNote: "Están agrupados por proyecto para saber a qué pertenece cada uno. Empiece por el primer proyecto: de arriba abajo, primero lo que bloquea y después lo que solo advierte.",
+      title: "Qué requiere tu atención",
+      projectTitle: "Qué requiere tu atención en este proyecto",
+      intro: "Lista priorizada de lo que bloquea el avance (BLOCKED) y lo que conviene revisar pronto (WARNING). Haz clic en cualquier fila para ver los pasos recomendados.",
+      orderNote: "el orden indica prioridad de atención",
+      groupNote: "Agrupado por proyecto: empieza de arriba abajo, resolviendo primero lo bloqueado.",
       groupByLabel: "Agrupar por",
-      cause: "causa raíz",
+      cause: "causa común",
       projectGroup: "proyecto",
-      muteTitle: "Silenciar causas (solo en este navegador)",
-      mutedNote: "causa(s) silenciada(s)",
+      muteTitle: "Ocultar avisos repetidos (solo en este navegador)",
+      mutedNote: "causa(s) oculta(s)",
       unmuteAll: "Mostrar todas",
-      openProject: "Ver el estado del proyecto",
+      openProject: "Abrir proyecto",
       projectColumn: "proyecto",
       resolveFirst: "Orden para resolver",
-      severity: "severidad",
+      severity: "prioridad",
       area: "área",
       detail: "detalle",
-      evidence: "evidencia",
+      evidence: "origen",
       actions: "Acciones",
-      empty: "sin elementos que requieran atención",
+      empty: "Todo al día: no hay elementos que requieran atención.",
       total: "total",
       what_happens: "Qué pasa",
       what_to_do: "Qué hacer",
       view_details: "Ver detalles",
       steps_to_follow: "Pasos a seguir",
-      blocked_explain: "Este elemento está bloqueado. No se puede avanzar hasta resolverlo.",
-      warning_explain: "Este elemento tiene una advertencia. Revíselo pronto; no detiene el proyecto por sí solo.",
+      blocked_explain: "Este elemento bloquea el avance. Hay que resolverlo para continuar.",
+      warning_explain: "Advertencia para revisar pronto; no detiene el proyecto por sí sola.",
       info_explain: "Información para revisar.",
       no_steps: "No hay pasos específicos definidos todavía.",
       where_it_belongs: "A qué pertenece",
@@ -271,27 +271,27 @@
       step_generic: "Revise el detalle del elemento y resuelva lo que corresponda."
     },
     reports: {
-      title: "Informes de SE",
-      intro: "Solo lectura: cada informe se delega a se con un argv validado. La consola no interpreta ni reescribe el veredicto del motor.",
-      project: "Proyecto (PROJECTS/...)",
-      gate: "Gate (G0, G1...)",
-      scope: "Alcance",
-      run: "Ejecutar",
-      hint: "Elija un proyecto y presione un informe. plan solo deriva un se.plan/1; nunca crea tareas.",
-      error: "El informe no se pudo ejecutar"
+      title: "Informes rápidos",
+      intro: "Elige un proyecto y genera un informe en solo lectura. No modifica archivos ni cambia el estado del proyecto.",
+      project: "Proyecto",
+      gate: "Puerta (Gate)",
+      scope: "Alcance (solo para Salud)",
+      run: "Generar",
+      hint: "Selecciona un proyecto arriba y haz clic en cualquiera de los 4 informes para ver el resultado.",
+      error: "No se pudo generar el informe"
     },
     search: {
-      title: "Búsqueda global",
-      intro: "Coincidencias léxicas sobre nombres de proyecto, memoria de la consola y registros canónicos. No es un veredicto de governance.",
-      placeholder: "Buscar (mínimo 2 caracteres)",
+      title: "Buscar en todos los proyectos",
+      intro: "Encuentra al instante cualquier proyecto, requisito (REQ-), tarea (TASK-), decisión (ADR-), evidencia (EVD-) o nota guardada.",
+      placeholder: "Escribe al menos 2 letras o un ID (ej. REQ-, TASK-, SHEMASEG)...",
       button: "Buscar",
-      empty: "Sin coincidencias",
+      empty: "No se encontraron coincidencias para esta búsqueda.",
       error: "La búsqueda falló"
     },
     action: {
       checkpoint: "Registrar avance",
       close: "Cerrar ejecución",
-      attest: "Attestar transición"
+      attest: "Aprobar transición"
     },
     drawer: {
       close: "Cerrar detalle",
@@ -362,14 +362,14 @@
       sourceNote: "Canonical source: SYSTEM.json, VERSION, MASTER SYSTEM/MANIFEST.json"
     },
     health: {
-      title: "System health",
-      sub: "se doctor verdict, not recalculated",
-      checkNote: "each check is listed below, as-is",
-      explain: "How many system checks pass (PASS), warn (WARN) or fail (FAIL). Shows whether the engineering system needs attention.",
-      evidenceNote: "Where each datum comes from: measured directly (OBSERVED), calculated (DERIVED) or unavailable (UNKNOWN).",
-      focusTitle: "Checks needing attention",
-      fix: "Fix",
-      fixIntro: "The console never runs fixes. Copy these commands into a terminal and re-check.",
+      title: "System overview & health",
+      sub: "Automatic checks for SYSTEM-ENGINEERING",
+      checkNote: "each check is listed individually",
+      explain: "Quick summary: how many checks pass (PASS), warn (WARN), or fail (FAIL).",
+      evidenceNote: "Every value keeps its real source (turn on “Advanced view” to inspect technical tags).",
+      focusTitle: "Items needing review",
+      fix: "How to fix",
+      fixIntro: "The console never runs fixes automatically. Copy these commands into a terminal and re-check.",
       fixCheck: "Re-run diagnostics",
       fixApply: "Reinstall and regenerate adapters",
       fixDocs: "If the failure is documentation, rebase the coverage baseline"
@@ -385,13 +385,13 @@
       helper: "`declared` comes from COMMANDS/commands.json; `invokable now` includes a real engine probe. They are shown separately on purpose."
     },
     capabilities: {
-      title: "Capabilities",
-      sub: "se capabilities",
+      title: "Tools & capabilities",
+      sub: "Services ready to assist your projects",
       state: "state",
       available: "available",
       providers: "providers",
-      explain: "What the engineering system knows how to do: the capabilities available to check and advance work.",
-      callout: "The capability is a property of the provider, not a field of the project: the console does not overlay it onto the lifecycle."
+      explain: "Tools connected to validate, analyze, and automate project workflows.",
+      callout: "Capabilities belong to the environment, not to an individual project."
     },
     inventory: {
       title: "Contract inventory",
@@ -402,20 +402,20 @@
       state: "state"
     },
     lifecycle: {
-      title: "Lifecycle and gates",
-      sub: "Framework definition (CORE/)",
-      statesLabel: "stages: ",
-      explain: "The stages a project passes through; a gate is a checkpoint that must open to advance."
+      title: "How a project progresses",
+      sub: "The 9 phases and quality gates (G0–G8)",
+      statesLabel: "Phases: ",
+      explain: "Every project moves through these phases in order. Each gate (G0–G8) is a checkpoint before moving forward; click any gate to see its requirements."
     },
     components: {
-      agentsTitle: "Components: agents and skills",
+      agentsTitle: "Registered agents",
       agentsCount: "agents",
       skillsCount: "skills",
       id: "id",
       role: "role / description",
       source: "source",
       skillsTitle: "Skills",
-      policiesTitle: "Components: policies and domains",
+      policiesTitle: "Skills, policies, domains & commands",
       policiesCount: "policies",
       domainsCount: "domains",
       policiesHeading: "Policies",
@@ -424,35 +424,35 @@
     },
     projects: {
       title: "Projects",
-      explain: "Registered projects and their health. Each card shows where the project stands and whether it is managed.",
+      explain: "Your registered projects, which phase they are in, and what comes next.",
       flowTitle: "Project path",
-      flowHelp: "The 9 phases are the framework's (lifecycle/states). The marker shows where the project is now; the ones behind it are done.",
+      flowHelp: "The highlighted dot shows the current phase; previous ones are completed.",
       managedCount: "managed",
       unmanagedCount: "unmanaged",
       location: "in PROJECTS/",
-      honesty: "A project without PROJECT.json is declared UNMANAGED; its state is never invented.",
-      lifecycle: "lifecycle: ",
-      unmanagedExplain: "Unmanaged project: it is not monitored or advanced through gates. It is shown as-is, with no invented state.",
+      honesty: "A project without PROJECT.json appears as UNMANAGED (its state is never invented).",
+      lifecycle: "Phase: ",
+      unmanagedExplain: "This folder has no PROJECT.json, so it is not tracked through phases.",
       changeLogo: "Change project logo",
-      gateOk: "Gate {gate} is PASS: the project can advance.",
-      contextLabel: "General context:",
-      contextPlaceholder: "E.g. Working on the UI and the installer...",
-      noNextSteps: "No next steps defined",
-      noNotes: "No notes",
-      noContext: "No additional context",
-      gateUnknown: "Could not determine project state (UNKNOWN): the engine did not return a verdict.",
-      countsPass: "The {pass} evaluated gates pass (PASS): the project has no known blockers.",
-      countsWarn: "No gate fails, but {warn} have conditions pending human decision (MANUAL).",
-      countsFail: "There are {fail} gates that do not pass (FAIL) and {warn} with pending items (MANUAL): the project has registered blockers.",
-      countsUnknown: "Could not evaluate {unknown} gates (UNKNOWN): their state is not inferred.",
-      memoryTitle: "My note for this project",
-      memorySub: "Save here what you're doing, what's next, and what's missing: what you'll read months later when you return.",
-      currentFocusLabel: "You're on:",
+      gateOk: "Gate {gate} is approved (PASS): the project can advance.",
+      gateOkTo: "Gate {gate} is approved (PASS): the project can advance to {to}.",
+      gateWarn: "Gate {gate} is {status}: needs review before advancing.",
+      gateWarnTo: "Gate {gate} is {status}: needs review before advancing to {to}.",
+      gateFail: "Gate {gate} is {status}: resolve pending items before advancing.",
+      gateFailTo: "Gate {gate} is {status}: resolve pending items before advancing to {to}.",
+      gateUnknown: "Could not determine project state (UNKNOWN).",
+      countsPass: "All {pass} evaluated gates pass (PASS): no known blockers.",
+      countsWarn: "No gate fails, but {warn} await human confirmation (MANUAL).",
+      countsFail: "There are {fail} failing gates (FAIL) and {warn} pending (MANUAL).",
+      countsUnknown: "Could not evaluate {unknown} gates (UNKNOWN).",
+      memoryTitle: "Where are you & what’s next?",
+      memorySub: "Automatic summary generated from the current project state.",
+      currentFocusLabel: "Current state:",
       currentFocusPlaceholder: "E.g. Fixing the login UI and connecting the installer...",
-      nextStepsLabel: "What's next (in order):",
+      nextStepsLabel: "Next steps (in order):",
       addNextStep: "Add step",
-      newStepPlaceholder: "E.g. Connect authentication API to the backend",
-      notesLabel: "Notes (free):",
+      newStepPlaceholder: "E.g. Connect authentication API to backend",
+      notesLabel: "Notes:",
       addNote: "Add note",
       newNotePlaceholder: "E.g. The login endpoint is at /api/auth/login",
       doneStep: "Done",
@@ -460,56 +460,36 @@
       deleteStep: "Delete step",
       deleteNote: "Delete note",
       updateNote: "Save note",
-      gateOkTo: "Gate {gate} is PASS: the project can advance toward {to}.",
-      gateWarn: "Gate {gate} is {status}: needs review before advancing.",
-      gateWarnTo: "Gate {gate} is {status}: needs review before advancing toward {to}.",
-      gateFail: "Gate {gate} is {status}: the project cannot advance until it is resolved.",
-      gateFailTo: "Gate {gate} is {status}: the project cannot advance toward {to} until it is resolved.",
-      gateUnknown: "The project state could not be determined (UNKNOWN): the engine returned no verdict.",
-      countsPass: "All {pass} evaluated gates pass (PASS): the project has no known blocks.",
-      countsWarn: "No gate fails, but {warn} have conditions pending a human decision (MANUAL).",
-      countsFail: "There are {fail} failing gates (FAIL) and {warn} pending (MANUAL): the project has registered blocks.",
-      countsUnknown: "Could not evaluate {unknown} gates (UNKNOWN): their state cannot be inferred.",
-      memoryTitle: "My note for this project",
-      memorySub: "Save here what you're doing, what's next, and what's missing: what you'll read months later when you return.",
-      currentFocusLabel: "You're on:",
-      currentFocusPlaceholder: "E.g. Fixing the login UI and connecting the installer...",
-      nextStepsLabel: "What's next (in order):",
-      addNextStep: "Add step",
-      newStepPlaceholder: "E.g. Connect authentication API to backend",
-      notesLabel: "Notes (free):",
-      addNote: "Add note",
-      newNotePlaceholder: "E.g. The login endpoint is at /api/auth/login",
-      doneStep: "Done",
-      pendingStep: "Pending",
-      deleteStep: "Delete step",
-      deleteNote: "Delete note",
-      updateNote: "Save note"
+      contextLabel: "General context:",
+      contextPlaceholder: "E.g. Working on the UI and the installer...",
+      noNextSteps: "No next steps defined",
+      noNotes: "No notes",
+      noContext: "No additional context"
     },
     detail: {
       unmanagedStrong: "This directory is not a SYSTEM-ENGINEERING managed project",
-      unmanagedExplain: "Unmanaged project: it is not monitored or advanced through gates. It is shown as-is, with no invented state.",
+      unmanagedExplain: "Not tracked through phases because it has no PROJECT.json.",
       unmanagedConflicts: "Conflicts reported by the engine",
-      unmanagedReadonly: "SE-CONSOLE does not create a PROJECT.json or infer a state for this directory: the console is read-only.",
+      unmanagedReadonly: "The console does not create PROJECT.json or invent state for this directory.",
       owner: "owner: ",
-      gateMatrixTitle: "Gate matrix G0–G8",
-      gateMatrixSub: "Each verdict comes from se gate; it is not recalculated",
-      gateManualNote: "MANUAL shows as WARNING: a condition pending human judgment is not a PASS.",
-      lifecycleTitle: "Lifecycle",
-      lifecycleSub: "se context",
-      lcState: "state",
-      lcNext: "next transition",
-      lcDeclared: "declared transitions",
+      gateMatrixTitle: "Quality gates (G0–G8)",
+      gateMatrixSub: "Click any gate to inspect requirements or attest approval",
+      gateManualNote: "MANUAL means it is waiting for your human confirmation before advancing.",
+      lifecycleTitle: "Phase & next step",
+      lifecycleSub: "Where this project is heading",
+      lcState: "current phase",
+      lcNext: "next phase",
+      lcDeclared: "recorded transitions",
       lcMigrations: "migrations",
-      nextExplain: "The next step that unblocks project advancement: the state it can reach and which gates it must clear.",
-      nextFail: "To advance to {to}, you must first resolve what fails: {conds}.",
-      nextManual: "To advance to {to}, a human decision (MANUAL) is missing: {conds}.",
-      nextClearOne: "Gate {gates} already passes (PASS): the project can advance to {to}.",
-      nextClearMany: "Gates {gates} already pass (PASS): the project can advance to {to}.",
-      nextUnknown: "To advance to {to} you must clear gates {gates}; their detail could not be evaluated (UNKNOWN).",
-      nextNone: "No transition is declared from the current state; nothing can be indicated to unblock it.",
-      healthTitle: "Project health",
-      healthSub: "se health · CMD-0016 (engine envelope)",
+      nextExplain: "Which gate must be completed to move to the next phase.",
+      nextFail: "To advance to {to}, first resolve: {conds}.",
+      nextManual: "To advance to {to}, human confirmation is needed on: {conds}.",
+      nextClearOne: "Gate {gates} is approved (PASS): ready to advance to {to}.",
+      nextClearMany: "Gates {gates} are approved (PASS): ready to advance to {to}.",
+      nextUnknown: "Advancing to {to} requires clearing {gates} (detail UNKNOWN).",
+      nextNone: "No transition is declared from the current phase.",
+      healthTitle: "Engine health (CMD-0016)",
+      healthSub: "se health · engine envelope",
       healthState: "state",
       healthPresent: "health (presentation)",
       healthAvailable: "available",
@@ -517,42 +497,42 @@
       healthHelper: "The engine is the authority; the console does not re-order or re-score this envelope.",
       healthRawLabel: "view raw se.health envelope",
       healthNoEnvelope: "Envelope unavailable (UNKNOWN). No synthetic one is produced.",
-      manifestTitle: "PROJECT.json",
-      manifestSub: "Canonical manifest",
+      manifestTitle: "PROJECT.json manifest",
+      manifestSub: "Project identity file",
       manifestSchema: "schema valid",
       discoveryTitle: "Discovery",
-      discoverySub: "DISCOVERY record (no state field)",
-      discoveryNoSummary: "no summary",
+      discoverySub: "Initial findings, unknowns, and risks",
+      discoveryNoSummary: "no summary recorded",
       discoveryFindings: "findings",
       discoveryUnknowns: "unknowns",
       discoveryAssumptions: "assumptions",
       discoveryConstraints: "constraints",
       discoveryRisks: "risks",
       discoveryReviewed: "reviewed by",
-      discoveryHelper: "The DISCOVERY record carries no gate state; therefore it shows UNKNOWN and nothing is inferred."
+      discoveryHelper: "Discovery summarizes what is known and what still needs confirmation at the start."
     },
     records: {
-      title: "Records by type",
-      sub: "Transcription + validation against SCHEMAS/",
+      title: "Work items (Records)",
+      sub: "Click any row to inspect its items",
       colType: "type",
       colDisk: "on disk",
-      colReview: "se review",
-      colInvalid: "schema invalid",
-      explain: "The project's pieces of work (objectives, requirements, tasks) and their integrity: how many there are and whether they respect the schema.",
-      helper: "'on disk' counts files; 'se review' counts records by type per the engine. They differ when non-standard type records exist (e.g. REQ with type UNKNOWN/ASSUMPTION). They are not averaged.",
+      colReview: "in review",
+      colInvalid: "invalid",
+      explain: "Objectives, requirements, tasks, evidence, and decisions stored in this project.",
+      helper: "'on disk' counts files; 'in review' uses se review counts (may differ for special record types).",
       itemSuffix: " item(s)",
       linksTitle: "Incoming links",
-      linksNone: "No incoming links: UNKNOWN or none — nothing is inferred.",
-      explorerTitle: "Explore records",
-      explorerSub: "GET /api/record · read-only",
+      linksNone: "No incoming links recorded.",
+      explorerTitle: "Explore records (JSON + AUTO-02 trace)",
+      explorerSub: "Read-only technical inspection",
       traceLabel: "view AUTO-02 trace (se context --scope trace --focus)",
       cardSub: "canonical record + AUTO-02 trace",
-      explorerHelper: "Shows the canonical record as-is and the trace the engine reconstructs with AUTO-02 (se context --scope trace --focus). Reads are GET-only; the only write path is the authenticated, allow-listed POST to /api/action, which delegates to se (the console never writes SE state)."
+      explorerHelper: "Shows exact canonical JSON and the AUTO-02 technical trace reconstructed by the engine."
     },
     trace: {
-      title: "Traceability and integrity",
-      sub: "se review",
-      gaps: "Gaps",
+      title: "Traceability & integrity",
+      sub: "How objectives, tasks, and evidence connect",
+      gaps: "Pending links",
       links: "Link notes"
     },
     context: {
@@ -563,7 +543,7 @@
       deepNote: "This is SE behavior, not a data gap."
     },
     audit: {
-      title: "Change log (mutation log)",
+      title: "Change history (mutation log)",
       entries: "entries (read-only)",
       colSeq: "#",
       colRecord: "record",
@@ -573,50 +553,50 @@
       helper: "Normalization: comma-separated ids are interpreted as a list; the raw value is preserved for audit."
     },
     attention: {
-      title: "Attention required · Actions",
-      projectTitle: "Attention required in this project · Actions",
-      intro: "Consolidates FAIL gates, MANUAL conditions, se review gaps and records that fail schema. Severity orders attention; it does not replace an engine verdict.",
-      orderNote: "the order is attention priority, not a governance verdict",
-      groupNote: "They are grouped by project so you know what each one belongs to. Start with the first project: from the top down, what blocks before what merely warns.",
+      title: "Needs your attention",
+      projectTitle: "Needs your attention in this project",
+      intro: "Prioritized list of blockers (BLOCKED) and warnings (WARNING). Click any row to see recommended steps.",
+      orderNote: "order indicates attention priority",
+      groupNote: "Grouped by project: start from the top, resolving blockers first.",
       groupByLabel: "Group by",
-      cause: "root cause",
+      cause: "common cause",
       projectGroup: "project",
-      muteTitle: "Mute causes (this browser only)",
-      mutedNote: "muted cause(s)",
+      muteTitle: "Hide repeated notices (this browser only)",
+      mutedNote: "hidden cause(s)",
       unmuteAll: "Show all",
-      openProject: "Open the project",
+      openProject: "Open project",
       projectColumn: "project",
       resolveFirst: "Resolution order",
-      severity: "severity",
+      severity: "priority",
       area: "area",
       detail: "detail",
-      evidence: "evidence",
+      evidence: "source",
       actions: "Actions",
-      empty: "no items needing attention",
+      empty: "All clear: nothing needs attention right now.",
       total: "total"
     },
     reports: {
-      title: "SE reports",
-      intro: "Read-only: each report is delegated to se with a validated argv. The console neither interprets nor rewrites the engine verdict.",
-      project: "Project (PROJECTS/...)",
-      gate: "Gate (G0, G1...)",
-      scope: "Scope",
+      title: "Quick reports",
+      intro: "Pick a project and run a read-only report. It never modifies files or changes project state.",
+      project: "Project",
+      gate: "Gate",
+      scope: "Scope (Health only)",
       run: "Run",
-      hint: "Pick a project and press a report. plan only derives a se.plan/1; it never creates tasks.",
-      error: "The report could not be run"
+      hint: "Select a project above and click any of the 4 reports to view the result.",
+      error: "Could not run the report"
     },
     search: {
-      title: "Global search",
-      intro: "Lexical matches over project names, console memory and canonical records. Not a governance verdict.",
-      placeholder: "Search (at least 2 characters)",
+      title: "Search across all projects",
+      intro: "Quickly find any project, requirement (REQ-), task (TASK-), decision (ADR-), evidence (EVD-), or saved note.",
+      placeholder: "Type at least 2 letters or an ID (e.g. REQ-, TASK-, SHEMASEG)...",
       button: "Search",
-      empty: "No matches",
+      empty: "No matches found for this query.",
       error: "Search failed"
     },
     action: {
       checkpoint: "Register progress",
       close: "Close execution",
-      attest: "Attest transition"
+      attest: "Approve transition"
     },
     drawer: {
       close: "Close detail",
@@ -674,19 +654,97 @@
     }
     return cur === undefined ? path : cur;
   }
+  var HEADER_LABELS = {
+    es: {
+      overview: "Resumen",
+      projects: "Proyectos",
+      attention: "Atención",
+      graph: "Grafo & Orquestación",
+      reports: "Informes",
+      search: "Buscar",
+      refresh: "Actualizar",
+      advanced: "Vista avanzada",
+      token: "🔑 Token",
+      save: "Guardar"
+    },
+    en: {
+      overview: "Overview",
+      projects: "Projects",
+      attention: "Attention",
+      graph: "Graph & Orchestration",
+      reports: "Reports",
+      search: "Search",
+      refresh: "Refresh",
+      advanced: "Advanced view",
+      token: "🔑 Token",
+      save: "Save"
+    }
+  };
+  function syncHeaderLabels() {
+    var L = HEADER_LABELS[currentLang === "en" ? "en" : "es"];
+    Array.prototype.forEach.call(document.querySelectorAll(".tab[data-view]"), function (t) {
+      var k = t.getAttribute("data-view");
+      if (L[k]) t.textContent = L[k];
+    });
+    var lr = document.getElementById("lbl-refresh"); if (lr) lr.textContent = L.refresh;
+    var la = document.getElementById("lbl-advanced"); if (la) la.textContent = L.advanced;
+    var ts = document.getElementById("token-summary"); if (ts) ts.textContent = L.token;
+    var sb = document.getElementById("btn-save-token"); if (sb) sb.textContent = L.save;
+  }
   function setLang(code) {
-    currentLang = code;
-    document.documentElement.setAttribute("lang", code);
-    try { localStorage.setItem("se-console-lang", code); } catch (e) {}
-    go(state.view);
+    currentLang = code === "en" ? "en" : "es";
+    document.documentElement.setAttribute("lang", currentLang);
+    try { localStorage.setItem("se-console-lang", currentLang); } catch (e) {}
+    syncHeaderLabels();
+    if (state.view === "project" && state.project) openProject(state.project);
+    else go(state.view);
   }
 
   function initLang() {
     var saved = null;
     try { saved = localStorage.getItem("se-console-lang"); } catch (e) {}
-    if (saved === "en") setLang("en");
+    if (saved === "en") {
+      currentLang = "en";
+      document.documentElement.setAttribute("lang", "en");
+    }
+    syncHeaderLabels();
     var sel = document.getElementById("sel-lang");
     if (sel) sel.value = currentLang;
+  }
+
+  // ------------------------------------------------------- advanced mode
+  var ADV_KEY = "se-console-advanced";
+  function isAdvancedMode() {
+    return document.body.classList.contains("mode-advanced");
+  }
+  function setAdvancedMode(on) {
+    var active = !!on;
+    document.body.classList.toggle("mode-advanced", active);
+    var chk = document.getElementById("chk-advanced");
+    if (chk) chk.checked = active;
+    Array.prototype.forEach.call(document.querySelectorAll("details.adv-section"), function (d) {
+      d.open = active;
+    });
+    try { localStorage.setItem(ADV_KEY, active ? "1" : "0"); } catch (e) {}
+  }
+  function initAdvancedMode() {
+    var saved = false;
+    try { saved = localStorage.getItem(ADV_KEY) === "1"; } catch (e) {}
+    setAdvancedMode(saved);
+    var chk = document.getElementById("chk-advanced");
+    if (chk) {
+      chk.addEventListener("change", function () {
+        setAdvancedMode(!!chk.checked);
+      });
+    }
+  }
+  function advSection(title, kids) {
+    var d = el("details", { class: "adv-section" }, [
+      el("summary", { text: title }),
+      el("div", { class: "adv-section-body" }, kids)
+    ]);
+    if (isAdvancedMode()) d.open = true;
+    return d;
   }
 
   // ---------------------------------------------------------------- utils
@@ -761,9 +819,11 @@
   }
 
   function epTag(epistemic, source) {
+    var ep = epistemic || "UNKNOWN";
+    var cls = "tag tag-" + ep + (ep !== "UNKNOWN" ? " ep-adv" : "");
     var tg = el("span", {
-      class: "tag tag-" + (epistemic || "UNKNOWN"),
-      text: epistemic || "UNKNOWN",
+      class: cls,
+      text: ep,
       title: source ? "fuente: " + source : "sin fuente declarada"
     });
     return tg;
@@ -1469,9 +1529,6 @@
       var g = el("div", { class: "grid" });
 
       // --- engine outage banner ---------------------------------------
-      // If the engine cannot be invoked, say so at the top of every screen.
-      // Everything below is then known to be UNKNOWN rather than absent, and
-      // the operator learns why before reading a single number.
       var eng = (sys.health && sys.health.engine && sys.health.engine.value) || null;
       if (eng && eng.operational === false) {
         g.appendChild(el("div", { class: "col-12" }, [
@@ -1485,7 +1542,133 @@
         ]));
       }
 
-      // --- identity ---------------------------------------------------
+      // --- Row 1 (col-12): Welcome + System Health ---------------------
+      var h = sys.health || {};
+      var by = (h.by_status && h.by_status.value) || {};
+      var failing = (h.failing_checks && h.failing_checks.value) || [];
+      var warning = (h.warning_checks && h.warning_checks.value) || [];
+      var issues = warning.concat(failing);
+
+      var welcomeBar = el("div", { class: "welcome-bar" }, [
+        el("div", { class: "welcome-copy" }, [
+          el("h2", { text: currentLang === "en" ? "Your project control center" : "Tu centro de control de proyectos" }),
+          el("p", { text: currentLang === "en"
+            ? "Check if the system is healthy, see which phase each project is in, and spot what needs your attention."
+            : "Aquí ves si el sistema está sano, en qué fase se encuentra cada proyecto y qué necesita tu atención." })
+        ]),
+        el("div", { class: "welcome-actions" }, [
+          el("button", { type: "button", class: "btn btn-primary", text: currentLang === "en" ? "View projects" : "Ver proyectos", onclick: function () { go("projects"); } }),
+          el("button", { type: "button", class: "btn", text: currentLang === "en" ? "Needs attention" : "Ir a Atención", onclick: function () { go("attention"); } }),
+          el("button", { type: "button", class: "btn", text: currentLang === "en" ? "Search records" : "Buscar registros", onclick: function () { go("search"); } })
+        ])
+      ]);
+
+      var hero = el("div", { class: "hero" }, [
+        el("div", { class: "hero-state hero-" + (h.state || "UNKNOWN").toLowerCase(), text: h.state || "UNKNOWN" }),
+        el("div", { class: "hero-meta" }, [
+          el("p", { class: "mono", text: (h.summary && h.summary.value) || "—" }),
+          el("div", { class: "tag-row", style: "margin-top:6px" }, [
+            epTag("OBSERVED", "se doctor"),
+            el("span", { class: "muted", style: "font-size:12px", text: __t("health.explain") })
+          ])
+        ])
+      ]);
+      var stats = el("div", { class: "stat-row", style: "margin-top:14px" }, [
+        el("div", { class: "stat stat-pass" }, [el("div", { class: "stat-n", text: by.PASS || 0 }), el("div", { class: "stat-k", text: "PASS" })]),
+        el("div", { class: "stat stat-warn" }, [el("div", { class: "stat-n", text: (by.WARN || 0) + (by.WARNING || 0) }), el("div", { class: "stat-k", text: "WARN" })]),
+        el("div", { class: "stat stat-fail" }, [el("div", { class: "stat-n", text: by.FAIL || 0 }), el("div", { class: "stat-k", text: "FAIL" })])
+      ]);
+      var healthKids = [welcomeBar, hero, stats];
+      if (issues.length) {
+        healthKids.push(el("h3", { class: "panel-title", style: "margin:18px 0 8px;font-size:13px", text: __t("health.focusTitle") }));
+        healthKids.push(list(issues, function (c) {
+          return el("li", { class: "list-item" }, [
+            el("div", { class: "li-main" }, [
+              el("div", { class: "li-title", text: c.description || c.id }),
+              el("div", { class: "li-sub", text: c.detail || "" })
+            ]),
+            el("div", { class: "tag-row" }, [
+              statusChip(c.status),
+              el("button", { type: "button", class: "btn btn-small", text: __t("health.fix"),
+                            onclick: function () { fixDrawer(c); } })
+            ])
+          ]);
+        }));
+      } else {
+        healthKids.push(el("p", { class: "muted", style: "margin-top:12px;font-size:12px", text: currentLang === "en" ? "All system checks are passing." : "Todas las comprobaciones del sistema están en orden." }));
+      }
+      g.appendChild(el("div", { class: "col-12" }, [
+        panel(__t("health.title"), __t("health.sub"), healthKids)
+      ]));
+
+      // --- Row 2 Left (col-6): Lifecycle & 9 gates --------------------
+      var states = (sys.lifecycle_framework && sys.lifecycle_framework.states && sys.lifecycle_framework.states.value) || [];
+      var gates = (sys.lifecycle_framework && sys.lifecycle_framework.gates && sys.lifecycle_framework.gates.value) || [];
+      var stageStrip = el("div", { class: "stage-strip", role: "list" });
+      if (Array.isArray(states) && states.length) {
+        states.forEach(function (s, idx) {
+          var sid = (s && typeof s === "object") ? (s.id || "?") : String(s);
+          var desc = (s && typeof s === "object" && s.description) ? s.description : phaseHint(sid);
+          if (idx > 0) stageStrip.appendChild(el("span", { class: "stage-arrow", "aria-hidden": "true", text: "→" }));
+          stageStrip.appendChild(el("span", { class: "stage-pill", role: "listitem", title: desc || sid, text: sid }));
+        });
+      }
+      g.appendChild(el("div", { class: "col-6" }, [
+        panel(__t("lifecycle.title"), __t("lifecycle.sub"), [
+          stageStrip,
+          el("div", { class: "gate-grid" },
+            gates.map(function (gt) {
+              var card = el("div", { class: "gate gate-UNKNOWN" }, [
+                el("div", { class: "gate-head" }, [el("span", { class: "gate-id", text: gt.id })]),
+                el("div", { class: "gate-name", text: gt.name || "" }),
+                el("div", { class: "gate-flow", text: (gt.from_state || "?") + " → " + (gt.to_state || "?") })
+              ]);
+              return clickable(card, function () {
+                openGateDrawer(gt, false, card);
+              }, __t("drawer.openGate") + " " + gt.id);
+            })),
+          el("p", { class: "muted", style: "margin-top:12px;font-size:12px",
+                    text: __t("lifecycle.explain") })
+        ])
+      ]));
+
+      // --- Row 2 Right (col-6): Tools & Capabilities ------------------
+      var caps = sys.capabilities || {};
+      var byAvail = (caps.by_availability && caps.by_availability.value) || {};
+      var prov = (caps.providers && caps.providers.value) || [];
+      g.appendChild(el("div", { class: "col-6" }, [
+        panel(__t("capabilities.title"), __t("capabilities.sub"), [
+          kv([
+            [__t("capabilities.state"), val("health", caps)],
+            [__t("capabilities.available"), val("available_count", caps)],
+            [__t("capabilities.providers"), el("span", { class: "count-pill", text: String(prov.length) })]
+          ]),
+          el("div", { class: "tag-row", style: "margin-top:12px" },
+            Object.keys(byAvail).map(function (k) {
+              return el("span", {
+                class: "status-chip status-" + (k === "available" ? "PASS" : k === "unknown" ? "UNKNOWN" : k === "degraded" ? "WARN" : "FAIL"),
+                text: k + ": " + byAvail[k]
+              });
+            })),
+          el("p", { class: "muted", style: "margin-top:10px;font-size:12px", text: __t("capabilities.explain") }),
+          prov.length ? el("div", { class: "cap-grid" }, prov.map(function (p) {
+            return el("div", { class: "cap-card" }, [
+              el("div", { class: "cap-card-head" }, [
+                el("span", { class: "cap-card-name", text: p.provider }),
+                statusChip(p.availability)
+              ]),
+              el("div", { class: "cap-card-list", text: (p.capabilities || []).join(", ") })
+            ]);
+          })) : el("p", { class: "empty", text: currentLang === "en" ? "No providers detected." : "Sin proveedores detectados." }),
+          el("div", { class: "callout adv-only", style: "margin-top:12px" },
+            __t("capabilities.callout"))
+        ])
+      ]));
+
+      // --- Row 3 (col-12): Collapsible Advanced System Details --------
+      var advGrid = el("div", { class: "grid" });
+
+      // Identity
       var idRows = [
         [__t("identity.name"), val("identity.name", sys)],
         [__t("identity.version"), val("identity.version", sys)],
@@ -1500,177 +1683,69 @@
             return el("span", { class: "count-pill", title: k, text: models[k] });
           }))]);
       }
-      g.appendChild(el("div", { class: "col-6" }, [
+      advGrid.appendChild(el("div", { class: "col-6" }, [
         panel(__t("identity.title"), __t("identity.sub"), [
           kv(idRows),
           el("p", { class: "muted", style: "margin-top:12px;font-size:12px" },
             __t("identity.sourceNote"))
-        ])
+        ], "tight")
       ]));
 
-      // --- health -----------------------------------------------------
-      var h = sys.health || {};
-      var by = (h.by_status && h.by_status.value) || {};
-      var hero = el("div", { class: "hero" }, [
-        el("div", { class: "hero-state hero-" + (h.state || "UNKNOWN").toLowerCase(), text: h.state || "UNKNOWN" }),
-        el("div", { class: "hero-meta" }, [
-          el("p", { class: "mono", text: (h.summary && h.summary.value) || "—" }),
-          el("div", { class: "tag-row", style: "margin-top:6px" }, [
-            epTag("OBSERVED", "se doctor"),
-            el("span", { class: "muted", style: "font-size:12px", text: __t("health.checkNote") })
-          ])
-        ])
-      ]);
-      var stats = el("div", { class: "stat-row", style: "margin-top:16px" }, [
-        el("div", { class: "stat stat-pass" }, [el("div", { class: "stat-n", text: by.PASS || 0 }), el("div", { class: "stat-k", text: "PASS" })]),
-        el("div", { class: "stat stat-warn" }, [el("div", { class: "stat-n", text: (by.WARN || 0) + (by.WARNING || 0) }), el("div", { class: "stat-k", text: "WARN" })]),
-        el("div", { class: "stat stat-fail" }, [el("div", { class: "stat-n", text: by.FAIL || 0 }), el("div", { class: "stat-k", text: "FAIL" })])
-      ]);
-      var failing = (h.failing_checks && h.failing_checks.value) || [];
-      var warning = (h.warning_checks && h.warning_checks.value) || [];
-      g.appendChild(el("div", { class: "col-6" }, [
-        panel(__t("health.title"), __t("health.sub"), [
-          hero, stats,
-          el("p", { class: "muted", style: "margin-top:10px;font-size:12px", text: __t("health.explain") }),
-          el("p", { class: "muted", style: "margin-top:6px;font-size:12px", text: __t("health.evidenceNote") }),
-          el("h3", { class: "panel-title", style: "margin:16px 0 8px;font-size:13px", text: __t("health.focusTitle") }),
-          list(warning.concat(failing), function (c) {
-            return el("li", { class: "list-item" }, [
-              el("div", { class: "li-main" }, [
-                el("div", { class: "li-title", text: c.description || c.id }),
-                el("div", { class: "li-sub", text: c.detail || "" })
-              ]),
-              el("div", { class: "tag-row" }, [
-                statusChip(c.status),
-                el("button", { type: "button", class: "btn btn-small", text: __t("health.fix"),
-                               onclick: function () { fixDrawer(c); } })
-              ])
-            ]);
-          })
-        ])
-      ]));
-
-      // --- CMD-0016 availability ----------------------------------------
-      // Declared-vs-invocable is reported as two separate facts. During the
-      // SE-AUTOMATION-001C refactor CMD-0016 was declared and implemented
-      // while the engine entrypoint was momentarily unrunnable; collapsing
-      // those into one boolean would have hidden a real outage.
-      var hc = sys.health_command || {};
-      if (hc.command_id) {
-        g.appendChild(el("div", { class: "col-4" }, [
-          panel(__t("healthCmd.title"), __t("healthCmd.sub"), [
-            kv([
-              [__t("healthCmd.declared"), (hc.declared || {}).value === true
-                ? el("span", { class: "tag tag-OBSERVED", text: "si" })
-                : el("span", { class: "tag tag-UNKNOWN", text: "no" })],
-              [__t("healthCmd.implemented"), (hc.implemented || {}).value === true
-                ? el("span", { class: "tag tag-OBSERVED", text: "si" })
-                : el("span", { class: "tag tag-UNKNOWN", text: "no" })],
-              [__t("healthCmd.invocable"), (hc.invocable || {}).value === true
-                ? el("span", { class: "tag tag-OBSERVED", text: "si" })
-                : el("span", { class: "tag tag-UNKNOWN", text: "no" })],
-              [__t("healthCmd.mutates"), hc.mutates && hc.mutates.value === false
-                ? el("span", { class: "tag tag-OBSERVED", text: "no (mutates=false)" })
-                : el("span", { class: "tag tag-UNKNOWN", text: "UNKNOWN" })],
-              [__t("healthCmd.note"), (hc.note || {}).value || "—"]
-            ]),
-            el("p", { class: "muted", style: "margin-top:10px;font-size:12px",
-              text: __t("healthCmd.helper") })
-          ], "tight")
-        ]));
-      }
-
-      // --- capabilities ------------------------------------------------
-      var caps = sys.capabilities || {};
-      var byAvail = (caps.by_availability && caps.by_availability.value) || {};
-      var prov = (caps.providers && caps.providers.value) || [];
-      g.appendChild(el("div", { class: "col-4" }, [
-        panel(__t("capabilities.title"), __t("capabilities.sub"), [
-          kv([
-            [__t("capabilities.state"), val("capabilities.health", caps)],
-            [__t("capabilities.available"), val("capabilities.available_count", caps)],
-            [__t("capabilities.providers"), el("span", { class: "count-pill", text: String(prov.length) })]
-          ]),
-          el("div", { class: "tag-row", style: "margin-top:12px" },
-            Object.keys(byAvail).map(function (k) {
-              return el("span", {
-                class: "status-chip status-" + (k === "available" ? "PASS" : k === "unknown" ? "UNKNOWN" : k === "degraded" ? "WARN" : "FAIL"),
-                text: k + ": " + byAvail[k]
-              });
-            })),
-          el("p", { class: "muted", style: "margin-top:10px;font-size:12px", text: __t("capabilities.explain") }),
-          list(prov, function (p) {
-            var d = el("li", { class: "list-item" }, [
-              el("div", { class: "li-main" }, [
-                el("div", { class: "li-title mono", text: p.provider }),
-                el("div", { class: "li-sub", text: (p.capabilities || []).join(", ") })
-              ]),
-              statusChip(p.availability)
-            ]);
-            return d;
-          }),
-          el("div", { class: "callout", style: "margin-top:12px" },
-            __t("capabilities.callout"))
-        ])
-      ]));
-
-      // --- inventory ---------------------------------------------------
+      // Inventory + CMD-0016 combined cleanly in col-6
       var inv = sys.inventory || {};
       var rows = (inv.alignment && inv.alignment.value) || [];
-      g.appendChild(el("div", { class: "col-4" }, [
-        panel(__t("inventory.title"), __t("inventory.sub"), [
-          el("div", { class: "table-wrap" }, [
-            el("table", { class: "table" }, [
-              el("thead", {}, [el("tr", {}, [
-                el("th", { text: __t("inventory.item") }), el("th", { text: __t("inventory.declared") }),
-                el("th", { text: __t("inventory.observed") }), el("th", { text: __t("inventory.state") })
-              ])]),
-              el("tbody", {}, rows.map(function (r) {
-                return el("tr", {}, [
-                  el("td", { text: r.item }),
-                  el("td", { class: "mono", text: r.declared === null ? "UNKNOWN" : r.declared }),
-                  el("td", { class: "mono", text: r.observed }),
-                  el("td", {}, [healthChip(r.state)])
-                ]);
-              }))
-            ])
-          ]),
-          el("p", { class: "muted", style: "margin-top:10px;font-size:12px",
-                    text: (inv.declared_statement && inv.declared_statement.value) || "" })
-        ])
-      ]));
-
-      // --- gate ladder (framework) --------------------------------------
-      var states = (sys.lifecycle_framework && sys.lifecycle_framework.states && sys.lifecycle_framework.states.value) || [];
-      var gates = (sys.lifecycle_framework && sys.lifecycle_framework.gates && sys.lifecycle_framework.gates.value) || [];
-      g.appendChild(el("div", { class: "col-4" }, [
-        panel(__t("lifecycle.title"), __t("lifecycle.sub"), [
-          el("p", { class: "mono muted", style: "font-size:12px;margin-bottom:8px",
-                    text: __t("lifecycle.statesLabel") + (Array.isArray(states) ? states.join(" -> ") : String(states)) }),
-          el("div", { class: "gate-grid", style: "grid-template-columns:repeat(2,1fr)" },
-            gates.map(function (gt) {
-              var card = el("div", { class: "gate gate-UNKNOWN" }, [
-                el("div", { class: "gate-head" }, [el("span", { class: "gate-id", text: gt.id })]),
-                el("div", { class: "gate-name", text: gt.name || "" }),
-                el("div", { class: "gate-flow", text: (gt.from_state || "?") + " -> " + (gt.to_state || "?") })
+      var hc = sys.health_command || {};
+      var invKids = [
+        el("div", { class: "table-wrap" }, [
+          el("table", { class: "table" }, [
+            el("thead", {}, [el("tr", {}, [
+              el("th", { text: __t("inventory.item") }), el("th", { text: __t("inventory.declared") }),
+              el("th", { text: __t("inventory.observed") }), el("th", { text: __t("inventory.state") })
+            ])]),
+            el("tbody", {}, rows.map(function (r) {
+              return el("tr", {}, [
+                el("td", { text: r.item }),
+                el("td", { class: "mono", text: r.declared === null ? "UNKNOWN" : r.declared }),
+                el("td", { class: "mono", text: r.observed }),
+                el("td", {}, [healthChip(r.state)])
               ]);
-              return clickable(card, function () {
-                openGateDrawer(gt, false, card);
-              }, __t("drawer.openGate") + " " + gt.id);
-            })),
-          el("p", { class: "muted", style: "margin-top:10px;font-size:12px",
-                    text: __t("lifecycle.explain") })
-        ])
+            }))
+          ])
+        ]),
+        el("p", { class: "muted", style: "margin-top:10px;font-size:12px",
+                  text: (inv.declared_statement && inv.declared_statement.value) || "" })
+      ];
+      if (hc.command_id) {
+        invKids.push(el("hr", { class: "hr" }));
+        invKids.push(el("h3", { class: "panel-title", style: "font-size:13px;margin-bottom:8px", text: __t("healthCmd.title") }));
+        invKids.push(kv([
+          [__t("healthCmd.declared"), (hc.declared || {}).value === true
+            ? el("span", { class: "tag tag-OBSERVED", text: "si" })
+            : el("span", { class: "tag tag-UNKNOWN", text: "no" })],
+          [__t("healthCmd.implemented"), (hc.implemented || {}).value === true
+            ? el("span", { class: "tag tag-OBSERVED", text: "si" })
+            : el("span", { class: "tag tag-UNKNOWN", text: "no" })],
+          [__t("healthCmd.invocable"), (hc.invocable || {}).value === true
+            ? el("span", { class: "tag tag-OBSERVED", text: "si" })
+            : el("span", { class: "tag tag-UNKNOWN", text: "no" })],
+          [__t("healthCmd.mutates"), hc.mutates && hc.mutates.value === false
+            ? el("span", { class: "tag tag-OBSERVED", text: "no (mutates=false)" })
+            : el("span", { class: "tag tag-UNKNOWN", text: "UNKNOWN" })],
+          [__t("healthCmd.note"), (hc.note || {}).value || "—"]
+        ]));
+      }
+      advGrid.appendChild(el("div", { class: "col-6" }, [
+        panel(__t("inventory.title"), __t("inventory.sub"), invKids, "tight")
       ]));
 
-      // --- components ---------------------------------------------------
+      // Agents (col-6)
       var agents = (sys.agents && sys.agents.value) || [];
       var skills = (sys.skills && sys.skills.value) || [];
       var policies = (sys.policies && sys.policies.value) || [];
       var domains = (sys.domains && sys.domains.value) || [];
-      g.appendChild(el("div", { class: "col-6" }, [
+      advGrid.appendChild(el("div", { class: "col-6" }, [
         panel(__t("components.agentsTitle"),
-          agents.length + " " + __t("components.agentsCount") + " · " + skills.length + " " + __t("components.skillsCount"), [
+          agents.length + " " + __t("components.agentsCount"), [
           el("div", { class: "table-wrap" }, [
             el("table", { class: "table" }, [
               el("thead", {}, [el("tr", {}, [
@@ -1684,16 +1759,22 @@
                 ]);
               }))
             ])
-          ]),
-          el("h3", { class: "panel-title", style: "margin:16px 0 8px;font-size:13px", text: __t("components.skillsTitle") }),
-          bullets(skills.map(function (s) { return s.id + (s.description ? " — " + s.description : ""); }))
+          ])
         ], "tight")
       ]));
 
-      g.appendChild(el("div", { class: "col-6" }, [
+      // Skills (compact accordion) + Policies + Domains + Commands (col-6)
+      advGrid.appendChild(el("div", { class: "col-6" }, [
         panel(__t("components.policiesTitle"),
-          policies.length + " " + __t("components.policiesCount") + " · " + domains.length + " " + __t("components.domainsCount"), [
-          el("h3", { class: "panel-title", style: "margin-bottom:8px;font-size:13px", text: __t("components.policiesHeading") }),
+          skills.length + " " + __t("components.skillsCount") + " · " + policies.length + " " + __t("components.policiesCount") + " · " + domains.length + " " + __t("components.domainsCount"), [
+          el("h3", { class: "panel-title", style: "margin-bottom:6px;font-size:13px", text: __t("components.skillsTitle") }),
+          el("div", {}, skills.map(function (s) {
+            return el("details", { class: "skill-item" }, [
+              el("summary", { text: s.id }),
+              el("p", { text: s.description || "—" })
+            ]);
+          })),
+          el("h3", { class: "panel-title", style: "margin:16px 0 8px;font-size:13px", text: __t("components.policiesHeading") }),
           el("div", { class: "tag-row" }, policies.map(function (p) {
             return el("span", { class: "count-pill", title: p.source, text: p.id });
           })),
@@ -1705,6 +1786,15 @@
           el("div", { class: "tag-row" }, ((sys.command_surface && sys.command_surface.available.value) || [])
             .map(function (c) { return el("span", { class: "count-pill", text: c }); }))
         ], "tight")
+      ]));
+
+      g.appendChild(el("div", { class: "col-12" }, [
+        advSection(
+          currentLang === "en"
+            ? "Technical system details (for advanced users)"
+            : "Detalles técnicos del sistema (para conocedores)",
+          [advGrid]
+        )
       ]));
 
       return g;
@@ -1958,56 +2048,65 @@
       state.projects = pj;
       var wrap = el("div");
       wrap.appendChild(el("h2", { class: "section-title", text: __t("projects.title") }));
-      wrap.appendChild(el("p", { class: "muted", style: "font-size:12px;margin-bottom:4px",
+      wrap.appendChild(el("p", { class: "muted", style: "font-size:13px;margin-bottom:4px",
         text: __t("projects.explain") }));
       wrap.appendChild(el("p", { class: "muted", style: "font-size:12px;margin-bottom:16px",
         text: pj.managed + " " + __t("projects.managedCount") + " · " + pj.unmanaged + " " +
               __t("projects.unmanagedCount") + " " + __t("projects.location") + " " + __t("projects.honesty") }));
 
+      var logoInput = el("input", {
+        type: "file", id: "se-console-logo-inp", accept: "image/*", style: "display:none",
+        onchange: function (e) {
+          var file = e.target.files && e.target.files[0];
+          var targetRel = e.target.dataset.target || "";
+          if (!file || !targetRel) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try { localStorage.setItem("se-console-logo-" + targetRel, ev.target.result); } catch (err) {}
+            go("projects");
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+      wrap.appendChild(logoInput);
+
       var grid = el("div", { class: "proj-grid" });
       (pj.projects || []).forEach(function (p) {
         var logoSrc = "";
         try { logoSrc = localStorage.getItem("se-console-logo-" + p.rel_path) || ""; } catch (e) {}
-        var card = el("button", {
-          type: "button", class: "proj-card", "data-rel": p.rel_path,
-          onclick: function () { openProject(p.rel_path); }
+        var displayName = p.name || p.dir_name;
+        var card = el("div", {
+          class: "proj-card",
+          role: "button",
+          tabindex: "0",
+          "data-rel": p.rel_path,
+          "aria-label": (currentLang === "en" ? "Open project " : "Abrir proyecto ") + displayName,
+          onclick: function () { openProject(p.rel_path); },
+          onkeydown: function (e) {
+            if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+              e.preventDefault();
+              openProject(p.rel_path);
+            }
+          }
         }, [
+          el("button", {
+            type: "button",
+            class: "proj-logo-btn",
+            title: __t("projects.changeLogo"),
+            "aria-label": __t("projects.changeLogo") + " " + displayName,
+            onclick: function (e) {
+              e.stopPropagation();
+              logoInput.dataset.target = p.rel_path;
+              logoInput.value = "";
+              logoInput.click();
+            },
+            onkeydown: function (e) { e.stopPropagation(); }
+          }, "…"),
           el("div", { class: "proj-head" }, [
             el("div", { class: "proj-head-top" }, [
-              el("img", { class: "proj-logo", src: logoSrc || PROJECT_LOGOS[p.dir_name] || "", alt: p.name || p.dir_name }),
-              el("button", {
-                type: "button", class: "proj-logo-btn", title: __t("projects.changeLogo"),
-                onclick: function (e) {
-                  e.stopPropagation();
-                  var inp = document.getElementById("se-console-logo-inp");
-                  if (inp) {
-                    inp.dataset.target = p.rel_path;
-                    inp.click();
-                  }
-                }
-              }, "…"),
-              el("input", {
-                type: "file", id: "se-console-logo-inp", accept: "image/*", style: "display:none",
-                onchange: function (e) {
-                  e.stopPropagation();
-                  var file = e.target.files && e.target.files[0];
-                  if (!file) return;
-                  var reader = new FileReader();
-                  reader.onload = function (ev) {
-                    try { localStorage.setItem("se-console-logo-" + e.target.dataset.target, ev.target.result); } catch (err) {}
-                    var img = document.querySelector('img.proj-logo[src*="' + e.target.dataset.target.replace(/\//g, "\\/") + '"]');
-                    if (!img) {
-                      // re-render no está disponible sin recargar la vista; recargamos proyectos
-                      go("projects");
-                    } else {
-                      img.src = ev.target.result;
-                    }
-                  };
-                  reader.readAsDataURL(file);
-                }
-              }),
-              el("div", {}, [
-                el("div", { class: "proj-name", text: p.name || p.dir_name }),
+              el("img", { class: "proj-logo", src: logoSrc || PROJECT_LOGOS[p.dir_name] || "", alt: displayName }),
+              el("div", { style: "min-width:0" }, [
+                el("div", { class: "proj-name", text: displayName }),
                 el("div", { class: "proj-id", text: p.project_id || p.rel_path })
               ])
             ]),
@@ -2018,7 +2117,15 @@
         ]);
         grid.appendChild(card);
       });
-      wrap.appendChild(grid);
+      var projects = pj.projects || [];
+      if (!projects.length) {
+        wrap.appendChild(el("div", { class: "callout" },
+          currentLang === "en"
+            ? "No projects registered in PROJECTS/ yet. Initialize or link a project with se init to see it here."
+            : "No hay proyectos registrados todavía en PROJECTS/. Inicializa o enlaza un proyecto con se init para verlo aquí."));
+      } else {
+        wrap.appendChild(grid);
+      }
       return wrap;
     });
 
@@ -2034,7 +2141,6 @@
         var nt = ((p.next_transition || {}).value);
         lines.push(el("p", { class: "proj-summary-line",
           text: gateSentence(gate, nt && nt.to) }));
-        // Where in the 9 phases this project is, from the framework itself.
         var cur = p.lifecycle_state || ((p.lifecycle || {}).value);
         var flow = lifecycleStepper(cur);
         if (flow) {
@@ -2045,7 +2151,6 @@
             el("p", { class: "proj-flow-help", text: __t("projects.flowHelp") })
           ]));
         }
-        // Next step in plain language
         var nextHtml = nextStepHint(nt, gate);
         if (nextHtml) lines.push(el("p", { class: "proj-next-step", style: "font-size:12px;color:var(--muted);margin-top:6px", html: nextHtml }));
       } else {
@@ -2055,21 +2160,20 @@
       return el("div", {}, [chips].concat(lines));
     }
 
-    // Plain-language "what to do next" hint for a project card.
     function nextStepHint(nt, gate) {
       if (!nt || !nt.to) return null;
       var gst = (gate && gate.status) || "UNKNOWN";
       var to = nt.to;
       var gates = (nt.gates || []).join(", ");
       var es = {
-        blocked: "<strong>Bloqueado</strong> El proyecto no puede avanzar hacia <strong>" + to + "</strong> hasta resolver el gate <strong>" + gates + "</strong>. Vea la pestaña Atención para ver los pasos.",
-        warning: "<strong>Revisar antes de avanzar</strong> El gate <strong>" + gates + "</strong> tiene condiciones pendientes. Revíselas en Atención antes de avanzar hacia <strong>" + to + "</strong>.",
-        ready: "<strong>Listo para avanzar</strong> El gate <strong>" + gates + "</strong> ya pasa. El proyecto puede avanzar hacia <strong>" + to + "</strong>."
+        blocked: "<strong>Bloqueado:</strong> el proyecto no puede avanzar hacia <strong>" + to + "</strong> hasta resolver <strong>" + gates + "</strong>. Revisa la pestaña Atención.",
+        warning: "<strong>Pendiente de revisión:</strong> <strong>" + gates + "</strong> espera confirmación antes de avanzar hacia <strong>" + to + "</strong>.",
+        ready: "<strong>Listo para avanzar:</strong> <strong>" + gates + "</strong> está aprobado. Puedes avanzar hacia <strong>" + to + "</strong>."
       };
       var en = {
-        blocked: "<strong>Blocked</strong> The project cannot advance to <strong>" + to + "</strong> until gate <strong>" + gates + "</strong> is resolved. See Attention for the steps.",
-        warning: "<strong>Review before advancing</strong> Gate <strong>" + gates + "</strong> has pending conditions. Review them in Attention before advancing to <strong>" + to + "</strong>.",
-        ready: "<strong>Ready to advance</strong> Gate <strong>" + gates + "</strong> already passes. The project can advance to <strong>" + to + "</strong>."
+        blocked: "<strong>Blocked:</strong> cannot advance to <strong>" + to + "</strong> until <strong>" + gates + "</strong> is resolved. Check Attention.",
+        warning: "<strong>Pending review:</strong> <strong>" + gates + "</strong> awaits confirmation before advancing to <strong>" + to + "</strong>.",
+        ready: "<strong>Ready to advance:</strong> <strong>" + gates + "</strong> passes. Ready to move to <strong>" + to + "</strong>."
       };
       var dict = currentLang === "en" ? en : es;
       if (gst === "FAIL" || gst === "BLOCKED") return dict.blocked;
@@ -2082,8 +2186,13 @@
   function openProject(rel) {
     state.view = "project";
     state.project = rel;
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+      var on = t.getAttribute("data-view") === "projects";
+      t.classList.toggle("is-active", on);
+      if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+    });
     root.innerHTML = "";
-    root.appendChild(el("p", { class: "loading", text: "Consultando se gate, se review y se context…" }));
+    root.appendChild(el("p", { class: "loading", text: currentLang === "en" ? "Loading project status…" : "Cargando estado del proyecto…" }));
     Promise.all([
       api("/api/project?rel_path=" + encodeURIComponent(rel)),
       api("/api/memory/project/auto?rel_path=" + encodeURIComponent(rel))
@@ -2106,8 +2215,6 @@
       el("span", { class: "mono", text: d.rel_path })
     ]));
 
-    /* Unmanaged projects must be announced, not rendered as a page of blanks:
-       the engine refuses to evaluate gates, and the reason is explicit. */
     var mgmt = (d.management || {}).value;
     if (mgmt && mgmt !== "MANAGED") {
       var conflicts = ((d.engine_conflicts || {}).value) || [];
@@ -2120,9 +2227,7 @@
         ]),
         el("div", { class: "panel-body" }, [
           el("p", { class: "prose", text: (d.management_reason || {}).value || "" }),
-          el("p", { class: "prose", style: "margin-top:8px",
-            text: "El motor se niega a evaluar gates y lifecycle sin PROJECT.json. Todo lo de abajo se muestra como UNKNOWN por honestidad, no porque falte información: la información que falta es precisamente el manifest del proyecto." }),
-          el("p", { class: "muted", style: "margin-top:10px;font-size:12px", text: __t("detail.unmanagedExplain") }),
+          el("p", { class: "muted", style: "margin-top:8px;font-size:12px", text: __t("detail.unmanagedExplain") }),
           conflicts.length ? el("div", { style: "margin-top:12px" }, [
             el("h3", { class: "panel-title", style: "font-size:13px;margin-bottom:6px", text: __t("detail.unmanagedConflicts") }),
             bullets(conflicts)
@@ -2136,25 +2241,72 @@
     var ident = d.identity || {};
     var lc = d.lifecycle || {};
     var gcounts = gateOutcomeCounts(d);
-    wrap.appendChild(el("div", { class: "hero", style: "margin-bottom:20px" }, [
+    var curState = (lc.state && lc.state.value) || "UNKNOWN";
+    wrap.appendChild(el("div", { class: "hero", style: "margin-bottom:18px" }, [
       el("div", { class: "hero-state hero-" + String(lc.health || "UNKNOWN").toLowerCase(),
-                  text: (lc.state && lc.state.value) || "UNKNOWN" }),
+                  text: curState }),
       el("div", { class: "hero-meta" }, [
         el("h2", { style: "font-size:20px", text: (ident.value && ident.value.name) || d.rel_path }),
         el("p", { class: "muted", style: "font-size:12px",
                   text: (ident.value && ident.value.project_id ? ident.value.project_id + " · " : "") +
-                        __t("detail.owner") + ((ident.value && ident.value.owner) || "UNKNOWN") }),
+                        __t("detail.owner") + ((ident.value && ident.value.owner) || "UNKNOWN") +
+                        (phaseHint(curState) ? " · " + phaseHint(curState) : "") }),
         el("div", { class: "tag-row", style: "margin-top:6px" }, [epTag("OBSERVED", "se context")]),
         projectSummaryLine(gateSummaryChips(gcounts), countsSentence(gcounts))
       ])
     ]));
 
+    // --- Top Priority: MEMORIA AUTOMÁTICA (¿Dónde estás y qué sigue?) ---
+    var mem = state.memory || {};
+    wrap.appendChild(el("div", { class: "panel", style: "margin-bottom:18px;border-color:var(--accent)" }, [
+      el("div", { class: "panel-head", style: "background:var(--accent-bg)" }, [
+        el("div", { style: "display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap" }, [
+          el("strong", { text: __t("projects.memoryTitle") }),
+          el("span", { class: "tag tag-DERIVED ep-adv", text: "MEMORIA AUTOMÁTICA" }),
+          el("span", { class: "muted", style: "font-size:12px", text: __t("projects.memorySub") })
+        ])
+      ]),
+      el("div", { class: "panel-body tight" }, [
+        el("div", { style: "margin-bottom:10px" }, [
+          el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600;color:var(--ink-3)", text: __t("projects.currentFocusLabel") }),
+          el("p", { class: "prose", style: "font-size:var(--fs-13);margin:2px 0 0", text: mem.current_focus || __t("projects.memoryNoFocus") })
+        ]),
+        el("div", { style: "margin-bottom:10px" }, [
+          el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600;color:var(--ink-3)", text: __t("projects.nextStepsLabel") }),
+          (mem.next_steps || []).length ? el("ol", { style: "margin:4px 0 0;padding-left:20px" },
+            (mem.next_steps || []).map(function (s) {
+              var badgeClass = s.done ? "tag tag-DERIVED" : (s.type === "BLOCKED" ? "status-chip status-FAIL" : (s.type === "WARNING" ? "status-chip status-WARN" : "tag tag-UNKNOWN"));
+              var badgeText = s.done ? __t("projects.doneStep") : (s.type === "BLOCKED" ? "BLOCKED" : (s.type === "WARNING" ? "MANUAL" : __t("projects.pendingStep")));
+              return el("li", { style: "margin-bottom:6px;overflow-wrap:anywhere;font-size:var(--fs-13)" }, [
+                el("span", { class: badgeClass, text: badgeText }),
+                el("span", { style: "margin-left:6px", text: s.text || "" })
+              ]);
+            }))
+          : el("p", { class: "muted", style: "font-size:var(--fs-13);font-style:italic", text: __t("projects.noNextSteps") })
+        ]),
+        ((mem.notes || []).length || mem.context) ? el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;border-top:1px solid var(--line-2);padding-top:10px" }, [
+          el("div", {}, [
+            el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600;color:var(--ink-3)", text: __t("projects.notesLabel") }),
+            (mem.notes || []).length ? el("div", {},
+              (mem.notes || []).map(function (n) {
+                return el("p", { style: "font-size:var(--fs-12);margin-top:4px;overflow-wrap:anywhere;color:var(--ink-2)", text: n.text });
+              })
+            ) : el("p", { class: "muted", style: "font-size:var(--fs-12);font-style:italic", text: __t("projects.noNotes") })
+          ]),
+          el("div", {}, [
+            el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600;color:var(--ink-3)", text: __t("projects.contextLabel") }),
+            el("p", { class: "prose", style: "font-size:var(--fs-12);margin-top:4px", text: mem.context || __t("projects.noContext") })
+          ])
+        ]) : null
+      ])
+    ]));
+
     var g = el("div", { class: "grid" });
 
-    // --- gate matrix -------------------------------------------------
+    // --- Row 1 (col-12): gate matrix ---------------------------------
     var gates = (d.gates && d.gates.matrix && d.gates.matrix.value) || [];
     var projCtxForGates = {
-      projectRel: d.rel_path || relPath,
+      projectRel: d.rel_path || state.project,
       manifestSha: get("manifest.sha256.value", d) || null,
       owner: get("manifest.data.value.owner", d) || get("identity.value.owner", d) || ""
     };
@@ -2185,7 +2337,7 @@
                         }) : statusChip("UNKNOWN"))
             ]),
             el("div", { class: "gate-name", text: gt.name || "" }),
-            el("div", { class: "gate-flow", text: (gt.from_state || "?") + " -> " + (gt.to_state || "?") }),
+            el("div", { class: "gate-flow", text: (gt.from_state || "?") + " → " + (gt.to_state || "?") }),
             phaseRow,
             conflicts.length
               ? el("div", { class: "li-sub", style: "margin-top:6px;color:var(--H-BLOCKED)",
@@ -2204,9 +2356,20 @@
       ])
     ]));
 
-    // --- lifecycle + next transition ---------------------------------
+    // --- Row 2 (col-12): attention for this project ------------------
+    var att = d.attention || {};
+    var attCounts = att.counts || {};
+    g.appendChild(el("div", { class: "col-12" }, [
+      el("h2", { class: "section-title", style: "margin-top:8px", text: __t("attention.projectTitle") }),
+      el("p", { class: "muted", style: "margin-bottom:10px;font-size:12px",
+        text: (attCounts.BLOCKED || 0) + " BLOCKED · " + (attCounts.WARNING || 0) + " WARNING · " +
+              __t("attention.orderNote") + "." }),
+      renderAttentionTable(att)
+    ]));
+
+    // --- Row 3 (col-6 + col-6): lifecycle + discovery ----------------
     var nt = (lc.next_transition || {}).value;
-    g.appendChild(el("div", { class: "col-4" }, [
+    g.appendChild(el("div", { class: "col-6" }, [
       panel(__t("detail.lifecycleTitle"), __t("detail.lifecycleSub"), [
         kv([
           [__t("detail.lcState"), val("lifecycle.state", d)],
@@ -2219,59 +2382,12 @@
         el("p", { class: "prose", style: "margin-top:8px;font-size:13px",
                   text: nextTransitionSentence(nt, gates) }),
         el("p", { class: "muted", style: "margin-top:6px;font-size:12px", text: __t("detail.nextExplain") })
-      ])
-    ]));
-
-    // --- CMD-0016 se health ------------------------------------------
-    // The engine's own aggregate health envelope, relayed verbatim. The
-    // console shows the engine's status and the raw envelope side by side so
-    // nobody has to take the console's word for it.
-    var sh = d.se_health || {};
-    var shStatus = (sh.status || {}).value;
-    g.appendChild(el("div", { class: "col-4" }, [
-      panel(__t("detail.healthTitle"), __t("detail.healthSub"), [
-        kv([
-          [__t("detail.healthState"), statusChip(shStatus || "UNKNOWN")],
-          [__t("detail.healthPresent"), (sh.health || {}).value
-            ? healthChip((sh.health || {}).value, (sh.health || {}).value)
-            : el("span", { class: "tag tag-UNKNOWN", text: "UNKNOWN" })],
-          [__t("detail.healthAvailable"), (sh.available || {}).value === true
-            ? el("span", { class: "tag tag-OBSERVED", text: "si" })
-            : el("span", { class: "tag tag-UNKNOWN", text: "no" })],
-          [__t("detail.healthReason"), (sh.reason || {}).value || "—"]
-        ]),
-        el("div", { class: "tag-row", style: "margin-top:10px" }, [
-          epTag("OBSERVED", "se health"),
-          el("span", { class: "muted", style: "font-size:12px",
-            text: __t("detail.healthHelper") })
-        ]),
-        (sh.envelope || {}).value
-          ? raw(sh.envelope.value, __t("detail.healthRawLabel"))
-          : el("p", { class: "muted", style: "font-size:12px",
-              text: __t("detail.healthNoEnvelope") })
       ], "tight")
     ]));
 
-    // --- manifest + discovery ----------------------------------------
-    var mf = d.manifest || {};
     var disc = d.discovery || {};
-    g.appendChild(el("div", { class: "col-4" }, [
-      panel(__t("detail.manifestTitle"), __t("detail.manifestSub"), [
-        kv([
-          [__t("detail.manifestSchema"), mf.schema_valid ? (mf.schema_valid.value ? el("span", { class: "tag tag-DERIVED", text: "VALID" }) : el("span", { class: "tag tag-UNKNOWN", text: "INVALID" })) : val("manifest.schema_valid", d)],
-          ["sha256", el("span", { class: "mono", text: ((mf.sha256 || {}).value || "—").slice(0, 24) })],
-          ["project_id", ((mf.data || {}).value || {}).project_id || "—"],
-          ["version", ((mf.data || {}).value || {}).version || "—"]
-        ]),
-        ((mf.schema_errors || {}).value || []).length
-          ? el("div", { class: "callout", style: "margin-top:10px" },
-              "Errores de schema: " + mf.schema_errors.value.join("; "))
-          : null
-      ])
-    ]));
-
     var dcounts = (disc.counts || {}).value || {};
-    g.appendChild(el("div", { class: "col-4" }, [
+    g.appendChild(el("div", { class: "col-6" }, [
       panel(__t("detail.discoveryTitle"), __t("detail.discoverySub"), [
         el("p", { class: "prose", style: "font-size:13px;margin-bottom:10px",
                   text: (disc.summary || {}).value || __t("detail.discoveryNoSummary") }),
@@ -2283,10 +2399,10 @@
         ]),
         el("p", { class: "muted", style: "margin-top:10px;font-size:12px",
                   text: __t("detail.discoveryHelper") })
-      ])
+      ], "tight")
     ]));
 
-    // --- records -----------------------------------------------------
+    // --- Row 4 (col-6 + col-6): records + traceability ---------------
     var recs = (d.records || {}).value || {};
     g.appendChild(el("div", { class: "col-6" }, [
       panel(__t("records.title"), __t("records.sub"), [
@@ -2324,20 +2440,10 @@
           ])
         ]),
         el("p", { class: "muted", style: "margin-top:10px;font-size:12px", text: __t("records.explain") }),
-        el("p", { class: "muted", style: "margin-top:6px;font-size:12px", text: __t("records.helper") })
+        el("p", { class: "muted adv-only", style: "margin-top:6px;font-size:12px", text: __t("records.helper") })
       ], "tight")
     ]));
 
-    // --- record drill-down (GET /api/record, read-only) ------------------
-    g.appendChild(el("div", { class: "col-12" }, [
-      panel(__t("records.explorerTitle"), __t("records.explorerSub"), [
-        recordExplorer(d.rel_path, recs),
-        el("p", { class: "muted", style: "margin-top:10px;font-size:12px",
-          text: __t("records.explorerHelper") })
-      ], "tight")
-    ]));
-
-    // --- traceability + integrity -----------------------------------
     var chain = (d.traceability.chain || {}).value || [];
     var integ = d.integrity || {};
     g.appendChild(el("div", { class: "col-6" }, [
@@ -2360,11 +2466,53 @@
       ], "tight")
     ]));
 
-    // --- AUTO-02 context ---------------------------------------------
+    // --- Row 5 (col-12): Collapsible Advanced Technical Details ------
+    var advGrid = el("div", { class: "grid" });
+
+    var sh = d.se_health || {};
+    var shStatus = (sh.status || {}).value;
+    advGrid.appendChild(el("div", { class: "col-6" }, [
+      panel(__t("detail.healthTitle"), __t("detail.healthSub"), [
+        kv([
+          [__t("detail.healthState"), statusChip(shStatus || "UNKNOWN")],
+          [__t("detail.healthPresent"), (sh.health || {}).value
+            ? healthChip((sh.health || {}).value, (sh.health || {}).value)
+            : el("span", { class: "tag tag-UNKNOWN", text: "UNKNOWN" })],
+          [__t("detail.healthAvailable"), (sh.available || {}).value === true
+            ? el("span", { class: "tag tag-OBSERVED", text: "si" })
+            : el("span", { class: "tag tag-UNKNOWN", text: "no" })],
+          [__t("detail.healthReason"), (sh.reason || {}).value || "—"]
+        ]),
+        el("div", { class: "tag-row", style: "margin-top:10px" }, [
+          epTag("OBSERVED", "se health"),
+          el("span", { class: "muted", style: "font-size:12px", text: __t("detail.healthHelper") })
+        ]),
+        (sh.envelope || {}).value
+          ? raw(sh.envelope.value, __t("detail.healthRawLabel"))
+          : el("p", { class: "muted", style: "font-size:12px", text: __t("detail.healthNoEnvelope") })
+      ], "tight")
+    ]));
+
+    var mf = d.manifest || {};
+    advGrid.appendChild(el("div", { class: "col-6" }, [
+      panel(__t("detail.manifestTitle"), __t("detail.manifestSub"), [
+        kv([
+          [__t("detail.manifestSchema"), mf.schema_valid ? (mf.schema_valid.value ? el("span", { class: "tag tag-DERIVED", text: "VALID" }) : el("span", { class: "tag tag-UNKNOWN", text: "INVALID" })) : val("manifest.schema_valid", d)],
+          ["sha256", el("span", { class: "mono", text: ((mf.sha256 || {}).value || "—").slice(0, 24) })],
+          ["project_id", ((mf.data || {}).value || {}).project_id || "—"],
+          ["version", ((mf.data || {}).value || {}).version || "—"]
+        ]),
+        ((mf.schema_errors || {}).value || []).length
+          ? el("div", { class: "callout", style: "margin-top:10px" },
+              "Errores de schema: " + mf.schema_errors.value.join("; "))
+          : null
+      ], "tight")
+    ]));
+
     var cx = d.context || {};
     var idc = (cx.identity_scope || {}).value || {};
     var dpc = (cx.deep_scope || {}).value || {};
-    g.appendChild(el("div", { class: "col-6" }, [
+    advGrid.appendChild(el("div", { class: "col-6" }, [
       panel(__t("context.title"), __t("context.sub"), [
         kv([
           ["scope identity", statusChip(idc.status)],
@@ -2374,19 +2522,16 @@
             : "UNKNOWN"]
         ]),
         el("h3", { class: "panel-title", style: "font-size:13px;margin:14px 0 8px", text: __t("context.deepTitle") }),
-        el("p", { class: "muted", style: "font-size:12px;margin-bottom:8px",
-                  text: __t("context.deepHelper") }),
+        el("p", { class: "muted", style: "font-size:12px;margin-bottom:8px", text: __t("context.deepHelper") }),
         kv([["estado", statusChip(dpc.status)]].concat(
           Object.keys(dpc.counts || {}).map(function (k) { return [k, dpc.counts[k]]; }))),
-        el("p", { class: "muted", style: "margin-top:10px;font-size:12px",
-                  text: __t("context.deepNote") })
+        el("p", { class: "muted", style: "margin-top:10px;font-size:12px", text: __t("context.deepNote") })
       ], "tight")
     ]));
 
-    // --- mutation log -------------------------------------------------
     var ml = d.mutation_log || {};
     var entries = (ml.entries || {}).value || [];
-    g.appendChild(el("div", { class: "col-6" }, [
+    advGrid.appendChild(el("div", { class: "col-6" }, [
       panel(__t("audit.title"), (entries.length || 0) + " " + __t("audit.entries"), [
         entries.length ? el("div", { class: "table-wrap", style: "max-height:280px;overflow-y:auto" }, [
           el("table", { class: "table" }, [
@@ -2404,68 +2549,27 @@
             }))
           ])
         ]) : el("p", { class: "empty", text: __t("audit.empty") }),
-        el("p", { class: "muted", style: "margin-top:10px;font-size:12px",
-                  text: __t("audit.helper") })
+        el("p", { class: "muted", style: "margin-top:10px;font-size:12px", text: __t("audit.helper") })
       ], "tight")
     ]));
 
+    advGrid.appendChild(el("div", { class: "col-12" }, [
+      panel(__t("records.explorerTitle"), __t("records.explorerSub"), [
+        recordExplorer(d.rel_path, recs),
+        el("p", { class: "muted", style: "margin-top:10px;font-size:12px", text: __t("records.explorerHelper") })
+      ], "tight")
+    ]));
+
+    g.appendChild(el("div", { class: "col-12" }, [
+      advSection(
+        currentLang === "en"
+          ? "Technical details & audit trail (advanced)"
+          : "Detalles técnicos y auditoría (avanzado)",
+        [advGrid]
+      )
+    ]));
+
     wrap.appendChild(g);
-
-    // --- attention for this project -----------------------------------
-    var att = d.attention || {};
-    wrap.appendChild(el("h2", { class: "section-title", text: __t("attention.projectTitle") }));
-    wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:12px",
-      text: (att.counts.BLOCKED || 0) + " BLOCKED · " + (att.counts.WARNING || 0) + " WARNING · " +
-            __t("attention.orderNote") + "." }));
-    wrap.appendChild(renderAttentionTable(att));
-
-    // --- memory: automatic project summary -----------------------------------
-    var mem = state.memory || {};
-    var memPanel = el("div", { class: "panel", style: "margin-top:24px;border-color:var(--accent)" }, [
-      el("div", { class: "panel-head", style: "background:var(--accent-bg)" }, [
-        el("div", { style: "display:flex;align-items:center;gap:var(--sp-2)" }, [
-          el("span", { class: "tag tag-DERIVED", text: "MEMORIA AUTOMÁTICA" }),
-          el("span", { class: "muted", style: "font-size:11px", text: "Generado desde estado del proyecto, sin entrada manual" })
-        ])
-      ]),
-      el("div", { class: "panel-body", style: "padding:var(--sp-3)" }, [
-        // Current focus
-        el("div", { style: "margin-bottom:12px" }, [
-          el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600", text: __t("projects.currentFocusLabel") }),
-          el("p", { class: "prose", style: "font-size:var(--fs-13);margin:0", text: mem.current_focus || __t("projects.memoryNoFocus") })
-        ]),
-        // Next steps
-        el("div", { style: "margin-bottom:12px" }, [
-          el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600", text: __t("projects.nextStepsLabel") }),
-          (mem.next_steps || []).length ? el("ol", { style: "margin:0;padding-left:var(--sp-3)" },
-            (mem.next_steps || []).map(function (s) {
-              var badgeClass = s.done ? "tag tag-DERIVED" : (s.type === "BLOCKED" ? "status-chip status-FAIL" : (s.type === "WARNING" ? "status-chip status-WARN" : "tag tag-UNKNOWN"));
-              var badgeText = s.done ? __t("projects.doneStep") : (s.type === "BLOCKED" ? "BLOCKED" : (s.type === "WARNING" ? "MANUAL" : __t("projects.pendingStep")));
-              return el("li", { style: "margin-bottom:6px;overflow-wrap:anywhere;font-size:var(--fs-13)" }, [
-                el("span", { class: badgeClass, text: badgeText }),
-                el("span", { style: "margin-left:6px", text: s.text || "" })
-              ]);
-            }))
-          : el("p", { class: "muted", style: "font-size:var(--fs-13);font-style:italic", text: __t("projects.noNextSteps") })
-        ]),
-        // Notes
-        el("div", { style: "margin-bottom:12px" }, [
-          el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600", text: __t("projects.notesLabel") }),
-          (mem.notes || []).length ? el("div", { style: "margin-bottom:0" },
-            (mem.notes || []).map(function (n) {
-              return el("p", { style: "font-size:var(--fs-13);margin-bottom:4px;overflow-wrap:anywhere", text: n.text });
-            })
-          ) : el("p", { class: "muted", style: "font-size:var(--fs-13);font-style:italic", text: __t("projects.noNotes") })
-        ]),
-        // Context
-        el("div", { style: "margin-top:12px" }, [
-          el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600", text: __t("projects.contextLabel") }),
-          el("p", { class: "prose", style: "font-size:var(--fs-13);margin:0", text: mem.context || __t("projects.noContext") })
-        ])
-      ])
-    ]);
-    wrap.appendChild(memPanel);
-
     return wrap;
   }
 
@@ -2748,33 +2852,31 @@
       renderHeader(state.system || (att.system || {}));
       var wrap = el("div");
       wrap.appendChild(el("h2", { class: "section-title", text: __t("attention.title") }));
-      wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:16px",
+      wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:14px;font-size:13px",
         text: __t("attention.intro") }));
       var muted = mutedCauses();
       var all = (att.items || []).filter(function (i) { return muted.indexOf(i._cause) === -1; });
-      var counts = att.counts || {};
-      wrap.appendChild(el("div", { class: "stat-row", style: "margin-bottom:16px" }, [
+      wrap.appendChild(el("div", { class: "stat-row", style: "margin-bottom:14px" }, [
         el("div", { class: "stat stat-fail" }, [el("div", { class: "stat-n", text: all.filter(function (i) { return i.severity === "BLOCKED"; }).length }), el("div", { class: "stat-k", text: "BLOCKED" })]),
         el("div", { class: "stat stat-warn" }, [el("div", { class: "stat-n", text: all.filter(function (i) { return i.severity === "WARNING"; }).length }), el("div", { class: "stat-k", text: "WARNING" })]),
         el("div", { class: "stat" }, [el("div", { class: "stat-n", text: all.length }), el("div", { class: "stat-k", text: __t("attention.total") })])
       ]));
-      // Explain the order, then let the operator choose the grouping and mute
-      // repeated causes locally. Muting never changes the canonical data.
-      var orderNote = __t("attention.orderNote") + " " + __t("attention.groupNote");
-      wrap.appendChild(el("div", { class: "callout", style: "margin-bottom:16px" }, orderNote));
+      wrap.appendChild(el("div", { class: "callout", style: "margin-bottom:14px" }, __t("attention.groupNote")));
+
       var groupBy = state.attnGroupBy === "cause" ? "cause" : "project";
-      var selector = el("select", { id: "attn-group-by", class: "sel-theme", onchange: function (e) {
+      var selector = el("select", { id: "attn-group-by", class: "sel-theme", "aria-label": __t("attention.groupByLabel"), onchange: function (e) {
         state.attnGroupBy = e.target.value; go("attention");
       } }, [
         el("option", { value: "project", text: __t("attention.projectGroup") }),
         el("option", { value: "cause", text: __t("attention.cause") })
       ]);
       selector.value = groupBy;
-      var muteBox = el("details", { class: "callout", style: "margin-bottom:16px" }, [
-        el("summary", { text: __t("attention.muteTitle") })
+
+      var muteBox = el("details", { class: "mute-details" }, [
+        el("summary", { text: __t("attention.muteTitle") + (muted.length ? " (" + muted.length + ")" : "") })
       ]);
       (att.causes || []).forEach(function (c) {
-        muteBox.appendChild(el("label", { style: "display:block;margin-top:6px" }, [
+        muteBox.appendChild(el("label", { style: "display:block;margin-top:6px;cursor:pointer" }, [
           el("input", { type: "checkbox", checked: muted.indexOf(c.cause) !== -1, onchange: function (e) {
             var next = mutedCauses().filter(function (k) { return k !== c.cause; });
             if (e.target.checked) next.push(c.cause);
@@ -2787,58 +2889,143 @@
         muteBox.appendChild(el("button", { type: "button", class: "btn btn-small", style: "margin-top:8px", text: __t("attention.unmuteAll"), onclick: function () {
           saveMutedCauses([]); go("attention");
         } }));
-        wrap.appendChild(el("p", { class: "muted", text: muted.length + " " + __t("attention.mutedNote") }));
       }
-      wrap.appendChild(el("div", { class: "tag-row", style: "margin-bottom:16px" }, [
-        el("label", { class: "muted", text: __t("attention.groupByLabel") + " " }), selector, muteBox
+      wrap.appendChild(el("div", { class: "toolbar-row" }, [
+        el("span", { class: "field-label", text: __t("attention.groupByLabel") + ":" }),
+        selector,
+        muteBox
       ]));
+      if (muted.length) {
+        wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:10px;font-size:12px", text: muted.length + " " + __t("attention.mutedNote") }));
+      }
       var groups = groupBy === "cause" ? groupByCause(all) : groupByProject(all);
-      wrap.appendChild(el("div", { class: "attn-groups" }, groups.map(groupBy === "cause" ? renderCauseGroup : renderProjectGroup)));
+      wrap.appendChild(all.length
+        ? el("div", { class: "attn-groups" }, groups.map(groupBy === "cause" ? renderCauseGroup : renderProjectGroup))
+        : el("p", { class: "empty", text: __t("attention.empty") }));
       return wrap;
-      });
+    });
   }
 
   // ------------------------------------------------------- screen: reports
-  function viewReports() {
+  async function viewReports() {
     var wrap = el("div");
     wrap.appendChild(el("h2", { class: "section-title", text: __t("reports.title") }));
-    wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:16px", text: __t("reports.intro") }));
+    wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:16px;font-size:13px", text: __t("reports.intro") }));
 
-    var project = el("input", {
-      type: "text", class: "token-inp", placeholder: __t("reports.project"),
-      value: state.project || ""
-    });
-    var gate = el("input", { type: "text", class: "token-inp", placeholder: __t("reports.gate"), value: "G0" });
-    var scope = el("select", { class: "sel-theme" }, [
+    var projList = [];
+    try {
+      var pj = await api("/api/projects");
+      projList = (pj.projects || []).filter(function (p) { return p.management === "MANAGED"; });
+      if (!projList.length) projList = pj.projects || [];
+    } catch (e) {}
+
+    var project = el("select", { class: "sel-theme", id: "rpt-project", "aria-label": __t("reports.project") });
+    if (projList.length) {
+      projList.forEach(function (p) {
+        var opt = el("option", { value: p.rel_path, text: (p.name || p.dir_name) + " (" + p.rel_path + ")" });
+        project.appendChild(opt);
+      });
+      if (state.project && projList.some(function (p) { return p.rel_path === state.project; })) {
+        project.value = state.project;
+      }
+    } else {
+      project.appendChild(el("option", { value: state.project || "", text: state.project || (currentLang === "en" ? "No projects in PROJECTS/" : "Sin proyectos en PROJECTS/") }));
+    }
+
+    var gate = el("select", { class: "sel-theme", id: "rpt-gate", "aria-label": __t("reports.gate") },
+      ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"].map(function (gid) {
+        return el("option", { value: gid, text: gid });
+      }));
+    var scope = el("select", { class: "sel-theme", id: "rpt-scope", "aria-label": __t("reports.scope") }, [
       el("option", { value: "", text: "identity" }),
       el("option", { value: "work", text: "work" }),
       el("option", { value: "authority", text: "authority" }),
       el("option", { value: "trace", text: "trace" }),
       el("option", { value: "deep", text: "deep" })
     ]);
+
     var out = el("div", { class: "callout", text: __t("reports.hint") });
 
-    function run(report) {
-      var params = ["report=" + encodeURIComponent(report),
-                    "project=" + encodeURIComponent(project.value.trim())];
-      if (report === "gate") params.push("gate=" + encodeURIComponent(gate.value.trim()));
-      if (report === "health" && scope.value) params.push("scope=" + encodeURIComponent(scope.value));
-      out.textContent = "cargando " + report + "…";
-      api("/api/report?" + params.join("&")).then(function (d) {
-        out.innerHTML = "";
-        out.appendChild(el("div", { class: "tag-row", text: "se.report/1 · " + (d.status || "UNKNOWN") }));
-        var pre = el("pre", { class: "mono", style: "white-space:pre-wrap;max-height:420px;overflow:auto" });
-        pre.textContent = JSON.stringify(d, null, 2);
-        out.appendChild(pre);
-      }).catch(function (e) { out.textContent = __t("reports.error") + ": " + e.message; });
+    function reportSummary(d, reportId) {
+      var st = d.status || (d.data && d.data.status) || "UNKNOWN";
+      var head = el("div", { class: "tag-row", style: "margin-bottom:10px" }, [
+        statusChip(st),
+        el("strong", { text: reportId.toUpperCase() }),
+        el("span", { class: "muted mono", style: "font-size:12px", text: project.value }),
+        el("span", { class: "tag tag-OBSERVED ep-adv", text: d.contract || "se.report/1" })
+      ]);
+      var info = el("div", { style: "display:flex;flex-direction:column;gap:8px" }, [head]);
+      var summaryText = d.summary || (d.data && d.data.summary);
+      if (summaryText && typeof summaryText === "string") {
+        info.appendChild(el("p", { class: "prose", style: "font-size:13px", text: summaryText }));
+      }
+      var dataObj = d.data || d;
+      if (dataObj && typeof dataObj === "object") {
+        var metaPairs = [];
+        if (dataObj.lifecycle_state) metaPairs.push([currentLang === "en" ? "Phase" : "Fase", dataObj.lifecycle_state]);
+        if (dataObj.health) metaPairs.push([currentLang === "en" ? "Health" : "Salud", dataObj.health]);
+        if (dataObj.gate) metaPairs.push(["Gate", dataObj.gate]);
+        if (dataObj.next_action && typeof dataObj.next_action === "object" && dataObj.next_action.kind) {
+          metaPairs.push([currentLang === "en" ? "Next action" : "Siguiente paso", dataObj.next_action.kind + (dataObj.next_action.target ? " → " + dataObj.next_action.target : "")]);
+        }
+        if (metaPairs.length) info.appendChild(kv(metaPairs));
+      }
+      var rawBox = raw(d, currentLang === "en" ? "View raw JSON report (se.report/1)" : "Ver informe JSON completo (se.report/1)");
+      if (isAdvancedMode()) rawBox.open = true;
+      info.appendChild(rawBox);
+      return info;
     }
 
-    wrap.appendChild(el("div", { class: "tag-row", style: "margin-bottom:12px" }, [project, gate, scope]));
-    wrap.appendChild(el("div", { class: "tag-row", style: "margin-bottom:16px" },
-      ["health", "verify", "gate", "plan"].map(function (id) {
-        return el("button", { type: "button", class: "btn btn-small", text: id,
-                              onclick: function () { run(id); } });
-      })));
+    function run(report) {
+      if (!project.value.trim()) {
+        out.className = "notice notice-error";
+        out.textContent = currentLang === "en" ? "Please select a project first." : "Selecciona un proyecto primero.";
+        return;
+      }
+      var params = ["report=" + encodeURIComponent(report),
+                    "project=" + encodeURIComponent(project.value.trim())];
+      if (report === "gate") params.push("gate=" + encodeURIComponent(gate.value));
+      if (report === "health" && scope.value) params.push("scope=" + encodeURIComponent(scope.value));
+      out.className = "callout";
+      out.textContent = (currentLang === "en" ? "Running " : "Generando informe ") + report + "…";
+      api("/api/report?" + params.join("&")).then(function (d) {
+        out.className = "panel";
+        out.innerHTML = "";
+        out.appendChild(el("div", { class: "panel-body tight" }, [reportSummary(d, report)]));
+      }).catch(function (e) {
+        out.className = "notice notice-error";
+        out.textContent = __t("reports.error") + ": " + e.message;
+      });
+    }
+
+    var cardsMeta = currentLang === "en" ? [
+      { id: "health", title: "Project health", desc: "Quick summary of warnings, status, and overall project health." },
+      { id: "verify", title: "Full verification", desc: "Checks schemas, traceability, and consistency of all records." },
+      { id: "gate", title: "Evaluate gate", desc: "Shows which conditions pass, fail, or await approval on the selected gate." },
+      { id: "plan", title: "Work plan", desc: "Derives next recommended steps from current state (read-only, never creates tasks)." }
+    ] : [
+      { id: "health", title: "Salud del proyecto", desc: "Resumen general de estado, advertencias y salud del proyecto." },
+      { id: "verify", title: "Verificación completa", desc: "Revisa esquemas, trazabilidad y consistencia de todos los registros." },
+      { id: "gate", title: "Evaluar puerta (Gate)", desc: "Comprueba qué condiciones pasan, fallan o esperan aprobación en el gate elegido." },
+      { id: "plan", title: "Plan de trabajo", desc: "Deriva qué tareas y pasos siguen según el estado actual (solo lectura, nunca modifica archivos)." }
+    ];
+
+    wrap.appendChild(el("div", { class: "toolbar-row" }, [
+      el("span", { class: "field-label", text: __t("reports.project") + ":" }), project,
+      el("span", { class: "field-label", text: __t("reports.gate") + ":" }), gate,
+      el("span", { class: "field-label", text: __t("reports.scope") + ":" }), scope
+    ]));
+    wrap.appendChild(el("div", { class: "report-grid" }, cardsMeta.map(function (c) {
+      return el("button", {
+        type: "button",
+        class: "report-card",
+        onclick: function () { run(c.id); }
+      }, [
+        el("span", { class: "report-card-id", text: c.id }),
+        el("span", { class: "report-card-title", text: c.title }),
+        el("span", { class: "report-card-desc", text: c.desc })
+      ]);
+    })));
     wrap.appendChild(out);
     return wrap;
   }
@@ -2847,124 +3034,264 @@
   function viewSearch() {
     var wrap = el("div");
     wrap.appendChild(el("h2", { class: "section-title", text: __t("search.title") }));
-    wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:16px", text: __t("search.intro") }));
-    var input = el("input", { type: "search", class: "token-inp", placeholder: __t("search.placeholder") });
-    var out = el("div", { class: "callout", text: __t("search.placeholder") });
+    wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:14px;font-size:13px", text: __t("search.intro") }));
+    var input = el("input", {
+      type: "search", class: "token-inp",
+      placeholder: __t("search.placeholder"),
+      "aria-label": __t("search.title")
+    });
+    var out = el("div", { class: "callout", text: currentLang === "en"
+      ? "Type a keyword or click one of the quick examples above to search."
+      : "Escribe una palabra o pulsa uno de los ejemplos rápidos de arriba para buscar." });
+
+    var kindLabel = function (k) {
+      if (currentLang === "en") {
+        if (k === "project") return "Project";
+        if (k === "record") return "Record";
+        if (k === "memory") return "Memory";
+        return k;
+      }
+      if (k === "project") return "Proyecto";
+      if (k === "record") return "Registro";
+      if (k === "memory") return "Memoria";
+      return k;
+    };
+
     function submit() {
       var q = input.value.trim();
-      if (q.length < 2) { out.textContent = __t("search.placeholder"); return; }
-      out.textContent = "cargando…";
+      if (q.length < 2) {
+        out.className = "callout";
+        out.textContent = __t("search.placeholder");
+        return;
+      }
+      out.className = "callout";
+      out.textContent = currentLang === "en" ? "Searching…" : "Buscando…";
       api("/api/search?q=" + encodeURIComponent(q)).then(function (d) {
+        out.className = "";
         out.innerHTML = "";
-        if (!d.results || !d.results.length) { out.textContent = __t("search.empty"); return; }
-        out.appendChild(el("p", { class: "muted", text: d.count + (d.truncated ? "+" : "") + " resultados" }));
+        if (!d.results || !d.results.length) {
+          out.className = "callout";
+          out.textContent = __t("search.empty");
+          return;
+        }
+        out.appendChild(el("p", { class: "muted", style: "margin-bottom:8px;font-size:12px",
+          text: d.count + (d.truncated ? "+" : "") + (currentLang === "en" ? " result(s) · click any result to open its project" : " resultado(s) · haz clic en cualquiera para abrir su proyecto") }));
         d.results.forEach(function (r) {
-          out.appendChild(el("div", { class: "callout", style: "margin-top:8px" }, [
-            el("div", { class: "tag-row" }, [
-              el("span", { class: "tag", text: r.kind }),
-              el("span", { class: "mono", text: r.title }),
-              el("span", { class: "muted", text: r.project })
+          var card = el("div", {
+            class: "search-hit",
+            role: "button",
+            tabindex: "0",
+            "aria-label": (currentLang === "en" ? "Open " : "Abrir ") + r.project + " · " + r.title,
+            onclick: function () { if (r.project) openProject(r.project); },
+            onkeydown: function (e) {
+              if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+                e.preventDefault();
+                if (r.project) openProject(r.project);
+              }
+            }
+          }, [
+            el("div", { class: "search-hit-head" }, [
+              el("div", { class: "tag-row" }, [
+                el("span", { class: "tag tag-DERIVED", text: kindLabel(r.kind) }),
+                el("span", { class: "mono", style: "font-weight:600", text: r.title }),
+                el("span", { class: "muted", style: "font-size:12px", text: r.project })
+              ]),
+              el("span", { class: "search-hit-cta", text: currentLang === "en" ? "Open project →" : "Abrir proyecto →" })
             ]),
-            el("div", { class: "muted", text: r.snippet })
-          ]));
+            el("div", { class: "muted", style: "font-size:12px", text: r.snippet })
+          ]);
+          out.appendChild(card);
         });
-      }).catch(function (e) { out.textContent = __t("search.error") + ": " + e.message; });
+      }).catch(function (e) {
+        out.className = "notice notice-error";
+        out.textContent = __t("search.error") + ": " + e.message;
+      });
     }
     input.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
-    wrap.appendChild(el("div", { class: "tag-row", style: "margin-bottom:16px" }, [
+
+    wrap.appendChild(el("div", { class: "toolbar-row" }, [
       input,
-      el("button", { type: "button", class: "btn btn-small", text: __t("search.button"), onclick: submit })
+      el("button", { type: "button", class: "btn btn-primary btn-small", text: __t("search.button"), onclick: submit })
     ]));
+    var examples = ["REQ-", "TASK-", "ADR-", "EVD-", "SHEMASEG"];
+    wrap.appendChild(el("div", { class: "quick-bar" }, [
+      el("span", { class: "muted", style: "font-size:12px", text: currentLang === "en" ? "Quick examples:" : "Ejemplos rápidos:" })
+    ].concat(examples.map(function (ex) {
+      return el("button", {
+        type: "button", class: "quick-chip", text: ex,
+        onclick: function () { input.value = ex; submit(); }
+      });
+    }))));
     wrap.appendChild(out);
-    return wrap;
+    return Promise.resolve(wrap);
   }
 
   // --------------------------------------------------- screen: graph & orchestration
   async function viewGraph() {
     var wrap = el("div");
-    wrap.appendChild(el("h2", { class: "section-title", text: "CodeGraph & Orquestación (solo lectura)" }));
-    var pathInput = el("input", {
+    wrap.appendChild(el("h2", { class: "section-title", text: currentLang === "en" ? "Code map & orchestration" : "Grafo de código & Orquestación" }));
+    wrap.appendChild(el("p", { class: "muted", style: "margin-bottom:16px;font-size:13px", text: currentLang === "en"
+      ? "Two read-only tools: CodeGraph maps how source files depend on each other; Orchestration shows workflows, checkpoints, and human approvals recorded by a project."
+      : "Dos vistas de solo lectura: el Mapa de código muestra qué archivos dependen de cuáles; Orquestación muestra flujos, checkpoints y aprobaciones humanas (HAR) de un proyecto." }));
+
+    var managedRels = [];
+    try {
+      var pj = await api("/api/projects");
+      managedRels = (pj.projects || []).map(function (p) { return p.rel_path; });
+    } catch (e) {}
+
+    var codeOptions = ["SCRIPTS/se_core", "SE-CONSOLE/console"];
+    managedRels.forEach(function (r) { if (codeOptions.indexOf(r) === -1) codeOptions.push(r); });
+
+    var pathSelect = el("select", { class: "sel-theme", id: "graph-path-sel", "aria-label": currentLang === "en" ? "Code folder" : "Carpeta de código" },
+      codeOptions.map(function (p) { return el("option", { value: p, text: p }); }));
+    var customPath = el("input", {
       type: "text",
-      class: "search-input mono",
-      value: "SCRIPTS/se_core",
-      placeholder: "Ruta de código (ej. SCRIPTS/se_core)",
-      "aria-label": "Ruta de código"
+      class: "token-inp mono",
+      value: "",
+      placeholder: currentLang === "en" ? "Or custom path (optional)" : "O ruta personalizada (opcional)",
+      "aria-label": currentLang === "en" ? "Custom code path" : "Ruta de código personalizada"
     });
     var impactInput = el("input", {
       type: "text",
-      class: "search-input mono",
+      class: "token-inp mono",
       value: "",
-      placeholder: "Impacto de módulo (opcional, ej. codegraph)",
-      "aria-label": "Módulo de impacto"
+      placeholder: currentLang === "en" ? "Module impact (e.g. codegraph)" : "Impacto de módulo (ej. codegraph)",
+      "aria-label": currentLang === "en" ? "Module impact filter" : "Módulo de impacto"
     });
+
+    var orchOptions = ["DOCS/initiatives/AEO"];
+    managedRels.forEach(function (r) { if (orchOptions.indexOf(r) === -1) orchOptions.push(r); });
+    var orchSelect = el("select", { class: "sel-theme", id: "orch-proj-sel", "aria-label": currentLang === "en" ? "Orchestration project" : "Proyecto de orquestación" },
+      orchOptions.map(function (p) { return el("option", { value: p, text: p }); }));
+
     var graphOut = el("div");
     var orchOut = el("div");
 
     async function loadGraph() {
       graphOut.innerHTML = "";
-      graphOut.appendChild(el("p", { class: "loading", text: "Analizando grafo AST…" }));
-      var q = "/api/graph?project=" + encodeURIComponent(pathInput.value.trim() || "SCRIPTS/se_core");
+      graphOut.appendChild(el("p", { class: "loading", text: currentLang === "en" ? "Analyzing code dependencies…" : "Analizando dependencias del código…" }));
+      var targetPath = customPath.value.trim() || pathSelect.value || "SCRIPTS/se_core";
+      var q = "/api/graph?project=" + encodeURIComponent(targetPath);
       if (impactInput.value.trim()) q += "&impact=" + encodeURIComponent(impactInput.value.trim());
-      var data = await get(q);
-      graphOut.innerHTML = "";
-      var st = data.stats || {};
-      graphOut.appendChild(el("p", { class: "mono" }, [
-        el("span", { class: "tag tag-OBSERVED", text: data.backend || "native-ast" }),
-        el("span", { text: "  módulos=" + (st.nodes || 0) + " · aristas=" + (st.edges || 0) + " · archivos=" + (st.files_scanned || 0) })
-      ]));
-      if (data.impact) {
-        var imp = data.impact;
-        graphOut.appendChild(el("div", { class: "card", style: "margin:10px 0" }, [
-          el("strong", { class: "mono", text: "Impacto: " + imp.target }),
-          el("p", { class: "mono", text: "Dependencias: " + ((imp.dependencies || []).join(", ") || "ninguna") }),
-          el("p", { class: "mono", text: "Dependientes (afectados): " + ((imp.dependents || []).join(", ") || "ninguno") })
+      try {
+        var data = await api(q);
+        graphOut.innerHTML = "";
+        var st = data.stats || {};
+        graphOut.appendChild(el("div", { class: "stat-row", style: "margin-bottom:12px" }, [
+          el("div", { class: "stat" }, [el("div", { class: "stat-n", text: st.files_scanned || 0 }), el("div", { class: "stat-k", text: currentLang === "en" ? "files" : "archivos" })]),
+          el("div", { class: "stat" }, [el("div", { class: "stat-n", text: st.nodes || 0 }), el("div", { class: "stat-k", text: currentLang === "en" ? "modules" : "módulos" })]),
+          el("div", { class: "stat" }, [el("div", { class: "stat-n", text: st.edges || 0 }), el("div", { class: "stat-k", text: currentLang === "en" ? "links" : "dependencias" })])
         ]));
+        if (data.impact) {
+          var imp = data.impact;
+          graphOut.appendChild(el("div", { class: "callout", style: "margin-bottom:12px" }, [
+            el("strong", { class: "mono", text: (currentLang === "en" ? "Impact: " : "Impacto: ") + (imp.target || targetPath) }),
+            el("div", { class: "mono", style: "margin-top:4px", text: (currentLang === "en" ? "Depends on: " : "Depende de: ") + ((imp.dependencies || []).join(", ") || (currentLang === "en" ? "none" : "ninguna")) }),
+            el("div", { class: "mono", style: "margin-top:2px", text: (currentLang === "en" ? "Affects: " : "Afecta a: ") + ((imp.dependents || []).join(", ") || (currentLang === "en" ? "none" : "ninguno")) })
+          ]));
+        }
+        var nodes = data.nodes || [];
+        if (!nodes.length) {
+          graphOut.appendChild(el("p", { class: "empty", text: currentLang === "en" ? "No analyzable source modules found in this directory." : "No se encontraron módulos analizables en esta carpeta." }));
+          return;
+        }
+        var tbl = el("table", { class: "table" });
+        tbl.appendChild(el("thead", {}, [el("tr", {}, [
+          el("th", { text: currentLang === "en" ? "Module" : "Módulo" }),
+          el("th", { text: currentLang === "en" ? "File" : "Archivo" }),
+          el("th", { text: currentLang === "en" ? "Classes / Functions" : "Clases / Funciones" }),
+          el("th", { text: "Imports" })
+        ])]));
+        var tb = el("tbody");
+        nodes.slice(0, 40).forEach(function (n) {
+          tb.appendChild(el("tr", {}, [
+            el("td", { class: "mono", text: n.id }),
+            el("td", { class: "mono", text: n.path }),
+            el("td", { text: String((n.classes || []).length) + " / " + String((n.functions || []).length) }),
+            el("td", { text: String((n.imports || []).length) })
+          ]));
+        });
+        tbl.appendChild(tb);
+        graphOut.appendChild(el("div", { class: "table-wrap" }, [tbl]));
+      } catch (e) {
+        graphOut.innerHTML = "";
+        graphOut.appendChild(el("p", { class: "notice notice-error", text: (currentLang === "en" ? "Could not analyze code graph: " : "No se pudo analizar el grafo: ") + e.message }));
       }
-      var tbl = el("table", { class: "data-table" });
-      tbl.appendChild(el("thead", {}, [el("tr", {}, [
-        el("th", { text: "Módulo" }),
-        el("th", { text: "Archivo" }),
-        el("th", { text: "Clases / Funciones" }),
-        el("th", { text: "Imports" })
-      ])]));
-      var tb = el("tbody");
-      (data.nodes || []).slice(0, 40).forEach(function (n) {
-        tb.appendChild(el("tr", {}, [
-          el("td", { class: "mono", text: n.id }),
-          el("td", { class: "mono", text: n.path }),
-          el("td", { text: String((n.classes || []).length) + " / " + String((n.functions || []).length) }),
-          el("td", { text: String((n.imports || []).length) })
-        ]));
-      });
-      tbl.appendChild(tb);
-      graphOut.appendChild(tbl);
     }
 
     async function loadOrch() {
       orchOut.innerHTML = "";
+      orchOut.appendChild(el("p", { class: "loading", text: currentLang === "en" ? "Loading orchestration state…" : "Cargando estado de orquestación…" }));
+      var rel = orchSelect.value || "DOCS/initiatives/AEO";
       try {
-        var od = await get("/api/orchestration?project=" + encodeURIComponent("DOCS/initiatives/AEO"));
-        orchOut.appendChild(el("h3", { class: "section-title", text: "Orquestación (DOCS/initiatives/AEO)" }));
-        orchOut.appendChild(el("p", { class: "mono", text: "workflows=" + ((od.workflows || []).length) + " · hars=" + ((od.hars || []).length) + " · checkpoints=" + ((od.checkpoints || []).length) }));
+        var od = await api("/api/orchestration?rel_path=" + encodeURIComponent(rel));
+        orchOut.innerHTML = "";
+        var wfs = od.workflows || [];
+        var hars = od.hars || [];
+        var cps = od.checkpoints || [];
+        orchOut.appendChild(el("div", { class: "stat-row", style: "margin-bottom:10px" }, [
+          el("div", { class: "stat" }, [el("div", { class: "stat-n", text: wfs.length }), el("div", { class: "stat-k", text: "workflows" })]),
+          el("div", { class: "stat" }, [el("div", { class: "stat-n", text: cps.length }), el("div", { class: "stat-k", text: "checkpoints" })]),
+          el("div", { class: "stat" }, [el("div", { class: "stat-n", text: hars.length }), el("div", { class: "stat-k", text: "HARs" })])
+        ]));
+        if (!wfs.length && !cps.length && !hars.length) {
+          orchOut.appendChild(el("p", { class: "empty", text: currentLang === "en"
+            ? "This project has no recorded orchestration workflows, checkpoints, or HARs yet."
+            : "Este proyecto todavía no tiene flujos de orquestación, checkpoints ni aprobaciones HAR registradas." }));
+        } else {
+          orchOut.appendChild(raw(od, currentLang === "en" ? "View orchestration details (JSON)" : "Ver detalles de orquestación (JSON)"));
+        }
       } catch (e) {
-        orchOut.appendChild(el("p", { class: "empty", text: "Sin datos de orquestación disponibles." }));
+        orchOut.innerHTML = "";
+        orchOut.appendChild(el("p", { class: "empty", text: currentLang === "en"
+          ? "No orchestration data available for this selection."
+          : "Sin datos de orquestación disponibles para esta selección." }));
       }
     }
 
-    wrap.appendChild(el("div", { class: "tag-row", style: "margin-bottom:12px" }, [
-      pathInput,
-      impactInput,
-      el("button", { type: "button", class: "btn btn-small", text: "Analizar grafo", onclick: loadGraph })
-    ]));
-    wrap.appendChild(graphOut);
-    wrap.appendChild(orchOut);
-    await loadGraph();
-    await loadOrch();
+    var grid = el("div", { class: "grid" }, [
+      el("div", { class: "col-12" }, [
+        panel(
+          currentLang === "en" ? "Code map (CodeGraph)" : "Mapa de código (CodeGraph)",
+          currentLang === "en" ? "Inspect module dependencies and change impact" : "Explora dependencias entre archivos e impacto de cambios",
+          [
+            el("div", { class: "toolbar-row" }, [
+              pathSelect,
+              customPath,
+              impactInput,
+              el("button", { type: "button", class: "btn btn-primary btn-small", text: currentLang === "en" ? "Analyze" : "Analizar", onclick: loadGraph })
+            ]),
+            graphOut
+          ]
+        )
+      ]),
+      el("div", { class: "col-12" }, [
+        panel(
+          currentLang === "en" ? "Orchestration flows" : "Orquestación de flujos",
+          currentLang === "en" ? "Workflows, checkpoints, and human approval requests (HAR)" : "Flujos ejecutados, puntos de control (checkpoints) y aprobaciones humanas (HAR)",
+          [
+            el("div", { class: "toolbar-row" }, [
+              el("span", { class: "field-label", text: (currentLang === "en" ? "Project:" : "Proyecto:") }),
+              orchSelect,
+              el("button", { type: "button", class: "btn btn-small", text: currentLang === "en" ? "Load" : "Consultar", onclick: loadOrch })
+            ]),
+            orchOut
+          ]
+        )
+      ])
+    ]);
+    wrap.appendChild(grid);
+    await Promise.all([loadGraph(), loadOrch()]);
     return wrap;
   }
 
   // ---------------------------------------------------------------- router
   function go(view) {
+    if (view === "project" && state.project) {
+      openProject(state.project);
+      return;
+    }
     state.view = view;
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
       var on = t.getAttribute("data-view") === view;
@@ -2972,7 +3299,7 @@
       if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
     });
     root.innerHTML = "";
-    root.appendChild(el("p", { class: "loading", text: "Cargando…" }));
+    root.appendChild(el("p", { class: "loading", text: currentLang === "en" ? "Loading…" : "Cargando…" }));
     var p;
     if (view === "projects") p = viewProjects();
     else if (view === "attention") p = viewAttention();
@@ -2980,12 +3307,10 @@
     else if (view === "reports") p = viewReports();
     else if (view === "search") p = viewSearch();
     else p = viewOverview();
-    p.then(function (node) {
+    Promise.resolve(p).then(function (node) {
       root.innerHTML = "";
       root.appendChild(node);
     }).catch(function (e) {
-      // Log the real cause: a rendering bug must not be able to hide behind a
-      // friendly message, otherwise it is invisible to both user and evidence.
       if (window.console && console.error) console.error("se-console render failed:", e);
       root.innerHTML = "";
       root.appendChild(el("p", { class: "notice notice-error" }, [
@@ -3028,7 +3353,9 @@
     if (btn) {
       btn.addEventListener("click", function () {
         setToken((document.getElementById("inp-token") && document.getElementById("inp-token").value) || "");
-        alert("Token guardado en sessionStorage");
+        var pop = document.getElementById("token-pop");
+        if (pop) pop.open = false;
+        alert(currentLang === "en" ? "Token saved in sessionStorage" : "Token guardado en sessionStorage");
       });
     }
   }
@@ -3037,6 +3364,7 @@
   // ---------------------------------------------------------------- boot
   document.addEventListener("DOMContentLoaded", function () {
     initTheme();
+    initAdvancedMode();
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
       t.addEventListener("click", function () { go(t.getAttribute("data-view")); });
     });
@@ -3050,7 +3378,8 @@
     var btn = document.getElementById("btn-refresh");
     btn.addEventListener("click", function () {
       btn.classList.add("is-busy");
-      go(state.view === "project" ? "overview" : state.view);
+      if (state.view === "project" && state.project) openProject(state.project);
+      else go(state.view);
       setTimeout(function () { btn.classList.remove("is-busy"); }, 400);
     });
     go("overview");

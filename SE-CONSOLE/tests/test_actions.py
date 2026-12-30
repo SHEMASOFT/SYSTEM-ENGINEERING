@@ -1077,6 +1077,12 @@ class ActionSurfaceUITests(unittest.TestCase):
         self.assertIn("gate-phase-badge", js)
         self.assertIn("hasPhases", js)
         self.assertIn("text: s.text || \"\"", js)
+        self.assertIn("Promise.resolve(p)", js)
+        self.assertIn("mode-advanced", js)
+        self.assertIn('val("health", caps)', js)
+        self.assertNotIn("await get(", js)
+        self.assertNotIn('val("capabilities.health", caps)', js)
+        self.assertNotIn('states.join(" -> ")', js)
         # the token must never be persisted beyond the session
         self.assertNotIn('localStorage.setItem("se-console-token"', js)
         # the copy claiming the console cannot act must be gone
@@ -1086,6 +1092,8 @@ class ActionSurfaceUITests(unittest.TestCase):
         html = self._asset("/")
         self.assertIn('id="inp-token"', html)
         self.assertIn('type="password"', html)
+        self.assertIn('id="btn-save-token"', html)
+        self.assertIn('id="chk-advanced"', html)
         self.assertIn("/assets/console.js", html)
 
     def test_run_id_is_matched_by_shape_not_by_the_wrong_word(self):
