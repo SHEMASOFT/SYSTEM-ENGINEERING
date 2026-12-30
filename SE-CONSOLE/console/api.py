@@ -462,81 +462,137 @@ def api_memory_project_auto(m: dict) -> tuple[int, dict[str, Any]]:
     }
 
     try:
-        pj = read_cache.get("projects", read_model.build_project_list) or {}
+        detail = read_cache.get(
+            f"project:{rel}", lambda: read_model.build_project_detail(rel)
+        )
     except Exception:
-        pj = {"projects": []}
+        detail = None
 
-    proj = None
-    for p in (pj.get("projects") or []):
-        if p.get("rel_path") == rel:
-            proj = p
-            break
-
-    if not proj:
+    if not detail or detail.get("error"):
         return _error(404, "project not found", rel_path=rel)
 
-    # Current lifecycle state
-    lifecycle = proj.get("lifecycle", {}) if isinstance(proj.get("lifecycle"), dict) else {}
-    current_state = (lifecycle.get("value") or "UNKNOWN") if isinstance(lifecycle.get("value"), str) else "UNKNOWN"
+    # Current lifecycle state + next transition
+    lc = detail.get("lifecycle") or {}
+    current_state = ((lc.get("state") or {}).get("value") or "UNKNOWN")
+    nt_value = (lc.get("next_transition") or {}).get("value") or {}
+    nt_to = nt_value.get("to") if isinstance(nt_value, dict) else None
+    nt_gates = nt_value.get("gates") if isinstance(nt_value, dict) and isinstance(nt_value.get("gates"), list) else []
+
     state_descriptions = {
         "DRAFT": "Proyecto registrado, pendiente de iniciar descubrimiento",
         "DISCOVERY": "Identificando contexto, restricciones y desconocidos",
         "PLANNING": "Definiendo requisitos y plan de trabajo",
         "ACTIVE": "Implementando lo planificado",
         "VERIFICATION": "Verificando implementación contra requisitos",
-        "ACCEPTANCE": "Esperando aceptación del propietario",
-        "RELEASED": "Versión publicada",
+        "ACCEPTANCE": "Esperando aceptación del propietario (UAT y liberación)",
+        "RELEASED": "Versión publicada, preparando operación",
         "OPERATING": "Sistema en operación",
         "ARCHIVED": "Proyecto cerrado y preservado",
     }
-    memory["current_focus"] = state_descriptions.get(current_state, f"Estado: {current_state}")
-
-    # Next step from next_transition
-    nt = lifecycle.get("next_transition", {}) if isinstance(lifecycle.get("next_transition"), dict) else {}
-    nt_value = nt.get("value", {}) if isinstance(nt.get("value"), dict) else {}
-    nt_to = nt_value.get("to")
-    nt_gates = nt_value.get("gates", []) if isinstance(nt_value.get("gates"), list) else []
+    focus_base = state_descriptions.get(current_state, f"Estado: {current_state}")
     if nt_to:
-        memory["next_steps"].insert(0, {
+        gate_suffix = f" vía {', '.join(nt_gates)}" if nt_gates else ""
+        memory["current_focus"] = f"{focus_base} · Próxima transición: {current_state} → {nt_to}{gate_suffix}"
+    else:
+        memory["current_focus"] = focus_base
+
+    # Actionable next_steps from CURRENT lifecycle gates (failing first, then manual)
+    matrix = ((detail.get("gates") or {}).get("matrix") or {}).get("value") or []
+    current_gates = [g for g in matrix if g.get("lifecycle_phase") == "CURRENT"]
+    for g in current_gates:
+        gid = g.get("id") or "?"
+        for cond in g.get("failing") or []:
+            cid = cond.get("id") or gid
+            cdetail = cond.get("detail") or cond.get("description") or "Condición pendiente"
+            memory["next_steps"].append({
+                "id": f"gate-fail-{cid}",
+                "text": f"[{gid} · {cid}] Resolver bloqueo: {cdetail}",
+                "done": False,
+                "type": "BLOCKED",
+            })
+        for cond in g.get("manual") or []:
+            cid = cond.get("id") or gid
+            cdesc = cond.get("description") or "Decisión humana requerida"
+            prefix = "Tras resolver bloqueos, atestar" if g.get("failing") else "Firmar atestación humana"
+            memory["next_steps"].append({
+                "id": f"gate-manual-{cid}",
+                "text": f"[{gid} · {cid}] {prefix}: {cdesc} ({g.get('from_state') or '?'} → {g.get('to_state') or '?'})",
+                "done": False,
+                "type": "WARNING",
+            })
+
+    # Open / in-progress tasks (if any remain)
+    task_records = ((detail.get("records_detail") or {}).get("TASK") or {}).get("records") or []
+    open_tasks = [
+        t for t in task_records
+        if str((t.get("data") or {}).get("status") or "").upper() not in ("DONE", "COMPLETED", "CANCELLED", "CLOSED")
+    ]
+    for t in open_tasks[:5]:
+        tdata = t.get("data") or {}
+        memory["next_steps"].append({
+            "id": f"task-{t.get('id')}",
+            "text": f"[{t.get('id')}] ({tdata.get('status') or 'OPEN'}) {tdata.get('title') or ''}",
+            "done": False,
+            "type": "INFO",
+        })
+
+    if not memory["next_steps"] and nt_to:
+        memory["next_steps"].append({
             "id": f"next-transition-{nt_to}",
-            "text": f"Avanzar a {nt_to}" + (f" resolviendo gates: {', '.join(nt_gates)}" if nt_gates else ""),
+            "text": f"Listo para avanzar a {nt_to}" + (f" (gates {', '.join(nt_gates)} en orden)" if nt_gates else ""),
             "done": False,
-            "type": "next_transition",
+            "type": "INFO",
         })
 
-    # Gate health from project list
-    gate = proj.get("gate", {}) if isinstance(proj.get("gate"), dict) else {}
-    gate_value = gate.get("value", {}) if isinstance(gate.get("value"), dict) else {}
-    gate_status = gate_value.get("status") if isinstance(gate_value, dict) else None
-    gate_id = gate_value.get("id") if isinstance(gate_value, dict) else None
-    if gate_status == "FAIL":
-        memory["next_steps"].append({
-            "id": f"gate-fail-{gate_id or proj.get('project_id', rel)}",
-            "text": f"Gate {gate_id} en FAIL: bloquea el avance del proyecto",
-            "done": False,
-            "type": "gate_fail",
-        })
-    elif gate_status == "MANUAL":
-        memory["next_steps"].append({
-            "id": f"gate-manual-{gate_id or proj.get('project_id', rel)}",
-            "text": f"Gate {gate_id} en MANUAL: decisión humana requerida",
-            "done": False,
-            "type": "gate_manual",
+    # Developer-useful notes: real record counts, task completion, open unknowns
+    records_summary = (detail.get("records") or {}).get("value") or {}
+    parts = []
+    for rtype, label in (
+        ("OBJECTIVE", "OBJ"),
+        ("REQUIREMENT", "REQ"),
+        ("TASK", "TASK"),
+        ("ARTIFACT", "ART"),
+        ("EVIDENCE", "EVD"),
+        ("DECISION", "ADR"),
+        ("ACCEPTANCE", "ACC"),
+        ("RELEASE", "REL"),
+    ):
+        cnt = (records_summary.get(rtype) or {}).get("count")
+        if isinstance(cnt, int):
+            parts.append(f"{cnt} {label}")
+    if parts:
+        done_tasks = len(task_records) - len(open_tasks)
+        task_note = f" (tareas cerradas: {done_tasks}/{len(task_records)})" if task_records else ""
+        memory["notes"].append({
+            "id": "note-records-summary",
+            "text": "Inventario del proyecto: " + " · ".join(parts) + task_note,
+            "type": "info",
         })
 
-    # Context / context deep counts
-    context = proj.get("context_status", {}) if isinstance(proj.get("context_status"), dict) else {}
-    context_value = context.get("value", {}) if isinstance(context.get("value"), dict) else {}
-    deep_scope = context_value.get("deep_scope") or {}
-    counts = deep_scope.get("counts") or {}
-    if counts:
-        total_records = sum(counts.get(k, 0) for k in ("objectives", "requirements", "tasks", "artifacts", "evidence", "decisions", "acceptances"))
-        if total_records > 0:
+    disc = detail.get("discovery") or {}
+    unknowns = (disc.get("unknowns") or {}).get("value") or []
+    if unknowns:
+        unk_ids = [u.get("id") for u in unknowns if isinstance(u, dict) and u.get("id")]
+        if unk_ids:
             memory["notes"].append({
-                "id": "note-records-count",
-                "text": f"Registros del proyecto: {total_records} elementos registrados",
+                "id": "note-discovery-unknowns",
+                "text": f"Incógnitas registradas en discovery.json ({len(unk_ids)}): {', '.join(unk_ids)}",
                 "type": "info",
             })
+
+    att_counts = ((detail.get("attention") or {}).get("counts") or {})
+    if att_counts.get("BLOCKED") or att_counts.get("WARNING"):
+        memory["notes"].append({
+            "id": "note-attention-counts",
+            "text": f"Atención activa: {att_counts.get('BLOCKED', 0)} bloqueos · {att_counts.get('WARNING', 0)} advertencias",
+            "type": "info",
+        })
+
+    # Project context from PROJECT.json description or discovery.json summary
+    manifest_data = ((detail.get("manifest") or {}).get("data") or {}).get("value") or {}
+    disc_summary = (disc.get("summary") or {}).get("value") or ""
+    desc = (manifest_data.get("description") or "").strip() if isinstance(manifest_data, dict) else ""
+    memory["context"] = desc or (str(disc_summary).strip() if disc_summary else "")
 
     order = {"BLOCKED": 0, "WARNING": 1, "UNKNOWN": 2, "INFO": 3}
     memory["next_steps"].sort(key=lambda s: order.get(s.get("type", "INFO").upper(), 9))

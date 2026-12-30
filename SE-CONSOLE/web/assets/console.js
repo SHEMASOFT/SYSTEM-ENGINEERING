@@ -1732,16 +1732,43 @@
   }
 
   // Roll the already-fetched gate matrix into outcome counts (pass/warn/fail/
-  // unknown). This counts what `se gate` returned; it evaluates nothing.
+  // unknown) plus lifecycle phase counts (completed/currentFail/currentWarn/future).
   function gateOutcomeCounts(d) {
     var matrix = (d.gates && d.gates.matrix && d.gates.matrix.value) || [];
     var passing = (d.gates && d.gates.passing) || [];
     var manual = (d.gates && d.gates.manual) || [];
     var failing = (d.gates && d.gates.failing) || [];
     var pass = passing.length, warn = manual.length, fail = failing.length;
+    var hasPhases = matrix.some(function (g) {
+      return g && g.lifecycle_phase && g.lifecycle_phase !== "UNKNOWN";
+    });
+    var completed = 0, currentPass = 0, currentWarn = 0, currentFail = 0, future = 0;
+    var currentIds = [];
+    if (hasPhases) {
+      matrix.forEach(function (g) {
+        var ph = g.lifecycle_phase;
+        if (ph === "COMPLETED") {
+          completed += 1;
+        } else if (ph === "CURRENT") {
+          if (g.id) currentIds.push(g.id);
+          if (g.health === "BLOCKED") currentFail += 1;
+          else if (g.health === "WARNING") currentWarn += 1;
+          else if (g.health === "HEALTHY") currentPass += 1;
+        } else if (ph === "FUTURE") {
+          future += 1;
+        }
+      });
+    }
     return {
       total: matrix.length, pass: pass, warn: warn, fail: fail,
-      unknown: Math.max(0, matrix.length - pass - warn - fail)
+      unknown: Math.max(0, matrix.length - pass - warn - fail),
+      hasPhases: hasPhases,
+      completed: completed,
+      currentPass: currentPass,
+      currentWarn: currentWarn,
+      currentFail: currentFail,
+      future: future,
+      currentIds: currentIds
     };
   }
 
@@ -1764,6 +1791,27 @@
   // One-line summary from the whole-matrix outcome counts (detail hero).
   function countsSentence(counts) {
     if (!counts.total) return __t("projects.gateUnknown");
+    if (counts.hasPhases) {
+      var curLabel = counts.currentIds.length ? (" (" + counts.currentIds.join(", ") + ")") : "";
+      if (counts.currentFail > 0) {
+        return currentLang === "en"
+          ? counts.completed + "/" + counts.total + " gates completed. Current step" + curLabel + " has " + counts.currentFail + " failing gate(s) to resolve before advancing."
+          : counts.completed + "/" + counts.total + " gates completados. El paso actual" + curLabel + " tiene " + counts.currentFail + " gate(s) por completar antes de avanzar.";
+      }
+      if (counts.currentWarn > 0) {
+        return currentLang === "en"
+          ? counts.completed + "/" + counts.total + " gates completed. Current step" + curLabel + " is ready for human attestation."
+          : counts.completed + "/" + counts.total + " gates completados. El paso actual" + curLabel + " está listo para tu atestación humana.";
+      }
+      if (counts.currentPass > 0) {
+        return currentLang === "en"
+          ? counts.completed + "/" + counts.total + " gates completed. Current step" + curLabel + " passes and can advance."
+          : counts.completed + "/" + counts.total + " gates completados. El paso actual" + curLabel + " está en PASS y listo para avanzar.";
+      }
+      return currentLang === "en"
+        ? counts.completed + "/" + counts.total + " gates completed."
+        : counts.completed + "/" + counts.total + " gates completados.";
+    }
     if (counts.fail > 0) return fmt(__t("projects.countsFail"), counts);
     if (counts.warn > 0) return fmt(__t("projects.countsWarn"), counts);
     if (counts.unknown > 0) return fmt(__t("projects.countsUnknown"), counts);
@@ -1780,6 +1828,18 @@
 
   function gateSummaryChips(counts) {
     var chips = el("div", { class: "tag-row" });
+    if (counts.hasPhases) {
+      var doneLabel = currentLang === "en" ? " completed" : " completados";
+      var failLabel = currentLang === "en" ? " current FAIL" : " paso actual FAIL";
+      var warnLabel = currentLang === "en" ? " awaiting attest" : " por atestar";
+      var futureLabel = currentLang === "en" ? " future" : " etapa futura";
+      chips.appendChild(outcomeChip("PASS", counts.completed + doneLabel));
+      if (counts.currentFail > 0) chips.appendChild(outcomeChip("FAIL", counts.currentFail + failLabel));
+      if (counts.currentWarn > 0) chips.appendChild(outcomeChip("WARN", counts.currentWarn + warnLabel));
+      if (counts.currentPass > 0) chips.appendChild(outcomeChip("PASS", counts.currentPass + (currentLang === "en" ? " current PASS" : " paso actual PASS")));
+      if (counts.future > 0) chips.appendChild(outcomeChip("UNKNOWN", counts.future + futureLabel));
+      return chips;
+    }
     chips.appendChild(outcomeChip("PASS", counts.pass + " PASS"));
     chips.appendChild(outcomeChip("WARN", counts.warn + " WARN"));
     chips.appendChild(outcomeChip("FAIL", counts.fail + " FAIL"));
@@ -2379,10 +2439,12 @@
           el("div", { class: "mem-label", style: "font-size:var(--fs-12);font-weight:600", text: __t("projects.nextStepsLabel") }),
           (mem.next_steps || []).length ? el("ol", { style: "margin:0;padding-left:var(--sp-3)" },
             (mem.next_steps || []).map(function (s) {
-              return el("li", { style: "margin-bottom:4px;overflow-wrap:anywhere", style: "font-size:var(--fs-13)" },
-                el("span", { class: s.done ? "tag tag-DERIVED" : "tag tag-UNKNOWN", text: s.done ? __t("projects.doneStep") : __t("projects.pendingStep") }),
-                el("span", { style: "margin-left:6px" }, s.text)
-              );
+              var badgeClass = s.done ? "tag tag-DERIVED" : (s.type === "BLOCKED" ? "status-chip status-FAIL" : (s.type === "WARNING" ? "status-chip status-WARN" : "tag tag-UNKNOWN"));
+              var badgeText = s.done ? __t("projects.doneStep") : (s.type === "BLOCKED" ? "BLOCKED" : (s.type === "WARNING" ? "MANUAL" : __t("projects.pendingStep")));
+              return el("li", { style: "margin-bottom:6px;overflow-wrap:anywhere;font-size:var(--fs-13)" }, [
+                el("span", { class: badgeClass, text: badgeText }),
+                el("span", { style: "margin-left:6px", text: s.text || "" })
+              ]);
             }))
           : el("p", { class: "muted", style: "font-size:var(--fs-13);font-style:italic", text: __t("projects.noNextSteps") })
         ]),

@@ -1075,6 +1075,8 @@ class ActionSurfaceUITests(unittest.TestCase):
         self.assertIn("sessionStorage", js)
         self.assertIn("MANUAL_GATE_GUIDE", js)
         self.assertIn("gate-phase-badge", js)
+        self.assertIn("hasPhases", js)
+        self.assertIn("text: s.text || \"\"", js)
         # the token must never be persisted beyond the session
         self.assertNotIn('localStorage.setItem("se-console-token"', js)
         # the copy claiming the console cannot act must be gone
@@ -1209,6 +1211,81 @@ class LifecycleAwareGateAttentionTests(unittest.TestCase):
         self.assertEqual(len(manual_items), 1)
         self.assertEqual(manual_items[0]["actions"], [])
         self.assertIn("Resolve failing conditions", manual_items[0]["detail"])
+
+    def test_api_memory_auto_populates_developer_next_steps_notes_and_context(self):
+        from console import api as console_api, read_cache as console_cache
+
+        fake_detail = {
+            "rel_path": "PROJECTS/DEMO",
+            "lifecycle": {
+                "state": {"value": "ACCEPTANCE"},
+                "next_transition": {"value": {"to": "RELEASED", "gates": ["G6", "G7"]}},
+            },
+            "gates": {
+                "matrix": {
+                    "value": [
+                        {
+                            "id": "G5",
+                            "from_state": "VERIFICATION",
+                            "to_state": "ACCEPTANCE",
+                            "lifecycle_phase": "COMPLETED",
+                            "failing": [],
+                            "manual": [{"id": "G5.3", "description": "Verification reviewed"}],
+                        },
+                        {
+                            "id": "G6",
+                            "from_state": "ACCEPTANCE",
+                            "to_state": "RELEASED",
+                            "lifecycle_phase": "CURRENT",
+                            "failing": [{"id": "G6.1", "detail": "no passing UAT evidence"}],
+                            "manual": [{"id": "G6.3", "description": "Owner acceptance"}],
+                        },
+                    ]
+                }
+            },
+            "records": {
+                "value": {
+                    "OBJECTIVE": {"count": 1},
+                    "REQUIREMENT": {"count": 10},
+                    "TASK": {"count": 2},
+                    "EVIDENCE": {"count": 5},
+                }
+            },
+            "records_detail": {
+                "TASK": {
+                    "records": [
+                        {"id": "TASK-0001", "data": {"status": "DONE", "title": "Done task"}},
+                        {"id": "TASK-0002", "data": {"status": "IN_PROGRESS", "title": "Run UAT"}},
+                    ]
+                }
+            },
+            "discovery": {
+                "summary": {"value": "Discovery summary"},
+                "unknowns": {"value": [{"id": "UNK-0004"}, {"id": "UNK-0005"}]},
+            },
+            "manifest": {"data": {"value": {"description": "Demo multi-tenant platform."}}},
+            "attention": {"counts": {"BLOCKED": 1, "WARNING": 1}},
+        }
+
+        orig_get = console_cache.get
+        try:
+            console_cache.get = lambda key, loader=None: fake_detail if key == "project:PROJECTS/DEMO" else orig_get(key, loader)
+            code, mem = console_api.api_memory_project_auto({"rel_path": "PROJECTS/DEMO"})
+        finally:
+            console_cache.get = orig_get
+
+        self.assertEqual(code, 200)
+        self.assertIn("ACCEPTANCE → RELEASED", mem["current_focus"])
+        step_texts = [s["text"] for s in mem["next_steps"]]
+        self.assertTrue(any("G6.1" in t and "no passing UAT evidence" in t for t in step_texts), step_texts)
+        self.assertTrue(any("G6.3" in t for t in step_texts), step_texts)
+        self.assertTrue(any("TASK-0002" in t for t in step_texts), step_texts)
+        self.assertFalse(any("G5.3" in t for t in step_texts), step_texts)
+        note_texts = " | ".join(n["text"] for n in mem["notes"])
+        self.assertIn("1 OBJ", note_texts)
+        self.assertIn("tareas cerradas: 1/2", note_texts)
+        self.assertIn("UNK-0004", note_texts)
+        self.assertEqual(mem["context"], "Demo multi-tenant platform.")
 
 
 if __name__ == "__main__":

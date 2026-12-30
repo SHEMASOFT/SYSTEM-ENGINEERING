@@ -655,11 +655,10 @@ def build_project_detail(rel_path: str) -> dict[str, Any]:
         manifest, "SCHEMAS/project/project.schema.json", "PROJECT"
     ) if manifest else {"ok": False, "errors": ["unreadable"], "label": "PROJECT"}
 
-    dsummary = discovery.get("data") or {}
     # discovery.json is a DISCOVERY *record* (summary/findings/unknowns/
     # assumptions/constraints/risks). It carries no gate status, and the console
     # does not invent one: anything absent is shown as UNKNOWN, not inferred.
-    dschema = discovery.get("schema") or {}
+    dschema = discovery.get("data") or {}
 
     # --- traceability chain, built from review's own counts ---------------
     counts = review.get("counts") or {}
