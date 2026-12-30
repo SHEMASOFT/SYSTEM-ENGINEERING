@@ -18,6 +18,11 @@ class OrchestrationApiTests(unittest.TestCase):
         self.assertIn("hars", body)
         self.assertIn("summary", body)
 
+    def test_orchestration_accepts_project_alias(self) -> None:
+        code, body = api.api_orchestration({"project": "DOCS/initiatives/AEO"})
+        self.assertEqual(code, 200, body)
+        self.assertEqual(body["rel_path"], "DOCS/initiatives/AEO")
+
     def test_orchestration_rejects_traversal_and_missing_projects(self) -> None:
         code, _ = api.api_orchestration({"rel_path": "../SCRIPTS"})
         self.assertEqual(code, 400)

@@ -715,7 +715,7 @@ def api_orchestration(m: dict) -> tuple[int, dict[str, Any]]:
     import sys as _sys
     from pathlib import Path as _Path
 
-    rel = (m.get("rel_path") or "").strip("/")
+    rel = (m.get("rel_path") or m.get("project") or "").strip("/")
     if not rel or not _SAFE_ORCHESTRATION_RELPATH.match(rel) or ".." in rel:
         return _error(400, "invalid project path", rel_path=rel)
 
