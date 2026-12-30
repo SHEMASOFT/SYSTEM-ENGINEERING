@@ -3225,7 +3225,7 @@
       orchOut.appendChild(el("p", { class: "loading", text: currentLang === "en" ? "Loading orchestration state…" : "Cargando estado de orquestación…" }));
       var rel = orchSelect.value || "DOCS/initiatives/AEO";
       try {
-        var od = await api("/api/orchestration?rel_path=" + encodeURIComponent(rel));
+        var od = await api("/api/orchestration?project=" + encodeURIComponent(rel));
         orchOut.innerHTML = "";
         var wfs = od.workflows || [];
         var hars = od.hars || [];
