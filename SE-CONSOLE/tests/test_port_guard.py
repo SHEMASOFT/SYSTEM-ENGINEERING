@@ -36,7 +36,8 @@ class PortGuardTests(unittest.TestCase):
         httpd.server_close()
 
     def test_main_uses_the_bind_guard(self):
-        source = open(os.path.join(CONSOLE_ROOT, "console", "server.py"), encoding="utf-8").read()
+        with open(os.path.join(CONSOLE_ROOT, "console", "server.py"), encoding="utf-8") as fh:
+            source = fh.read()
         self.assertIn("bind_console(BIND_HOST, args.port)", source)
         self.assertNotIn("ThreadingHTTPServer((BIND_HOST, BIND_PORT), ConsoleHandler)", source)
 

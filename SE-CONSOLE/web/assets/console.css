@@ -452,6 +452,14 @@ main:focus { outline: none; }
 .cond-PASS { color: var(--H-HEALTHY); border-color: color-mix(in srgb, var(--H-HEALTHY) 35%, transparent); }
 .cond-FAIL { color: var(--H-BLOCKED); border-color: color-mix(in srgb, var(--H-BLOCKED) 35%, transparent); font-weight: 650; }
 .cond-MANUAL { color: var(--H-WARNING); border-color: color-mix(in srgb, var(--H-WARNING) 35%, transparent); }
+.gate-phase-COMPLETED { opacity: 0.82; border-left-color: var(--H-HEALTHY); }
+.gate-phase-CURRENT { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); background: var(--bg-panel); }
+.gate-phase-FUTURE { opacity: 0.62; border-left-color: var(--line); }
+.gate-phase-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: var(--sp-2); font-size: 11px; }
+.gate-phase-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-weight: 600; letter-spacing: 0.02em; border: 1px solid var(--line); }
+.gate-phase-badge-COMPLETED { color: var(--H-HEALTHY); border-color: color-mix(in srgb, var(--H-HEALTHY) 40%, transparent); }
+.gate-phase-badge-CURRENT { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.gate-phase-badge-FUTURE { color: var(--ink-3); }
 
 /* ---------- project cards ---------- */
 .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--sp-4); max-width: 1000px; margin-left: auto; margin-right: auto; }

@@ -672,6 +672,14 @@ def build_project_detail(rel_path: str) -> dict[str, Any]:
         for t in ("OBJECTIVE", "REQUIREMENT", "TASK", "ARTIFACT", "EVIDENCE", "ACCEPTANCE", "RELEASE")
     ]
 
+    lifecycle_state = (ctx_env.get("lifecycle") or {}).get("state")
+    declared_transitions = transitions.get("transitions") or []
+    annotate_gates_with_lifecycle(
+        gates,
+        lifecycle_state=lifecycle_state,
+        declared_transitions=declared_transitions,
+    )
+
     # --- attention queue -------------------------------------------------
     attention = build_attention(
         gates=gates,
@@ -681,6 +689,8 @@ def build_project_detail(rel_path: str) -> dict[str, Any]:
         deep_env=deep_env,
         manifest_v=manifest_v,
         manifest_sha=(managed or {}).get("manifest_sha256"),
+        lifecycle_state=lifecycle_state,
+        declared_transitions=declared_transitions,
     )
 
     return {
@@ -868,6 +878,95 @@ def _record_summary(loaded: dict) -> dict:
 # --------------------------------------------------------------------------
 
 
+_DEFAULT_LIFECYCLE_ORDER: dict[str, int] = {
+    "DRAFT": 0,
+    "DISCOVERY": 1,
+    "PLANNING": 2,
+    "ACTIVE": 3,
+    "VERIFICATION": 4,
+    "ACCEPTANCE": 5,
+    "RELEASED": 6,
+    "OPERATING": 7,
+    "ARCHIVED": 8,
+}
+
+
+def _lifecycle_state_order() -> dict[str, int]:
+    """Read canonical state ordering from CORE/lifecycle/lifecycle.json."""
+    try:
+        lc = (se_reader.read_framework().get("lifecycle") or {}).get("states") or []
+        order = {
+            str(s["id"]).upper(): int(s["order"])
+            for s in lc
+            if isinstance(s, dict) and s.get("id") is not None and s.get("order") is not None
+        }
+        if order:
+            return order
+    except Exception:
+        pass
+    return dict(_DEFAULT_LIFECYCLE_ORDER)
+
+
+def annotate_gates_with_lifecycle(
+    gates: list[dict],
+    *,
+    lifecycle_state: str | None = None,
+    declared_transitions: list[dict] | None = None,
+) -> list[dict]:
+    """Classify each gate against the project's current lifecycle state.
+
+    Each gate receives:
+      - ``lifecycle_phase``: ``COMPLETED`` | ``CURRENT`` | ``FUTURE`` | ``UNKNOWN``
+      - ``attested_record``: matching transition record from PROJECT.json metadata
+        (if that gate/transition was already declared/attested), else ``None``.
+
+    This does not alter any ``se gate`` verdict; it only adds lifecycle context
+    so the UI can distinguish past attested gates, the active next gate, and
+    future unreachable gates.
+    """
+    state_order = _lifecycle_state_order()
+    cur = str(lifecycle_state or "").strip().upper()
+    cur_idx = state_order.get(cur)
+    transitions = declared_transitions or []
+
+    for g in gates:
+        gid = str(g.get("id") or "").upper()
+        f_state = str(g.get("from_state") or "").strip().upper()
+        t_state = str(g.get("to_state") or "").strip().upper()
+
+        matched_tx = None
+        for tx in reversed(transitions):
+            if not isinstance(tx, dict):
+                continue
+            tx_gates = {str(x).upper() for x in (tx.get("gates") or [])}
+            tx_from = str(tx.get("from") or "").strip().upper()
+            tx_to = str(tx.get("to") or "").strip().upper()
+            if (gid and gid in tx_gates) or (f_state and t_state and tx_from == f_state and tx_to == t_state):
+                matched_tx = {
+                    "from": tx.get("from"),
+                    "to": tx.get("to"),
+                    "at": tx.get("at"),
+                    "by": tx.get("by"),
+                    "attestation": tx.get("attestation"),
+                    "conditions_attested": tx.get("conditions_attested") or [],
+                }
+                break
+
+        f_idx = state_order.get(f_state)
+        if cur_idx is None or f_idx is None:
+            phase = "UNKNOWN"
+        elif f_idx < cur_idx or (matched_tx is not None and f_idx != cur_idx):
+            phase = "COMPLETED"
+        elif f_idx == cur_idx:
+            phase = "CURRENT"
+        else:
+            phase = "FUTURE"
+
+        g["lifecycle_phase"] = phase
+        g["attested_record"] = matched_tx
+    return gates
+
+
 def build_attention(
     *,
     gates: list[dict],
@@ -877,9 +976,18 @@ def build_attention(
     deep_env: dict,
     manifest_v: dict,
     manifest_sha: str | None = None,
+    lifecycle_state: str | None = None,
+    declared_transitions: list[dict] | None = None,
 ) -> dict[str, Any]:
     """One prioritized queue. Priority is UI ordering, not a governance verdict."""
     items: list[dict] = []
+
+    if lifecycle_state is not None:
+        annotate_gates_with_lifecycle(
+            gates,
+            lifecycle_state=lifecycle_state,
+            declared_transitions=declared_transitions,
+        )
 
     # A3 (DESIGN-5B §2.2): the enabled action ids for a RUN intervention.
     # Everything else is diagnosis, not actionable, and gets an empty list --
@@ -917,8 +1025,20 @@ def build_attention(
             item["action_params"] = params
         items.append(item)
 
-    # BLOCKED: gates that actually fail
+    def _gate_is_active(g: dict) -> bool:
+        phase = g.get("lifecycle_phase")
+        # When lifecycle_state is known, only surface CURRENT gates as active
+        # attention items (past attested gates are historical; future gates are
+        # not yet reachable). If lifecycle_phase is absent/UNKNOWN, preserve
+        # legacy behavior.
+        if phase in ("COMPLETED", "FUTURE"):
+            return False
+        return True
+
+    # BLOCKED: gates that actually fail on the current lifecycle step
     for g in gates:
+        if not _gate_is_active(g):
+            continue
         for cond in g["failing"]:
             add(
                 "BLOCKED",
@@ -982,8 +1102,10 @@ def build_attention(
                 expected_revision=entry.get("sha256"),
             )
 
-    # WARNING: gates awaiting human judgement
+    # WARNING: gates awaiting human judgement (current lifecycle transition only)
     for g in gates:
+        if not _gate_is_active(g):
+            continue
         manual_conditions = [
             {
                 "id": c.get("id"),
@@ -993,17 +1115,27 @@ def build_attention(
             }
             for c in (g.get("manual") or [])
         ]
+        has_failing = bool(g.get("failing"))
+        enabled = () if has_failing else MANUAL_ACTIONS
         for cond in g["manual"]:
+            detail = (
+                f"Resolve failing conditions in {g['id']} before attesting {cond['id']}."
+                if has_failing
+                else f"Transition {g.get('from_state') or '?'} -> {g.get('to_state') or '?'} requires explicit human attestation for {cond['id']}."
+            )
             add(
                 "WARNING",
                 "gate",
                 f"{g['id']} {g['name']}: {cond['id']} MANUAL",
-                "Condition requires an explicit human decision; not auto-derivable.",
+                detail,
                 f"se gate --gate {g['id']}",
-                MANUAL_ACTIONS,
+                enabled,
                 expected_revision=manifest_sha,
                 params={
+                    "from": g.get("from_state"),
                     "to": g.get("to_state"),
+                    "gate_id": g.get("id"),
+                    "gate_name": g.get("name"),
                     "conditions": [c["id"] for c in manual_conditions if c.get("id")],
                     "context": manual_conditions,
                 },
